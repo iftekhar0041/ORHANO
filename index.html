@@ -1156,6 +1156,9 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
         <button class="link-btn" id="sellerAddBtn">+ Add product</button>
       </div>
       <div id="sellerList" class="seller-list"></div>
+      <div class="section-head" style="padding:14px 16px 0;"><h2 style="font-size:1rem;">Earnings & payouts</h2></div>
+      <div id="sellerFinanceSummary" class="stat-row"></div>
+      <div id="sellerFinanceList" class="admin-list"></div>
       <div style="padding:24px 16px 8px;text-align:center;">
         <button class="link-btn" id="sellerDeleteAccountBtn" style="color:var(--brick);font-size:0.8rem;">Delete seller account</button>
       </div>
@@ -3516,6 +3519,8 @@ async function renderOrders(){
       <div class="order-card-head">
         <button class="mini-btn danger" data-order-cancel="${o.id}">Cancel order</button>
       </div>` : ''}
+      ${o.status === 'delivered' ? `
+      <div class="order-card-head"><button class="mini-btn" data-refund-request="${o.id}" data-refund-amount="${Number(o.total)}">Request refund / return</button></div>` : ''}
     </div>`).join('');
 }
 
@@ -8278,6 +8283,58 @@ init();
     });
   }
 
+
+
+  // Buyer refund requests and seller financial transparency.
+  document.addEventListener('click', async e => {
+    const refundBtn=e.target.closest('[data-refund-request]');
+    if (refundBtn) {
+      if (!authState.user) { toast('Sign in first'); return; }
+      const reason=prompt('Please explain why you are requesting a refund or return:');
+      if (!reason || !reason.trim()) return;
+      refundBtn.disabled=true;
+      const {error}=await sb.from('refund_requests').insert({
+        order_id:Number(refundBtn.dataset.refundRequest),
+        buyer_id:authState.user.id,
+        amount:Number(refundBtn.dataset.refundAmount),
+        reason:reason.trim()
+      });
+      if (error) { toast('Refund request failed: '+error.message); refundBtn.disabled=false; return; }
+      toast('Refund request submitted. Our team will review it.');
+      refundBtn.textContent='Refund requested';
+      refundBtn.disabled=true;
+    }
+  });
+
+  async function loadSellerFinance() {
+    if (!authState.user || state.view!=='seller') return;
+    const [commRes,payRes]=await Promise.all([
+      sb.from('commission_entries').select('id,order_id,gross_amount,commission_amount,seller_net,status,available_at,created_at').eq('seller_id',authState.user.id).order('created_at',{ascending:false}).limit(100),
+      sb.from('seller_payouts').select('id,amount,status,method,payment_reference,requested_at,processed_at').eq('seller_id',authState.user.id).order('created_at',{ascending:false}).limit(100)
+    ]);
+    const host=$('#sellerFinanceList'), summary=$('#sellerFinanceSummary');
+    if (commRes.error || payRes.error) {
+      if(host) host.innerHTML='<p class="muted">Financial records could not be loaded: '+esc((commRes.error||payRes.error).message)+'</p>';
+      return;
+    }
+    const entries=commRes.data||[], payouts=payRes.data||[];
+    const available=entries.filter(x=>x.status==='available' && !x.payout_id).reduce((n,x)=>n+Number(x.seller_net),0);
+    const held=entries.filter(x=>x.status==='pending').reduce((n,x)=>n+Number(x.seller_net),0);
+    const paid=payouts.filter(x=>x.status==='paid').reduce((n,x)=>n+Number(x.amount),0);
+    if(summary) summary.innerHTML='<div class="stat-card"><strong>'+money(available)+'</strong><span>Available</span></div><div class="stat-card"><strong>'+money(held)+'</strong><span>On hold</span></div><div class="stat-card"><strong>'+money(paid)+'</strong><span>Paid out</span></div>';
+    if(host) host.innerHTML=[
+      ...entries.map(x=>'<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">Order #'+x.order_id+' · Net '+money(x.seller_net)+'<br><span class="pcard-meta">Gross '+money(x.gross_amount)+' · Commission '+money(x.commission_amount)+' · '+esc(x.status)+' · Available '+new Date(x.available_at).toLocaleDateString()+'</span></div></div>'),
+      ...payouts.map(x=>'<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">Payout #'+x.id+' · '+money(x.amount)+'<br><span class="pcard-meta">'+esc(x.status)+' · '+esc(x.method)+(x.payment_reference?' · Ref '+esc(x.payment_reference):'')+'</span></div></div>')
+    ].join('') || '<p class="muted">Your earnings and payout records will appear here after eligible orders.</p>';
+  }
+  const originalSellerRender = window.renderSeller;
+  if (typeof originalSellerRender==='function') {
+    window.renderSeller=async function(...args) {
+      const result=await originalSellerRender.apply(this,args);
+      await loadSellerFinance();
+      return result;
+    };
+  }
 
   // Admin finance workflows: persistent commission ledger, payout tracking,
   // and refund-request review. All data is read from Supabase, never localStorage.

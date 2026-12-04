@@ -6978,7 +6978,7 @@ document.addEventListener('click', async e => {
 
     if (orderHistoryCount > 0) {
       if (!confirm('এই প্রোডাক্টের অর্ডার হিস্ট্রি আছে, তাই এটা মুছে ফেলার বদলে নিষ্ক্রিয় (deactivate) করা হবে। এগিয়ে যেতে চান?')) return;
-      const { data, error } = await sb.from('products').update({ is_active: false, admin_suspended: true }).eq('id', id).select();
+      const { data, error } = await sb.from('products').update({ is_active: false }).eq('id', id).select();
       if (error) { toast('Could not deactivate: ' + error.message); return; }
       if (!data || data.length === 0) { toast('Product not deactivated — a Supabase RLS policy is likely blocking this.'); return; }
       toast('This product has order history, so it was deactivated instead of deleted.');
@@ -7026,7 +7026,7 @@ document.addEventListener('click', async e => {
     let actionError = null;
     if (hasOrderHistory) {
       const { data, error } = await sb.from('products')
-        .update({ is_active: false, admin_suspended: true }).eq('id', productId).select();
+        .update({ is_active: false }).eq('id', productId).select();
       actionError = error;
       if (!error && (!data || data.length === 0)) {
         toast('Product not deactivated — a Supabase RLS policy may be blocking this.');

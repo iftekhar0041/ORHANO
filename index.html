@@ -1416,7 +1416,7 @@ window.ORHANO_APP_READY = true; // set only after the Supabase client exists
    Each challenge has a unique id, and its callbacks are bound to that id, so events from older challenges are ignored.
    Only one challenge is active at a time, and a reset from one request never touches another active challenge.
    While TURNSTILE_SITE_KEY is still the placeholder, no widget is shown and auth requests are sent exactly as before. */
-const TURNSTILE_SITE_KEY = 'REPLACE_WITH_TURNSTILE_SITE_KEY'; // public site key (production). Placeholder: CAPTCHA stays inactive until set.
+const TURNSTILE_SITE_KEY = '0x4AAAAAAGft5e9V_KiAmF8a'; // Cloudflare Turnstile public site key for ORHANO.
 const TURNSTILE_CHALLENGE_TIMEOUT_MS = 120000; // give up on a challenge the user never completes
 const AUTH_REQUEST_TIMEOUT_MS = 30000;         // give up waiting on the auth request itself
 const turnstileState = { widgetId: null, pending: null, seq: 0 };

@@ -5215,7 +5215,7 @@ async function openAdminSellerReview(applicationId){
   if (error || !data) { panel.innerHTML = '<p class="muted">Could not load this application: ' + escapeHtml(error ? error.message : 'no data') + '</p>'; return; }
   const d = data.details || {};
   const row = (label, value) => '<div class="admin-row"><div class="pcard-name">' + escapeHtml(label) + '</div><div class="pcard-meta">' + escapeHtml(value || '—') + '</div></div>';
-  const docs = (data.documents || []).map(doc => '<div class="admin-row"><div class="pcard-name">' + escapeHtml(doc.doc_kind === 'id_front' ? 'ID front' : 'ID back') + '</div><div class="pcard-meta">' + escapeHtml(doc.mime_type) + ' · ' + Math.round((Number(doc.size_bytes) || 0) / 1024) + ' KB · uploaded ' + escapeHtml(new Date(doc.uploaded_at).toLocaleString()) + '</div><button type="button" class="mini-btn" disabled title="Needs the document-viewing audit log">View image (audit log pending)</button></div>').join('');
+  const docs = (data.documents || []).map(doc => '<div class="admin-row"><div class="pcard-name">' + escapeHtml(doc.doc_kind === 'id_front' ? 'ID front' : 'ID back') + '</div><div class="pcard-meta">' + escapeHtml(doc.mime_type) + ' · ' + Math.round((Number(doc.size_bytes) || 0) / 1024) + ' KB · uploaded ' + escapeHtml(new Date(doc.uploaded_at).toLocaleString()) + '</div><button type="button" class="mini-btn" data-seller-document-view="' + Number(doc.doc_id) + '">View ID image (logged)</button><div data-seller-document-preview="' + Number(doc.doc_id) + '" style="display:none;margin-top:8px;"></div></div>').join('');
   const decide = data.status === 'submitted'
     ? '<textarea id="adminSellerNote" rows="2" maxlength="500" placeholder="Note for the record (optional)"></textarea><div style="display:flex;gap:8px;margin-top:8px;"><button type="button" class="btn-primary" data-seller-decide="approved" data-app="' + Number(applicationId) + '">Approve</button><button type="button" class="mini-btn danger" data-seller-decide="rejected" data-app="' + Number(applicationId) + '">Reject</button></div>'
     : '<p class="muted">Decision: ' + escapeHtml(data.status) + '</p>';
@@ -5226,6 +5226,38 @@ async function openAdminSellerReview(applicationId){
     + row('Shop name', d.shop_name) + row('Shop address', d.shop_address) + row('Category', sellerCategoryLabel(d.category)) + row('Shop description', d.shop_description)
     + (docs || '<p class="muted">No ID images on file.</p>') + decide
     + '<button type="button" class="mini-btn" data-seller-review-close="1" style="margin-top:8px;">Close</button>';
+}
+async function viewAdminSellerDocument(documentId, button){
+  if (!Number.isSafeInteger(documentId) || documentId < 1 || !button) return;
+  const row = button.closest('.admin-row');
+  const preview = row && row.querySelector('[data-seller-document-preview]');
+  if (!preview) return;
+  button.disabled = true;
+  const originalText = button.textContent;
+  button.textContent = 'Recording access…';
+  try {
+    // The database logs the authenticated admin and returns the private path only after the log insert succeeds.
+    const { data: storagePath, error: auditError } = await sb.rpc('seller_admin_log_document_view', { p_document_id: documentId });
+    if (auditError || typeof storagePath !== 'string' || !storagePath) {
+      throw new Error(auditError ? auditError.message : 'Audit logging failed; image access was blocked.');
+    }
+    const { data: signed, error: signedError } = await sb.storage.from('seller-documents').createSignedUrl(storagePath, 120);
+    if (signedError || !signed?.signedUrl) throw new Error(signedError ? signedError.message : 'Could not create a secure image link.');
+    const image = document.createElement('img');
+    image.src = signed.signedUrl;
+    image.alt = 'Seller identity document';
+    image.loading = 'lazy';
+    image.style.cssText = 'display:block;max-width:100%;max-height:420px;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:#fff;';
+    preview.replaceChildren(image);
+    preview.style.display = 'block';
+    button.textContent = 'Access logged · link expires in 2 min';
+    toast('ID image access recorded');
+  } catch (err) {
+    button.textContent = originalText;
+    toast('ID image unavailable: ' + (err.message || 'Access denied'));
+  } finally {
+    button.disabled = false;
+  }
 }
 async function decideAdminSellerApplication(applicationId, decision){
   const note = (document.getElementById('adminSellerNote')?.value || '').trim();
@@ -5270,6 +5302,8 @@ function initAdminSellerApplicationHandlers(){
     if (legacy) approveClosedSeller(legacy.dataset.sellerLegacyApprove);
   });
   if (review) review.addEventListener('click', e => {
+    const viewDoc = e.target.closest('[data-seller-document-view]');
+    if (viewDoc) { viewAdminSellerDocument(Number(viewDoc.dataset.sellerDocumentView), viewDoc); return; }
     const decide = e.target.closest('[data-seller-decide]');
     if (decide) { decideAdminSellerApplication(Number(decide.dataset.app), decide.dataset.sellerDecide); return; }
     if (e.target.closest('[data-seller-review-close]')) review.style.display = 'none';

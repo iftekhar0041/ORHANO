@@ -6968,10 +6968,15 @@ document.addEventListener('click', async e => {
     // Products with real order history can't be hard-deleted — order_items
     // has a foreign key protecting financial/order records — so deactivate
     // instead and keep every existing order/review reference intact.
-    const { count: orderHistoryCount } = await sb.from('order_items')
+    const { count: orderHistoryCount, error: orderHistoryError } = await sb.from('order_items')
       .select('id', { count: 'exact', head: true }).eq('product_id', id);
+    if (orderHistoryError || orderHistoryCount === null) {
+      toast('Could not verify product order history. Product was not removed.');
+      console.error('Product order-history check failed:', orderHistoryError);
+      return;
+    }
 
-    if (orderHistoryCount && orderHistoryCount > 0) {
+    if (orderHistoryCount > 0) {
       if (!confirm('এই প্রোডাক্টের অর্ডার হিস্ট্রি আছে, তাই এটা মুছে ফেলার বদলে নিষ্ক্রিয় (deactivate) করা হবে। এগিয়ে যেতে চান?')) return;
       const { data, error } = await sb.from('products').update({ is_active: false, admin_suspended: true }).eq('id', id).select();
       if (error) { toast('Could not deactivate: ' + error.message); return; }
@@ -7004,12 +7009,52 @@ document.addEventListener('click', async e => {
   if (reportRemoveProductBtn) {
     const reportId = reportRemoveProductBtn.dataset.reportRemoveProduct;
     const productId = reportRemoveProductBtn.dataset.reportRemoveProductId;
-    if (!confirm('এই প্রোডাক্টটা মুছে ফেলে রিপোর্টটাও resolved করতে চান? এটা ফিরিয়ে আনা যাবে না।')) return;
-    const { data, error } = await sb.from('products').delete().eq('id', productId).select();
-    if (error) { toast('Remove failed: ' + error.message); return; }
-    if (!data || data.length === 0) { toast('Product not removed — a Supabase RLS policy is likely blocking admins from deleting other sellers\' products.'); return; }
-    await sb.from('product_reports').update({ status: 'resolved', resolved_at: new Date().toISOString() }).eq('id', reportId);
-    toast('Product removed, report resolved');
+    const { count: orderHistoryCount, error: orderHistoryError } = await sb.from('order_items')
+      .select('id', { count: 'exact', head: true }).eq('product_id', productId);
+    if (orderHistoryError || orderHistoryCount === null) {
+      toast('Could not verify product order history. Product was not removed and the report remains open.');
+      console.error('Reported product order-history check failed:', orderHistoryError);
+      return;
+    }
+
+    const hasOrderHistory = orderHistoryCount > 0;
+    const confirmMessage = hasOrderHistory
+      ? 'এই প্রোডাক্টের অর্ডার হিস্ট্রি আছে। মুছে ফেলার বদলে নিষ্ক্রিয় করা হবে এবং রিপোর্টটি resolved হবে। এগিয়ে যেতে চান?'
+      : 'এই প্রোডাক্টটি স্থায়ীভাবে মুছে ফেলে রিপোর্টটি resolved করতে চান? এটি ফিরিয়ে আনা যাবে না।';
+    if (!confirm(confirmMessage)) return;
+
+    let actionError = null;
+    if (hasOrderHistory) {
+      const { data, error } = await sb.from('products')
+        .update({ is_active: false, admin_suspended: true }).eq('id', productId).select();
+      actionError = error;
+      if (!error && (!data || data.length === 0)) {
+        toast('Product not deactivated — a Supabase RLS policy may be blocking this.');
+        return;
+      }
+    } else {
+      const { data, error } = await sb.from('products').delete().eq('id', productId).select();
+      actionError = error;
+      if (!error && (!data || data.length === 0)) {
+        toast('Product not removed — a Supabase RLS policy may be blocking this.');
+        return;
+      }
+    }
+    if (actionError) { toast('Product action failed: ' + actionError.message); return; }
+
+    const { error: reportError } = await sb.from('product_reports')
+      .update({ status: 'resolved', resolved_at: new Date().toISOString() }).eq('id', reportId);
+    if (reportError) {
+      toast(hasOrderHistory
+        ? 'Product deactivated, but the report could not be marked resolved.'
+        : 'Product removed, but the report could not be marked resolved.');
+      console.error('Report resolution failed after product action:', reportError);
+      renderAdmin();
+      return;
+    }
+    toast(hasOrderHistory
+      ? 'Product deactivated (order history preserved), report resolved.'
+      : 'Product removed, report resolved.');
     renderAdmin();
     return;
   }

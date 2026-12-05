@@ -5796,6 +5796,8 @@ async function renderAdmin(){
   // Task 13D-2: cache for the search box below (see renderAdminSellers).
   adminAllSellersCache = allSellers || [];
   renderAdminSellers();
+  // Re-render closure requests now that approved seller names are cached.
+  renderAdminSellerClosures();
 
   // Task 13E-1: All Products — placed after adminAllSellersCache so the
   // seller filter dropdown has names to show.

@@ -5010,6 +5010,7 @@ function adminOrderRowHtml(o, productMap){
         ${(o.archived_from_status === 'pending' || o.archived_from_status === 'processing') ? `<button class="mini-btn primary" data-order-restore="${o.id}" data-restore-to="${o.archived_from_status}">Restore to ${o.archived_from_status === 'processing' ? 'Processing' : 'Pending'}</button>` : ''}
         <button class="mini-btn danger" data-order-permanent-delete="${o.id}">Delete</button>
         ` : `
+        <button class="mini-btn" data-order-details="${o.id}">Order Details</button>
         ${o.status === 'pending' ? `<button class="mini-btn primary" data-order-approve="${o.id}">Confirm Order</button>` : ''}
         <select class="status-select" data-status-for="${o.id}">
           ${ADMIN_ORDER_STATUSES.map(s => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}
@@ -7254,6 +7255,43 @@ document.addEventListener('click', async e => {
   if (orderMsgEl) {
     state.orderFilter = 'all';
     goto('orders');
+    return;
+  }
+
+  const orderDetailsBtn = e.target.closest('[data-order-details]');
+  if (orderDetailsBtn) {
+    const id = orderDetailsBtn.dataset.orderDetails;
+    orderDetailsBtn.disabled = true;
+    orderDetailsBtn.textContent = 'Loading…';
+    const { data: order, error } = await sb.from('orders')
+      .select('id,total,status,payment_method,payment_status,shipping_address,created_at,profiles(full_name),order_items(id,product_id,quantity,price_at_purchase,products(name))')
+      .eq('id', id).maybeSingle();
+    orderDetailsBtn.disabled = false;
+    orderDetailsBtn.textContent = 'Order Details';
+    if (error || !order) {
+      toast('Order details load হয়নি: ' + (error?.message || 'Order not found'));
+      return;
+    }
+    const address = order.shipping_address
+      ? (typeof order.shipping_address === 'string' ? order.shipping_address : JSON.stringify(order.shipping_address, null, 2))
+      : '—';
+    const itemsHtml = (order.order_items || []).map(it => {
+      const qty = Number(it.quantity || 0);
+      const price = Number(it.price_at_purchase || 0);
+      return `<div class="admin-row"><div style="flex:1"><strong>${escapeHtml(it.products?.name || ('Product #' + it.product_id))}</strong><br><span class="pcard-meta">Qty: ${qty} · Unit: ${money(price)} · Subtotal: ${money(qty * price)}</span></div></div>`;
+    }).join('') || '<p class="muted">No order items found.</p>';
+    const detailsHtml = `
+      <div style="display:grid;gap:10px;">
+        <div><strong>Order #${order.id}</strong><br><span class="pcard-meta">${escapeHtml(order.created_at ? new Date(order.created_at).toLocaleString() : '—')}</span></div>
+        <div><strong>Buyer:</strong> ${escapeHtml(order.profiles?.full_name || 'Unknown buyer')}</div>
+        <div><strong>Status:</strong> ${escapeHtml(order.status || '—')}</div>
+        <div><strong>Payment:</strong> ${escapeHtml(order.payment_method || '—')} · ${escapeHtml(order.payment_status || '—')}</div>
+        <div><strong>Shipping address</strong><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:var(--surface-2);padding:10px;border-radius:8px;">${escapeHtml(address)}</pre></div>
+        <div><strong>Products</strong>${itemsHtml}</div>
+        <div style="font-weight:800;border-top:1px solid var(--line);padding-top:10px;">Order total: ${money(Number(order.total || 0))}</div>
+      </div>`;
+    if (window.ORHANO_V4?.modal) window.ORHANO_V4.modal('Order Details', detailsHtml);
+    else alert('Order details loaded, but the details window is unavailable.');
     return;
   }
 

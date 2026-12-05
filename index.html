@@ -8771,18 +8771,17 @@ init();
       box.innerHTML = `
         <button class="pdp-back" data-goto="home">←</button>
         <div id="pdpSwipe" style="width:100%;height:100%;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;">
-          ${imgs.map((u,i)=>`<img src="${esc(u)}" alt="${esc(p.name)} photo ${i+1}" data-pdp-img="${i}" style="flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center;cursor:zoom-in;-webkit-touch-callout:none;">`).join('')}
+          ${imgs.map((u,i)=>`<img src="${esc(u)}" alt="${esc(p.name)} photo ${i+1}" data-pdp-img="${i}" style="flex:0 0 100%;width:100%;height:100%;object-fit:contain;object-position:center;background:#fff;scroll-snap-align:center;cursor:zoom-in;-webkit-touch-callout:none;">`).join('')}
         </div>
         ${dotsHtml}`;
-      // Tap (not swipe) opens the photo full-screen. We track pointer
-      // movement so a drag-to-swipe gesture never accidentally triggers zoom.
+      // A normal click/tap opens the image preview. Horizontal swipes remain
+      // available for moving between multiple product photos.
       box.querySelectorAll('[data-pdp-img]').forEach(imgEl => {
-        let startX = 0, startY = 0, moved = false;
-        imgEl.addEventListener('pointerdown', e => { startX = e.clientX; startY = e.clientY; moved = false; });
-        imgEl.addEventListener('pointermove', e => {
-          if (Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8) moved = true;
+        imgEl.addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          showImageLightbox(imgs[Number(imgEl.dataset.pdpImg)]);
         });
-        imgEl.addEventListener('pointerup', () => { if (!moved) showImageLightbox(imgs[Number(imgEl.dataset.pdpImg)]); });
       });
       if (imgs.length > 1) {
         const swipe = box.querySelector('#pdpSwipe');

@@ -8799,16 +8799,6 @@ init();
     };
   }
 
-  // Open seller-uploaded product-card photos in the shared full-screen viewer.
-  // Stop propagation so the image preview does not also navigate to the product page.
-  document.addEventListener('click', e => {
-    const photo = e.target.closest('.pcard-thumb img.pcard-product-image');
-    if (!photo) return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (photo.currentSrc || photo.src) showImageLightbox(photo.currentSrc || photo.src);
-  }, true);
-
   // Add a safe admin settings action if the admin panel has a settings button.
   document.addEventListener('click', e => {
     const b=e.target.closest('[data-v4-admin-settings]');

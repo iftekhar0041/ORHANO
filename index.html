@@ -3523,9 +3523,44 @@ async function renderOrders(){
       ${o.status === 'delivered' ? `
       <div class="order-card-head"><button class="mini-btn" data-refund-request="${o.id}" data-refund-amount="${Number(o.total)}">Request refund / return</button></div>` : ''}
     </div>`).join('');
+
+  // Prevent duplicate buyer refund requests after a refresh or re-login.
+  // The buyer can submit again only when every previous request was rejected.
+  const deliveredIds = data.filter(o => o.status === 'delivered').map(o => o.id);
+  if (deliveredIds.length) {
+    const { data: refundRows, error: refundLookupError } = await sb
+      .from('refund_requests')
+      .select('order_id,status,requested_at')
+      .eq('buyer_id', authState.user.id)
+      .in('order_id', deliveredIds)
+      .order('requested_at', { ascending: false });
+
+    document.querySelectorAll('#ordersList [data-refund-request]').forEach(btn => {
+      if (refundLookupError) {
+        btn.disabled = true;
+        btn.textContent = 'Refund status unavailable';
+        return;
+      }
+      const orderId = Number(btn.dataset.refundRequest);
+      const prior = (refundRows || []).filter(r => Number(r.order_id) === orderId);
+      const active = prior.find(r => r.status !== 'rejected');
+      if (active) {
+        const labels = {
+          requested: 'Refund request submitted',
+          under_review: 'Refund under review',
+          approved: 'Refund approved — awaiting transfer',
+          processed: 'Refund processed'
+        };
+        btn.disabled = true;
+        btn.textContent = labels[active.status] || 'Refund request exists';
+      } else if (prior.length) {
+        btn.textContent = 'Request again';
+      }
+    });
+  }
 }
 
-/* ---------- checkout ---------- */
+ /* ---------- checkout ---------- */
 async function checkout(){
   const ids = Object.keys(state.cart);
   if (ids.length === 0) return;

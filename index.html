@@ -5347,9 +5347,9 @@ async function decideAdminSellerApplication(applicationId, decision){
 // Pending profiles with no application on file (accounts closed by the seller). Uses the same profile update the admin reactivate action already uses.
 async function approveClosedSeller(userId){
   if (!confirm('Approve this seller? This account has no application on file.')) return;
-  const { data, error } = await sb.from('profiles').update({ seller_status: 'approved' }).eq('id', userId).select();
+  const { data, error } = await sb.rpc('seller_admin_approve_closed_seller', { p_user: userId });
   if (error) { toast('Approve failed: ' + error.message); return; }
-  if (!data || data.length === 0) { toast('Approve did not apply.'); return; }
+  if (data !== 'approved') { toast('Seller approval did not apply.'); return; }
   toast('Seller approved');
   await renderAdmin();
 }

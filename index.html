@@ -1636,6 +1636,9 @@ async function loadProductsFromDB(){
       visibleData = data.filter(row => !row.seller_id || !suspendedIds.has(row.seller_id));
     }
   } catch (_) { /* if this lookup fails for any reason, fall back to showing everything */ }
+  // Only admin-approved listings may appear in the public buyer catalogue.
+  // Keep legacy rows with no review_status field visible for backward compatibility.
+  visibleData = visibleData.filter(row => !row.review_status || row.review_status === 'approved');
   // Hide products a seller has deactivated (is_active === false). Products
   // from databases that don't have this column yet (undefined) still show,
   // so this is safe before the SQL migration below is run.

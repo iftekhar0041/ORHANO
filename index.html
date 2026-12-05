@@ -3929,7 +3929,13 @@ function showView(view, productId){
   if (view === 'seller') renderSeller();
   if (view === 'account') renderAccount();
   if (view === 'settings') { renderSettingsMenu(); }
-  if (view === 'admin-gate') checkAdminAccess();
+  if (view === 'admin-gate') {
+    // Paint the Admin gate before starting access checks and dashboard loading.
+    // Authorization and all existing data operations remain unchanged.
+    requestAnimationFrame(() => setTimeout(() => {
+      if (state.view === 'admin-gate') checkAdminAccess();
+    }, 0));
+  }
   if (view === 'orders') renderOrders();
   if (view === 'saved') renderSaved();
   if (view === 'shops') renderShops();

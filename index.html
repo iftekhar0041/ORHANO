@@ -8809,7 +8809,7 @@ init();
 </script>
 
 
-<!-- ORHANO_INP_DIAGNOSTICS_V1: staging-only lightweight field diagnostics -->
+<!-- ORHANO_INP_DIAGNOSTICS_V2: staging-only field diagnostics -->
 <style>
 #orhanoInpFab{position:fixed;right:12px;bottom:84px;z-index:99998;border:0;border-radius:999px;padding:9px 13px;background:#172b4d;color:#fff;font:600 12px system-ui;box-shadow:0 2px 10px #0003}
 #orhanoInpPanel{position:fixed;inset:auto 10px 10px 10px;z-index:99999;max-height:72vh;overflow:auto;background:#fff;color:#182230;border:1px solid #ccd3dc;border-radius:14px;padding:14px;box-shadow:0 8px 32px #0004;font:13px/1.45 system-ui}
@@ -8819,75 +8819,86 @@ init();
 </style>
 <button id="orhanoInpFab" type="button" aria-controls="orhanoInpPanel">INP রিপোর্ট</button>
 <section id="orhanoInpPanel" hidden role="dialog" aria-modal="false" aria-label="INP diagnostics">
-  <strong>ORHANO Staging — Interaction Diagnostics</strong>
+  <strong>ORHANO Staging — Interaction Diagnostics v2</strong>
   <p id="orhanoInpSummary">ইন্টারঅ্যাকশন সংগ্রহ করা হচ্ছে…</p>
-  <pre id="orhanoInpDetails">পেজে ট্যাপ/ক্লিক করুন, তারপর এখানে রিপোর্ট দেখুন।</pre>
+  <pre id="orhanoInpDetails">প্যানেল বন্ধ রেখে পেজে ট্যাপ/ক্লিক করুন, তারপর রিপোর্ট খুলুন।</pre>
   <button id="orhanoInpRefresh" type="button">রিপোর্ট আপডেট</button>
   <button id="orhanoInpCopy" type="button">রিপোর্ট কপি</button>
   <button id="orhanoInpClose" type="button">বন্ধ</button>
 </section>
 <script>
 (function(){
-  if (window.__ORHANO_INP_DIAGNOSTICS_V1) return;
-  window.__ORHANO_INP_DIAGNOSTICS_V1 = true;
-  var events = [], longTasks = [], supported = !!(window.PerformanceObserver && performance && performance.getEntriesByType);
-  function targetName(node){
-    if (!node || !node.tagName) return 'unknown';
-    var name = node.tagName.toLowerCase();
-    if (node.id) name += '#' + node.id;
-    if (typeof node.className === 'string' && node.className.trim()) name += '.' + node.className.trim().split(/\\s+/).slice(0,3).join('.');
-    return name.slice(0,120);
+  if (window.__ORHANO_INP_DIAGNOSTICS_V2) return;
+  window.__ORHANO_INP_DIAGNOSTICS_V2 = true;
+  var events=[], longTasks=[], supported=!!(window.PerformanceObserver && window.performance);
+  function nodeName(node){
+    if(!node||!node.tagName)return 'unknown';
+    var n=node.tagName.toLowerCase();
+    if(node.id)n+='#'+node.id;
+    if(typeof node.className==='string'&&node.className.trim())n+='.'+node.className.trim().split(/\\s+/).slice(0,2).join('.');
+    if(node.getAttribute){
+      var action=node.getAttribute('data-action')||node.getAttribute('data-goto')||node.getAttribute('data-open-product');
+      if(action)n+='['+(node.hasAttribute('data-action')?'data-action':node.hasAttribute('data-goto')?'data-goto':'data-open-product')+'='+action+']';
+    }
+    return n.slice(0,100);
   }
-  function observe(type, callback, options){
-    try { var ob = new PerformanceObserver(function(list){ list.getEntries().forEach(callback); }); ob.observe(options); return ob; }
-    catch(e){ return null; }
+  function targetPath(node){
+    var parts=[],cur=node;
+    while(cur&&cur!==document.body&&parts.length<5){
+      if(cur.id==='orhanoInpPanel'||cur.id==='orhanoInpFab')return 'DIAGNOSTIC_UI';
+      if(cur.tagName)parts.push(nodeName(cur));
+      cur=cur.parentElement;
+    }
+    return parts.join(' <- ')||'unknown';
   }
-  if (supported) {
-    observe('event', function(e){
-      if (!e.interactionId || e.duration < 16) return;
-      events.push({name:e.name || 'event', duration:Math.round(e.duration*10)/10, target:targetName(e.target), startTime:Math.round(e.startTime), interactionId:e.interactionId});
-      if(events.length>100) events.shift();
-    }, {type:'event', buffered:true, durationThreshold:16});
-    observe('longtask', function(e){
+  function observe(options,callback){
+    try{var ob=new PerformanceObserver(function(list){list.getEntries().forEach(callback);});ob.observe(options);return ob;}catch(e){return null;}
+  }
+  if(supported){
+    observe({type:'event',buffered:true,durationThreshold:16},function(e){
+      if(!e.interactionId||e.duration<16)return;
+      var path=targetPath(e.target);
+      if(path==='DIAGNOSTIC_UI')return;
+      events.push({name:e.name||'event',duration:Math.round(e.duration*10)/10,path:path,startTime:Math.round(e.startTime),interactionId:e.interactionId});
+      if(events.length>120)events.shift();
+    });
+    observe({type:'longtask',buffered:true},function(e){
       longTasks.push({duration:Math.round(e.duration*10)/10,startTime:Math.round(e.startTime)});
-      if(longTasks.length>40) longTasks.shift();
-    }, {type:'longtask', buffered:true});
+      if(longTasks.length>80)longTasks.shift();
+    });
   }
   function makeReport(){
-    var sorted=events.slice().sort(function(a,b){return b.duration-a.duration;}).slice(0,15);
-    var max=sorted.length?sorted[0].duration:0;
-    var lines=[];
-    lines.push('ORHANO Staging INP diagnostic report');
+    var sorted=events.slice().sort(function(a,b){return b.duration-a.duration;}).slice(0,20);
+    var max=sorted.length?sorted[0].duration:0,lines=[];
+    lines.push('ORHANO Staging INP diagnostic report v2');
     lines.push('Captured: '+new Date().toISOString());
     lines.push('Event Timing API: '+(supported?'supported':'not supported'));
-    lines.push('Interactions captured: '+events.length);
-    lines.push('Longest observed interaction: '+(max?max+' ms':'not captured yet'));
+    lines.push('Page interactions captured (diagnostic buttons excluded): '+events.length);
+    lines.push('Longest page interaction: '+(max?max+' ms':'not captured yet'));
     lines.push('');
-    lines.push('Slow interactions (max 15):');
-    if(!sorted.length) lines.push('No interaction captured. Close this panel, tap product cards/buttons/search/wishlist, then reopen.');
-    sorted.forEach(function(e,i){lines.push((i+1)+'. '+e.name+' — '+e.duration+' ms — '+e.target+' — interactionId '+e.interactionId);});
+    lines.push('Slow page interactions (max 20):');
+    if(!sorted.length)lines.push('No page interaction captured. Close this panel, use product/search/wishlist/admin controls, then reopen.');
+    sorted.forEach(function(e,i){lines.push((i+1)+'. '+e.name+' — '+e.duration+' ms — '+e.path+' — interactionId '+e.interactionId);});
     lines.push('');
-    lines.push('Long tasks (>50ms): '+longTasks.length);
-    longTasks.slice(-10).forEach(function(t){lines.push('• '+t.duration+' ms at '+t.startTime+' ms');});
-    return lines.join('\n');
+    lines.push('Long tasks (>50ms): '+longTasks.length+' (latest 15)');
+    longTasks.slice(-15).forEach(function(t){lines.push('• '+t.duration+' ms at '+t.startTime+' ms');});
+    return lines.join('\\n');
   }
   function refresh(){
-    var report=makeReport();
-    var summary=document.getElementById('orhanoInpSummary');
-    var details=document.getElementById('orhanoInpDetails');
-    if(summary) summary.textContent=events.length?'সংগৃহীত interaction: '+events.length+' | সর্বোচ্চ: '+Math.max.apply(null,events.map(function(e){return e.duration;})).toFixed(1)+' ms':'এখনো interaction ধরা পড়েনি। প্যানেল বন্ধ করে পেজে কয়েকটি কাজ করুন।';
-    if(details) details.textContent=report;
+    var report=makeReport(),summary=document.getElementById('orhanoInpSummary'),details=document.getElementById('orhanoInpDetails');
+    if(summary)summary.textContent=events.length?'পেজ interaction: '+events.length+' | সর্বোচ্চ: '+Math.max.apply(null,events.map(function(e){return e.duration;})).toFixed(1)+' ms':'এখনো পেজ interaction ধরা পড়েনি। প্যানেল বন্ধ করে পেজ ব্যবহার করুন।';
+    if(details)details.textContent=report;
     return report;
   }
-  var fab=document.getElementById('orhanoInpFab'), panel=document.getElementById('orhanoInpPanel');
-  if(!fab||!panel) return;
+  var fab=document.getElementById('orhanoInpFab'),panel=document.getElementById('orhanoInpPanel');
+  if(!fab||!panel)return;
   fab.addEventListener('click',function(){panel.hidden=false;refresh();});
   document.getElementById('orhanoInpRefresh').addEventListener('click',refresh);
   document.getElementById('orhanoInpClose').addEventListener('click',function(){panel.hidden=true;});
   document.getElementById('orhanoInpCopy').addEventListener('click',function(){
     var report=refresh();
-    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(report).then(function(){this.textContent='কপি হয়েছে';}.bind(this)).catch(function(){this.textContent='কপি হয়নি';});
-    else { this.textContent='কপি সমর্থিত নয়'; }
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(report).then(function(){this.textContent='কপি হয়েছে';}.bind(this)).catch(function(){this.textContent='কপি হয়নি';});
+    else this.textContent='কপি সমর্থিত নয়';
   });
 })();
 </script>

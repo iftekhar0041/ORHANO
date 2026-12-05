@@ -8377,8 +8377,8 @@ init();
     commissions.forEach(x => {
       const row = bySeller.get(x.seller_id) || {name:x.seller_name || 'Seller', gross:0, fee:0, net:0, available:0, pending:0};
       row.gross += Number(x.gross_amount); row.fee += Number(x.commission_amount); row.net += Number(x.seller_net);
-      if (x.status === 'available' || (x.status === 'pending' && new Date(x.available_at) <= new Date())) row.available += Number(x.seller_net);
-      else if (x.status === 'pending') row.pending += Number(x.seller_net);
+      if (!x.payout_id && (x.status === 'available' || (x.status === 'pending' && new Date(x.available_at) <= new Date()))) row.available += Number(x.seller_net);
+      else if (!x.payout_id && x.status === 'pending') row.pending += Number(x.seller_net);
       bySeller.set(x.seller_id,row);
     });
     const earned = commissions.filter(x=>x.status!=='reversed');

@@ -8286,31 +8286,23 @@ init();
     if (!authState.user) return;
     const host = $('#sellerOrdersList');
     try {
-      // Seller-scoped order headers; the view only returns orders containing this seller's products.
       const { data: orders, error: ordersError } = await sb.from('seller_order_headers')
         .select('id, status, total, created_at')
         .order('created_at', { ascending: false });
       if (ordersError) throw ordersError;
       const orderRows = orders || [];
       const OPEN_STATUSES = ['pending', 'processing', 'shipped'];
-      if ($('#sellerOrders')) {
-        $('#sellerOrders').textContent = new Set(orderRows.filter(r => OPEN_STATUSES.includes(r.status)).map(r => r.id)).size;
-      }
+      if ($('#sellerOrders')) $('#sellerOrders').textContent = new Set(orderRows.filter(r => OPEN_STATUSES.includes(r.status)).map(r => r.id)).size;
       if (!host) return;
       if (!orderRows.length) {
         host.innerHTML = '<p class="muted" style="padding:10px 0;">এখনও কোনো অর্ডার নেই। নতুন অর্ডার এলে এখানে দেখা যাবে।</p>';
         return;
       }
       const orderIds = orderRows.map(r => r.id);
-      // Fetch only this seller's line items and the delivery/payment fields needed to fulfil them.
       const [{ data: items, error: itemsError }, { data: orderDetails, error: detailsError }] = await Promise.all([
-        sb.from('order_items')
-          .select('id, order_id, product_id, quantity, price_at_purchase, products!inner(id, name, seller_id)')
-          .in('order_id', orderIds)
-          .eq('products.seller_id', authState.user.id),
-        sb.from('orders')
-          .select('id, shipping_address, payment_method, payment_status')
-          .in('id', orderIds)
+        sb.from('order_items').select('id, order_id, product_id, quantity, price_at_purchase, products!inner(id, name, seller_id)')
+          .in('order_id', orderIds).eq('products.seller_id', authState.user.id),
+        sb.from('orders').select('id, shipping_address, payment_method, payment_status').in('id', orderIds)
       ]);
       if (itemsError) throw itemsError;
       if (detailsError) throw detailsError;
@@ -8341,8 +8333,7 @@ init();
           '<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);">' +
             '<span style="min-width:0;flex:1;">' + escapeHtml(item.products?.name || ('Product #' + item.product_id)) +
             ' <span class="pcard-meta">× ' + Number(item.quantity || 0) + '</span></span>' +
-            '<strong style="white-space:nowrap;">' + money(Number(item.quantity || 0) * Number(item.price_at_purchase || 0)) + '</strong>' +
-          '</div>'
+            '<strong style="white-space:nowrap;">' + money(Number(item.quantity || 0) * Number(item.price_at_purchase || 0)) + '</strong></div>'
         ).join('');
         const date = order.created_at ? new Date(order.created_at).toLocaleString() : '—';
         const detail = detailsByOrder.get(String(order.id)) || {};
@@ -8358,6 +8349,14 @@ init();
         const deliveryHtml = addressHtml || '<div>Delivery details are not available for this order.</div>';
         const paymentHtml = '<div><strong>Payment method:</strong> ' + escapeHtml(paymentLabel(detail.payment_method)) + '</div>' +
           '<div><strong>Payment status:</strong> ' + escapeHtml(String(detail.payment_status || 'Not specified').replace(/_/g, ' ')) + '</div>';
+        const canShip = String(order.status).toLowerCase() === 'processing';
+        const statusAction = canShip
+          ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;border-top:1px solid var(--line);padding-top:10px;">' +
+              '<span class="pcard-meta">Ready to hand over to courier?</span>' +
+              '<button type="button" class="mini-btn" data-seller-mark-shipped="' + escapeHtml(String(order.id)) + '">Mark as Shipped</button></div>'
+          : (String(order.status).toLowerCase() === 'shipped'
+              ? '<p class="pcard-meta" style="margin-top:10px;">Shipped — delivery confirmation is handled by the courier or Admin.</p>'
+              : '');
         return '<article class="admin-row" style="display:block;margin-bottom:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);">' +
           '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;">' +
             '<strong>Order #' + escapeHtml(String(order.id)) + '</strong>' +
@@ -8365,17 +8364,41 @@ init();
           '</div><div class="pcard-meta" style="margin-bottom:8px;">' + escapeHtml(date) + '</div>' +
           itemHtml +
           '<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:8px;margin-top:4px;"><strong>Your product subtotal</strong><strong>' + money(sellerSubtotal) + '</strong></div>' +
-          '<details style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px;">' +
-            '<summary style="cursor:pointer;font-weight:600;">Delivery & payment details</summary>' +
-            '<div style="display:grid;gap:6px;padding:10px 0 2px;font-size:.86rem;">' + deliveryHtml + paymentHtml + '</div>' +
-          '</details>' +
-        '</article>';
+          '<details style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px;"><summary style="cursor:pointer;font-weight:600;">Delivery & payment details</summary>' +
+            '<div style="display:grid;gap:6px;padding:10px 0 2px;font-size:.86rem;">' + deliveryHtml + paymentHtml + '</div></details>' +
+          statusAction + '</article>';
       }).join('');
     } catch (err) {
       console.warn('renderSellerV4: could not load seller orders:', err.message);
       if (host) host.innerHTML = '<p class="muted" style="padding:10px 0;">অর্ডার লোড করা যায়নি। আবার চেষ্টা করুন।</p>';
     }
   }
+
+  async function markSellerOrderShipped(orderId, button) {
+    if (!authState.user || !orderId) return;
+    if (!window.confirm('Confirm that you have packed this order and handed it to the courier?')) return;
+    if (button) { button.disabled = true; button.textContent = 'Updating…'; }
+    try {
+      const { data, error } = await sb.from('orders')
+        .update({ status: 'shipped' })
+        .eq('id', orderId)
+        .eq('status', 'processing')
+        .select('id,status');
+      if (error) throw error;
+      if (!data || data.length !== 1) throw new Error('Order is no longer Processing or you are not authorized to update it.');
+      toast('Order marked as Shipped');
+      await renderSellerV4();
+    } catch (err) {
+      toast('Could not update order: ' + (err.message || 'Please try again.'));
+      if (button) { button.disabled = false; button.textContent = 'Mark as Shipped'; }
+    }
+  }
+
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-seller-mark-shipped]');
+    if (!button) return;
+    markSellerOrderShipped(button.getAttribute('data-seller-mark-shipped'), button);
+  });
 
   async function openAdminSettings() {
     if (!authState.user) { goto('account'); return; }

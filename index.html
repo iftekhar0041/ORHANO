@@ -7411,7 +7411,7 @@ $('#adminPaymentSearch')?.addEventListener('input', () => renderAdminPayments())
 $('#adminPaymentStatusFilter')?.addEventListener('change', () => renderAdminPayments());
 $('#adminRefundSearch')?.addEventListener('input', () => renderAdminRefunds());
 $('#adminRefundStatusFilter')?.addEventListener('change', () => renderAdminRefunds());
-$('#adminPayoutSearch')?.addEventListener('input', () => renderAdminPayouts());
+$('#adminPayoutSearch')?.addEventListener('input', () => loadAdminFinance());
 $('#adminReviewSearch')?.addEventListener('input', () => renderAdminReviews());
 $('#adminReviewRatingFilter')?.addEventListener('change', () => renderAdminReviews());
 $('#adminReportSearch')?.addEventListener('input', () => renderAdminReports());
@@ -8400,7 +8400,9 @@ init();
       return '<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">'+esc(p.seller_name||'Seller')+' · '+money(p.amount)+'<br><span class="pcard-meta">#'+p.id+' · '+esc(p.status)+' · '+esc(p.method)+(p.payment_reference?' · Ref '+esc(p.payment_reference):'')+'</span></div>'+actions+'</div>';
     }).join('') || '<p class="muted">No payout records.</p>';
     const payoutBalanceHost = $('#adminPayoutsList');
-    if (payoutBalanceHost) payoutBalanceHost.innerHTML = [...bySeller.entries()].map(([id,s])=>'<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">'+esc(s.name)+'<br><span class="pcard-meta">Available '+money(s.available)+' · On hold '+money(s.pending)+'</span></div>'+(s.available>0?'<button class="mini-btn" data-create-payout="'+esc(id)+'">Create payout</button>':'')+'</div>').join('') || '<p class="muted">No available seller balances.</p>';
+    const payoutQuery = ($('#adminPayoutSearch')?.value || '').trim().toLowerCase();
+    const payoutRows = [...bySeller.entries()].filter(([,s]) => !payoutQuery || (s.name || '').toLowerCase().includes(payoutQuery));
+    if (payoutBalanceHost) payoutBalanceHost.innerHTML = payoutRows.map(([id,s])=>'<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">'+esc(s.name)+'<br><span class="pcard-meta">Available '+money(s.available)+' · On hold '+money(s.pending)+'</span></div></div>').join('') || '<p class="muted">'+(payoutQuery ? 'No matching sellers.' : 'No available seller balances.')+'</p>';
     const refundHost = $('#adminRefundRequestsList');
     if (refundHost) refundHost.innerHTML = refunds.map(r=>{
       const actions = ['requested','under_review'].includes(r.status)
@@ -8412,17 +8414,6 @@ init();
     }).join('') || '<p class="muted">No refund requests.</p>';
   }
   document.addEventListener('click', async e => {
-    const createPayoutBtn = e.target.closest('[data-create-payout]');
-    if (createPayoutBtn) {
-      const sellerId = createPayoutBtn.dataset.createPayout;
-      if (!confirm('Create a payout request for this seller using all available balance?')) return;
-      createPayoutBtn.disabled = true;
-      const {data,error} = await sb.rpc('orhano_admin_create_payout',{p_seller_id:sellerId,p_method:'bank_transfer'});
-      if (error) { toast('Payout creation failed: '+error.message); createPayoutBtn.disabled=false; return; }
-      toast('Payout #'+data+' created');
-      await loadAdminFinance();
-      return;
-    }
     const pb = e.target.closest('[data-payout-action]');
     const rb = e.target.closest('[data-refund-action]');
     if (!pb && !rb) return;

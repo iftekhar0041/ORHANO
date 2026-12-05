@@ -1158,7 +1158,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       <div id="sellerList" class="seller-list"></div>
       <div class="section-head" style="padding:14px 16px 0;"><h2 style="font-size:1rem;">Earnings & payouts</h2></div>
       <div id="sellerFinanceSummary" class="stat-row"></div>
-      <div style="padding:8px 16px 0;"><button class="mini-btn" id="sellerRequestPayout">Request payout</button><span class="pcard-meta" style="margin-left:8px;">Minimum ৳500 available balance</span></div>
+      <div style="padding:8px 16px 0;"><button class="mini-btn" id="sellerRequestPayout">Request payout</button><span class="pcard-meta" style="margin-left:8px;">Minimum payout set by Admin</span></div>
       <div id="sellerFinanceList" class="admin-list"></div>
       <div style="padding:24px 16px 8px;text-align:center;">
         <button class="link-btn" id="sellerDeleteAccountBtn" style="color:var(--brick);font-size:0.8rem;">Delete seller account</button>
@@ -5555,7 +5555,7 @@ async function renderAdmin(){
   // existing commission-settings modal (V4) already saves to, rather than
   // re-querying platform_settings — that modal's own load is the one
   // Supabase call for this value; this just displays the last-saved rate.
-  const commissionRate = Number(localStorage.getItem('orhano_commission_rate') || 10);
+  const commissionRate = Number(localStorage.getItem('orhano_commission_rate') || 15);
   const platformCommission = revenue * (commissionRate / 100);
   const sellerEarnings = revenue - platformCommission;
   $('#adminCommTotalSales').textContent = money(revenue);
@@ -8217,13 +8217,13 @@ init();
     // needs (commission_rate, default_currency, maintenance_mode) instead
     // of a separate call per setting.
     const {data: settingsRows, error: settingsErr} = await sb.from('platform_settings').select('key, value')
-      .in('key', ['commission_rate', 'commission_trigger_status', 'commission_hold_days', 'default_currency', 'maintenance_mode']);
+      .in('key', ['commission_rate', 'commission_hold_days', 'min_payout_amount', 'default_currency', 'maintenance_mode']);
     if (settingsErr) { toast('Could not load settings: ' + settingsErr.message); return; }
     const settingsByKey = Object.fromEntries((settingsRows || []).map(r => [r.key, r.value]));
 
     const rate = Number(settingsByKey.commission_rate ?? 15);
-    const triggerStatus = settingsByKey.commission_trigger_status || 'delivered';
     const holdDays = Number(settingsByKey.commission_hold_days ?? 7);
+    const minPayout = Number(settingsByKey.min_payout_amount ?? 500);
     V4.commissionRate = rate;
     const defaultCurrency = settingsByKey.default_currency || state.currency || 'BDT';
     const maintenanceOn = settingsByKey.maintenance_mode === 'true';
@@ -8234,15 +8234,10 @@ init();
 
     modal('Marketplace Settings', `
       <div class="v4-field"><label>Platform commission (%)</label><input id="v4Commission" type="number" min="0" max="100" step="0.1" value="${rate}"></div>
-      <div class="v4-field"><label>When commission is earned</label>
-        <select id="v4CommissionTrigger">
-          <option value="delivered" ${triggerStatus==='delivered'?'selected':''}>Delivered (recommended)</option>
-          <option value="shipped" ${triggerStatus==='shipped'?'selected':''}>Shipped</option>
-          <option value="processing" ${triggerStatus==='processing'?'selected':''}>Processing</option>
-        </select>
-      </div>
+      <div class="v4-field"><label>Commission trigger</label><input type="text" value="Delivered" disabled></div>
       <div class="v4-field"><label>Seller balance hold (days)</label><input id="v4CommissionHold" type="number" min="0" max="90" step="1" value="${holdDays}"></div>
-      <p class="v4-note">Recommended default: commission is earned on Delivered orders, then seller funds become available after a 7-day hold for return/dispute handling. You can edit these rules anytime. Changes apply to future eligible orders; existing ledger entries keep their recorded rate.</p>
+      <div class="v4-field"><label>Minimum seller payout (BDT ৳)</label><input id="v4MinPayout" type="number" min="1" max="10000000" step="1" value="${minPayout}"></div>
+      <p class="v4-note">Commission is always earned when an order becomes Delivered. Admin can edit the commission rate, hold period and minimum payout. Changes apply to future eligible orders; existing ledger entries keep their recorded rate.</p>
 
       <div class="v4-field"><label>Default currency / country (for first-time visitors)</label>
         <select id="v4DefaultCurrency">${currencyOptions}</select>
@@ -8261,14 +8256,15 @@ init();
           const value = Math.min(100,Math.max(0,Number(el.querySelector('#v4Commission').value)));
           const newCurrency = el.querySelector('#v4DefaultCurrency').value;
           const newMaintenance = el.querySelector('#v4MaintenanceMode').checked;
-          const newTrigger = el.querySelector('#v4CommissionTrigger').value;
           const newHold = Math.min(90, Math.max(0, Math.floor(Number(el.querySelector('#v4CommissionHold').value))));
-          if (!Number.isFinite(value) || !Number.isFinite(newHold)) { toast('Enter valid commission and hold values.'); return; }
+          const newMinPayout = Math.max(1, Math.floor(Number(el.querySelector('#v4MinPayout').value)));
+          if (!Number.isFinite(value) || !Number.isFinite(newHold) || !Number.isFinite(newMinPayout)) { toast('Enter valid commission, hold and minimum payout values.'); return; }
 
           const { error } = await sb.from('platform_settings').upsert([
             { key: 'commission_rate', value: String(value) },
-            { key: 'commission_trigger_status', value: newTrigger },
+            { key: 'commission_trigger_status', value: 'delivered' },
             { key: 'commission_hold_days', value: String(newHold) },
+            { key: 'min_payout_amount', value: String(newMinPayout) },
             { key: 'default_currency', value: newCurrency },
             { key: 'maintenance_mode', value: String(newMaintenance) },
           ]);
@@ -8325,8 +8321,8 @@ init();
     const paid=payouts.filter(x=>x.status==='paid').reduce((n,x)=>n+Number(x.amount),0);
     const payoutButton=$('#sellerRequestPayout');
     if(payoutButton) {
-      payoutButton.disabled=available<500 || entries.some(x=>x.payout_id && payouts.some(p=>p.id===x.payout_id && ['pending','processing'].includes(p.status)));
-      payoutButton.title=available<500?'Minimum available balance is ৳500':'Request your available balance';
+      payoutButton.disabled=available<=0 || entries.some(x=>x.payout_id && payouts.some(p=>p.id===x.payout_id && ['pending','processing'].includes(p.status)));
+      payoutButton.title=available<=0?'No available balance':'Request your available balance; the current minimum is enforced by the server';
     }
     if(summary) summary.innerHTML='<div class="stat-card"><strong>'+money(available)+'</strong><span>Available</span></div><div class="stat-card"><strong>'+money(held)+'</strong><span>On hold</span></div><div class="stat-card"><strong>'+money(paid)+'</strong><span>Paid out</span></div>';
     if(host) host.innerHTML=[

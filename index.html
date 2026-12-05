@@ -1158,6 +1158,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       <div id="sellerList" class="seller-list"></div>
       <div class="section-head" style="padding:14px 16px 0;"><h2 style="font-size:1rem;">Earnings & payouts</h2></div>
       <div id="sellerFinanceSummary" class="stat-row"></div>
+      <div style="padding:8px 16px 0;"><button class="mini-btn" id="sellerRequestPayout">Request payout</button><span class="pcard-meta" style="margin-left:8px;">Minimum ৳500 available balance</span></div>
       <div id="sellerFinanceList" class="admin-list"></div>
       <div style="padding:24px 16px 8px;text-align:center;">
         <button class="link-btn" id="sellerDeleteAccountBtn" style="color:var(--brick);font-size:0.8rem;">Delete seller account</button>
@@ -8322,12 +8323,28 @@ init();
     const available=entries.filter(x=>!x.payout_id && (x.status==='available' || (x.status==='pending' && new Date(x.available_at).getTime()<=now))).reduce((n,x)=>n+Number(x.seller_net),0);
     const held=entries.filter(x=>!x.payout_id && x.status==='pending' && new Date(x.available_at).getTime()>now).reduce((n,x)=>n+Number(x.seller_net),0);
     const paid=payouts.filter(x=>x.status==='paid').reduce((n,x)=>n+Number(x.amount),0);
+    const payoutButton=$('#sellerRequestPayout');
+    if(payoutButton) {
+      payoutButton.disabled=available<500 || entries.some(x=>x.payout_id && payouts.some(p=>p.id===x.payout_id && ['pending','processing'].includes(p.status)));
+      payoutButton.title=available<500?'Minimum available balance is ৳500':'Request your available balance';
+    }
     if(summary) summary.innerHTML='<div class="stat-card"><strong>'+money(available)+'</strong><span>Available</span></div><div class="stat-card"><strong>'+money(held)+'</strong><span>On hold</span></div><div class="stat-card"><strong>'+money(paid)+'</strong><span>Paid out</span></div>';
     if(host) host.innerHTML=[
       ...entries.map(x=>{const entryStatus=x.status==='pending' && new Date(x.available_at).getTime()<=Date.now() && !x.payout_id?'available':x.status;return '<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">Order #'+x.order_id+' · Net '+money(x.seller_net)+'<br><span class="pcard-meta">Gross '+money(x.gross_amount)+' · Commission '+money(x.commission_amount)+' · '+esc(entryStatus)+(x.payout_id?' · Included in payout #'+x.payout_id:'')+' · Available '+new Date(x.available_at).toLocaleDateString()+'</span></div></div>';}),
       ...payouts.map(x=>'<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">Payout #'+x.id+' · '+money(x.amount)+'<br><span class="pcard-meta">'+esc(x.status)+' · '+esc(x.method)+(x.payment_reference?' · Ref '+esc(x.payment_reference):'')+'</span></div></div>')
     ].join('') || '<p class="muted">Your earnings and payout records will appear here after eligible orders.</p>';
   }
+  document.addEventListener('click', async e => {
+    const requestBtn=e.target.closest('#sellerRequestPayout');
+    if(!requestBtn) return;
+    if(!authState.user){toast('Sign in first');return;}
+    if(!confirm('Submit a payout request for your available balance?')) return;
+    requestBtn.disabled=true;
+    const {data,error}=await sb.rpc('seller_request_payout');
+    if(error){toast('Payout request failed: '+error.message);requestBtn.disabled=false;return;}
+    toast('Payout request #'+data+' submitted for admin review');
+    await loadSellerFinance();
+  });
   const originalSellerRender = window.renderSeller;
   if (typeof originalSellerRender==='function') {
     window.renderSeller=async function(...args) {
@@ -8378,11 +8395,25 @@ init();
     $('#adminCommRate').textContent = commissions.length ? (commissions[0].commission_rate + '% latest') : '—';
     $('#adminSellerEarnings').innerHTML = [...bySeller.entries()].map(([id,s])=>'<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">'+esc(s.name)+'<br><span class="pcard-meta">Gross '+money(s.gross)+' · Commission '+money(s.fee)+' · Net '+money(s.net)+' · Available '+money(s.available)+' · On hold '+money(s.pending)+'</span></div></div>').join('') || '<p class="muted">No commission ledger entries yet. New eligible orders will appear here.</p>';
     const payoutHost = $('#adminPayoutRequestsList');
-    if (payoutHost) payoutHost.innerHTML = payouts.map(p=>'<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">'+esc(p.seller_name||'Seller')+' · '+money(p.amount)+'<br><span class="pcard-meta">#'+p.id+' · '+esc(p.status)+' · '+esc(p.method)+(p.payment_reference?' · Ref '+esc(p.payment_reference):'')+'</span></div><button class="mini-btn" data-payout-action="'+p.id+'" data-next-status="processing">Processing</button><button class="mini-btn" data-payout-action="'+p.id+'" data-next-status="paid">Mark paid</button><button class="mini-btn danger" data-payout-action="'+p.id+'" data-next-status="rejected">Reject</button></div>').join('') || '<p class="muted">No payout records.</p>';
+    if (payoutHost) payoutHost.innerHTML = payouts.map(p=>{
+      const actions = p.status==='pending'
+        ? '<button class="mini-btn" data-payout-action="'+p.id+'" data-next-status="approve">Approve & process</button><button class="mini-btn danger" data-payout-action="'+p.id+'" data-next-status="reject">Reject</button>'
+        : p.status==='processing'
+          ? '<button class="mini-btn" data-payout-action="'+p.id+'" data-next-status="paid">Mark paid</button>'
+          : '';
+      return '<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">'+esc(p.seller_name||'Seller')+' · '+money(p.amount)+'<br><span class="pcard-meta">#'+p.id+' · '+esc(p.status)+' · '+esc(p.method)+(p.payment_reference?' · Ref '+esc(p.payment_reference):'')+'</span></div>'+actions+'</div>';
+    }).join('') || '<p class="muted">No payout records.</p>';
     const payoutBalanceHost = $('#adminPayoutsList');
     if (payoutBalanceHost) payoutBalanceHost.innerHTML = [...bySeller.entries()].map(([id,s])=>'<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">'+esc(s.name)+'<br><span class="pcard-meta">Available '+money(s.available)+' · On hold '+money(s.pending)+'</span></div>'+(s.available>0?'<button class="mini-btn" data-create-payout="'+esc(id)+'">Create payout</button>':'')+'</div>').join('') || '<p class="muted">No available seller balances.</p>';
     const refundHost = $('#adminRefundRequestsList');
-    if (refundHost) refundHost.innerHTML = refunds.map(r=>'<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">Order #'+r.order_id+' · '+money(r.amount)+'<br><span class="pcard-meta">'+esc(r.buyer_name||'Buyer')+' · '+esc(r.reason)+' · '+esc(r.status)+(r.refund_reference?' · Ref '+esc(r.refund_reference):'')+'</span></div><button class="mini-btn" data-refund-action="'+r.id+'" data-next-status="under_review">Review</button><button class="mini-btn" data-refund-action="'+r.id+'" data-next-status="approved">Approve</button><button class="mini-btn" data-refund-action="'+r.id+'" data-next-status="rejected">Reject</button><button class="mini-btn" data-refund-action="'+r.id+'" data-next-status="processed">Processed</button></div>').join('') || '<p class="muted">No refund requests.</p>';
+    if (refundHost) refundHost.innerHTML = refunds.map(r=>{
+      const actions = ['requested','under_review'].includes(r.status)
+        ? '<button class="mini-btn" data-refund-action="'+r.id+'" data-next-status="under_review">Under review</button><button class="mini-btn" data-refund-action="'+r.id+'" data-next-status="approve">Approve</button><button class="mini-btn danger" data-refund-action="'+r.id+'" data-next-status="reject">Reject</button>'
+        : r.status==='approved'
+          ? '<button class="mini-btn" data-refund-action="'+r.id+'" data-next-status="processed">Mark processed</button>'
+          : '';
+      return '<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">Order #'+r.order_id+' · '+money(r.amount)+'<br><span class="pcard-meta">'+esc(r.buyer_name||'Buyer')+' · '+esc(r.reason)+' · '+esc(r.status)+(r.refund_reference?' · Ref '+esc(r.refund_reference):'')+'</span></div>'+actions+'</div>';
+    }).join('') || '<p class="muted">No refund requests.</p>';
   }
   document.addEventListener('click', async e => {
     const createPayoutBtn = e.target.closest('[data-create-payout]');
@@ -8402,28 +8433,36 @@ init();
     const btn = pb || rb, isPayout = !!pb, id = Number(btn.dataset.payoutAction || btn.dataset.refundAction);
     const status = btn.dataset.nextStatus;
     if (!Number.isSafeInteger(id)) return;
-    let extra = {};
-    if (isPayout && status === 'paid') {
-      const ref = prompt('Enter bank/mobile-money transfer reference (required):');
-      if (!ref || !ref.trim()) return;
-      extra.payment_reference = ref.trim();
+    let result;
+    if (isPayout) {
+      if (status==='paid') {
+        const ref=prompt('Enter completed bank/mobile-money transfer reference (required):');
+        if(!ref || !ref.trim()) return;
+        if(!confirm('Confirm payout #'+id+' was transferred and mark it paid?')) return;
+        btn.disabled=true;
+        result=await sb.rpc('admin_mark_seller_payout_paid',{p_payout_id:id,p_payment_reference:ref.trim(),p_admin_note:null});
+      } else {
+        const action=status==='approve'?'approve':'reject';
+        if(!confirm((action==='approve'?'Approve and move payout to processing?':'Reject payout and release its reserved balance?')+' #'+id)) return;
+        btn.disabled=true;
+        result=await sb.rpc('admin_review_seller_payout',{p_payout_id:id,p_action:action,p_admin_note:null});
+      }
+    } else if (status==='processed') {
+      const method=prompt('Refund method (Bank / bKash / Nagad / other):');
+      if(!method || !method.trim()) return;
+      const ref=prompt('Refund transaction reference (required):');
+      if(!ref || !ref.trim()) return;
+      if(!confirm('Confirm refund #'+id+' has actually been transferred?')) return;
+      btn.disabled=true;
+      result=await sb.rpc('admin_mark_refund_processed',{p_refund_id:id,p_refund_method:method.trim(),p_refund_reference:ref.trim(),p_admin_note:null});
+    } else {
+      const action=status==='under_review'?'under_review':status==='approve'?'approve':'reject';
+      if(!confirm('Update refund #'+id+' using action '+action+'?')) return;
+      btn.disabled=true;
+      result=await sb.rpc('admin_review_refund_request',{p_refund_id:id,p_action:action,p_admin_note:null});
     }
-    if (!isPayout && status === 'processed') {
-      const method = prompt('Refund method (Bank / bKash / Nagad / other):');
-      if (!method) return;
-      const ref = prompt('Refund transaction reference (required):');
-      if (!ref || !ref.trim()) return;
-      extra.refund_method = method.trim(); extra.refund_reference = ref.trim();
-    }
-    if (!confirm('Update '+(isPayout?'payout':'refund')+' #'+id+' to '+status+'?')) return;
-    btn.disabled = true;
-    const table = isPayout ? 'seller_payouts' : 'refund_requests';
-    const patch = isPayout
-      ? {status, ...extra, processed_at:status==='paid'?new Date().toISOString():null, processed_by:authState.user.id, updated_at:new Date().toISOString()}
-      : {status, ...extra, reviewed_at:new Date().toISOString(), reviewed_by:authState.user.id, processed_at:status==='processed'?new Date().toISOString():null, updated_at:new Date().toISOString()};
-    const {error} = await sb.from(table).update(patch).eq('id',id);
-    if (error) { toast('Update failed: '+error.message); btn.disabled=false; return; }
-    toast((isPayout?'Payout':'Refund')+' updated');
+    if(result.error){toast('Finance action failed: '+result.error.message);btn.disabled=false;return;}
+    toast((isPayout?'Payout':'Refund')+' action completed');
     await loadAdminFinance();
   });
 

@@ -5595,18 +5595,14 @@ async function renderAdmin(){
   const revenue = revenueOrders.reduce((sum, o) => sum + Number(o.total), 0);
   $('#adminRevenue').textContent = money(revenue);
 
-  // Task 13G-1: Commission — reuses `revenue` (Total Sales) above, no new
-  // query. Commission rate is read from the same localStorage key the
-  // existing commission-settings modal (V4) already saves to, rather than
-  // re-querying platform_settings — that modal's own load is the one
-  // Supabase call for this value; this just displays the last-saved rate.
-  const commissionRate = Number(localStorage.getItem('orhano_commission_rate') || 15);
-  const platformCommission = revenue * (commissionRate / 100);
-  const sellerEarnings = revenue - platformCommission;
-  $('#adminCommTotalSales').textContent = money(revenue);
-  $('#adminCommRate').textContent = commissionRate + '%';
-  $('#adminCommPlatform').textContent = money(platformCommission);
-  $('#adminCommSeller').textContent = money(sellerEarnings);
+  // Finance figures must come from the persisted commission ledger, not
+  // estimated percentages over all orders (which include non-delivered orders).
+  // loadAdminFinance() replaces these placeholders after its verified DB read.
+  $('#adminCommTotalSales').textContent = '—';
+  $('#adminCommRate').textContent = '—';
+  $('#adminCommPlatform').textContent = '—';
+  $('#adminCommSeller').textContent = '—';
+  $('#adminSellerEarnings').innerHTML = '<p class="muted">Loading verified commission ledger…</p>';
 
   // Task 13B-4: cache for the time-filter buttons (see renderSalesTrend).
   adminRevenueOrdersCache = revenueOrders;
@@ -5662,25 +5658,12 @@ async function renderAdmin(){
   // just below; no new query, just keeping the full (not top-5) map too.
   adminSellerStatsCache = sellerAgg;
 
-  // Task 13G-2: Seller Earnings — reuses sellerAgg (per-seller order
-  // count/sales, same data as Top Sellers just below) and commissionRate
-  // (computed above for the Commission section). No new query, no new table.
-  const sellerEarningsRows = Object.values(sellerAgg).sort((a, b) => b.sales - a.sales)
-    .map(s => ({ ...s, commission: s.sales * (commissionRate / 100), net: s.sales - s.sales * (commissionRate / 100) }));
-  $('#adminSellerEarnings').innerHTML = sellerEarningsRows.length
-    ? sellerEarningsRows.map(s => `
-      <div class="admin-row">
-        <div class="pcard-name" style="display:block;flex:1;">${escapeHtml(s.name)}<br><span class="pcard-meta">${s.orderIds.size} order(s) · Sales: ${money(s.sales)} · Commission (${commissionRate}%): ${money(s.commission)} · Net: ${money(s.net)}</span></div>
-      </div>`).join('')
-    : `<p class="muted">No sales yet.</p>`;
-
-  // Task 13G-3: Payouts — same rows as Seller Earnings just above (no
-  // recomputation), cached so the search box can re-render instantly.
-  // "Payout status" is informational only — there is no payout table to
-  // read a real status from, so every row is labeled the same until one
-  // is added.
-  adminPayoutsCache = sellerEarningsRows;
-  renderAdminPayouts();
+  // Seller earnings and payout balances are rendered only by
+  // loadAdminFinance() from commission_entries/seller_payouts.
+  // Keep the legacy estimated-sales cache empty to prevent false balances.
+  adminPayoutsCache = [];
+  const legacyPayoutHost = $('#adminPayoutsList');
+  if (legacyPayoutHost) legacyPayoutHost.innerHTML = '<p class="muted">Loading verified payout ledger…</p>';
 
   const topSellers = Object.values(sellerAgg).sort((a, b) => b.sales - a.sales).slice(0, 5);
   const topProducts = Object.values(productAgg).sort((a, b) => b.sales - a.sales).slice(0, 5);

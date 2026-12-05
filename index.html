@@ -6863,16 +6863,54 @@ function showSecurityVerification(){
       <p class="sv-text muted">Please choose a way to verify:</p>
     </div>
     <div class="account-info-list" style="margin-top:18px;">
+      <button class="account-info-row" id="svGoogleBtn"><span>🔐 Verify with Google</span><span class="chev">›</span></button>
       <button class="account-info-row" id="svEmailBtn"><span>✉️ Verify through Email</span><span class="chev">›</span></button>
       <button class="account-info-row" id="svMobileBtn"><span>📱 Mobile Verification</span><span class="chev">›</span></button>
       <button class="account-info-row" id="svPasswordBtn"><span>🔑 Verify through Password</span><span class="chev">›</span></button>
     </div>
   `, () => {
+    $('#svGoogleBtn').onclick = startGoogleDeletionVerification;
     $('#svEmailBtn').onclick = startEmailVerification;
     $('#svMobileBtn').onclick = startMobileVerification;
     $('#svPasswordBtn').onclick = startPasswordVerification;
   }, showPrivacyProtection);
 }
+const DELETE_GOOGLE_REAUTH_KEY = 'orhano_delete_google_reauth';
+function startGoogleDeletionVerification(){
+  if (!authState.user?.id) { toast('Sign in first'); return; }
+  sessionStorage.setItem(DELETE_GOOGLE_REAUTH_KEY, JSON.stringify({ userId: authState.user.id, startedAt: Date.now() }));
+  sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: window.location.origin, queryParams: { prompt: 'select_account' } }
+  }).then(({ error }) => {
+    if (error) {
+      sessionStorage.removeItem(DELETE_GOOGLE_REAUTH_KEY);
+      toast('Google verification could not start: ' + (friendlyAuthError(error) || error.message));
+    }
+  });
+}
+sb.auth.onAuthStateChange((event, session) => {
+  if (event !== 'SIGNED_IN' || !session?.user) return;
+  let pending;
+  try { pending = JSON.parse(sessionStorage.getItem(DELETE_GOOGLE_REAUTH_KEY) || 'null'); } catch (_) {}
+  if (!pending) return;
+  setTimeout(async () => {
+    const current = await sb.auth.getUser();
+    const user = current.data?.user;
+    sessionStorage.removeItem(DELETE_GOOGLE_REAUTH_KEY);
+    if (!user || user.id !== pending.userId || Date.now() - pending.startedAt > 10 * 60 * 1000) {
+      toast('Google verification did not match the original account. No account data was deleted.');
+      return;
+    }
+    const googleIdentity = (user.identities || []).some(identity => identity.provider === 'google');
+    if (!googleIdentity || !user.last_sign_in_at || Date.now() - new Date(user.last_sign_in_at).getTime() > 5 * 60 * 1000) {
+      toast('Recent Google verification could not be confirmed. Please try again.');
+      return;
+    }
+    showConfirmDeletion();
+    toast('Google identity verified');
+  }, 700);
+});
 function startPasswordVerification(){
   openSettingsModal('Verify through Password', `
     <p class="muted" style="margin-bottom:14px;">Enter your current password for ${escapeHtml(authState.user?.email||'')}</p>
@@ -6976,47 +7014,31 @@ function showConfirmDeletion(){
 }
 async function performAccountDeletion(){
   const uid = authState.user?.id;
+  if (!uid) { toast('Please sign in again.'); return; }
+  const confirmBtn = $('#confirmDeleteBtn');
   try {
-    // A deployed Supabase Edge Function named "delete-account" (running with the
-    // service_role key, which must stay on a server and never in this file) is
-    // the only way to remove the login itself. If one exists for this project,
-    // this call finishes the job; otherwise we fall back to the cleanup below.
-    const { error: fnError } = await sb.functions.invoke('delete-account');
-    if (fnError) console.warn('delete-account function unavailable, using client-side cleanup:', fnError.message);
-  } catch(e) { console.warn('delete-account function unavailable, using client-side cleanup:', e); }
-
-  // Closure must succeed before anything else is cleared. If the profile row
-  // cannot be removed, stop here and tell the user instead of reporting success.
-  let profileRemoved = false;
-  try {
-    const { data: deletedRows, error: profDelErr } = await sb.from('profiles').delete().eq('id', uid).select('id');
-    if (profDelErr) throw profDelErr;
-    profileRemoved = Array.isArray(deletedRows) && deletedRows.length === 1;
+    if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = 'Deleting…'; }
+    const { data, error } = await sb.functions.invoke('delete-account', { body: { confirmation: 'DELETE' } });
+    if (error) throw error;
+    if (!data?.ok) throw new Error(data?.error || 'The server did not confirm account closure.');
+    localStorage.removeItem('orhano_account_prefs');
+    localStorage.removeItem('orhano_permissions');
+    await sb.auth.signOut();
+    authState.user = null;
+    state.cart = {};
+    state.wishlist = new Set();
+    state.followedShops = new Set();
+    renderCartBadge();
+    renderAccount();
+    refreshProductCards();
+    closeSettingsModal();
+    goto('home');
+    toast('Your account has been closed and personal profile details anonymized. Order history is retained.');
   } catch (e) {
     console.error('Account closure failed:', e);
-  }
-  if (!profileRemoved) {
-    toast('Could not close your account. Nothing was deleted. Please try again later.');
-    const confirmBtn = $('#confirmDeleteBtn');
+    toast('Account closure failed: ' + (e?.message || 'Please try again later.'));
     if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'Delete my account'; }
-    return;
   }
-
-  try { await sb.from('followed_sellers').delete().eq('follower_id', uid); } catch(e){}
-
-  localStorage.removeItem('orhano_account_prefs');
-  localStorage.removeItem('orhano_permissions');
-  await sb.auth.signOut();
-  authState.user = null;
-  state.cart = {};
-  state.wishlist = new Set();
-  state.followedShops = new Set();
-  renderCartBadge();
-  renderAccount();
-  refreshProductCards();
-  closeSettingsModal();
-  goto('home');
-  toast('Your account data has been removed and you are signed out.');
 }
 
 function showPolicies(){

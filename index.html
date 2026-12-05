@@ -6973,6 +6973,17 @@ function showFeedback(){
 }
 
 /* ---------- wire up events ---------- */
+/* Admin information rows are display-only unless the click is on a real
+   control. Stop inert row clicks during capture so they do not fan out through
+   the page's many delegated click handlers. Buttons, links, form controls,
+   disclosure summaries and explicitly keyboard-focusable controls keep their
+   existing event behavior. */
+document.addEventListener('click', e => {
+  const row = e.target.closest('#view-admin .admin-row, #adminSellerReview .admin-row');
+  if (!row) return;
+  if (e.target.closest('button, a, input, select, textarea, summary, [role="button"], [tabindex]')) return;
+  e.stopImmediatePropagation();
+}, true);
 document.addEventListener('click', async e => {
   const periodBtn = e.target.closest('[data-admin-period]');
   if (periodBtn) {

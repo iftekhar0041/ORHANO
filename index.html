@@ -8286,7 +8286,7 @@ init();
     if (!authState.user) return;
     const host = $('#sellerOrdersList');
     try {
-      // The view limits order headers to orders containing this seller's products.
+      // Seller-scoped order headers; the view only returns orders containing this seller's products.
       const { data: orders, error: ordersError } = await sb.from('seller_order_headers')
         .select('id, status, total, created_at')
         .order('created_at', { ascending: false });
@@ -8302,23 +8302,38 @@ init();
         return;
       }
       const orderIds = orderRows.map(r => r.id);
-      // RLS and the explicit seller_id filter keep this list limited to this seller's items.
-      const { data: items, error: itemsError } = await sb.from('order_items')
-        .select('id, order_id, product_id, quantity, price_at_purchase, products!inner(id, name, seller_id)')
-        .in('order_id', orderIds)
-        .eq('products.seller_id', authState.user.id);
+      // Fetch only this seller's line items and the delivery/payment fields needed to fulfil them.
+      const [{ data: items, error: itemsError }, { data: orderDetails, error: detailsError }] = await Promise.all([
+        sb.from('order_items')
+          .select('id, order_id, product_id, quantity, price_at_purchase, products!inner(id, name, seller_id)')
+          .in('order_id', orderIds)
+          .eq('products.seller_id', authState.user.id),
+        sb.from('orders')
+          .select('id, shipping_address, payment_method, payment_status')
+          .in('id', orderIds)
+      ]);
       if (itemsError) throw itemsError;
+      if (detailsError) throw detailsError;
       const byOrder = new Map();
       (items || []).forEach(item => {
         const key = String(item.order_id);
         if (!byOrder.has(key)) byOrder.set(key, []);
         byOrder.get(key).push(item);
       });
+      const detailsByOrder = new Map((orderDetails || []).map(row => [String(row.id), row]));
       const visibleOrders = orderRows.filter(order => (byOrder.get(String(order.id)) || []).length);
       if (!visibleOrders.length) {
         host.innerHTML = '<p class="muted" style="padding:10px 0;">আপনার পণ্যের অর্ডার এখনো পাওয়া যায়নি।</p>';
         return;
       }
+      const paymentLabel = value => {
+        const labels = { cod: 'Cash on Delivery (COD)', cash_on_delivery: 'Cash on Delivery (COD)', bkash: 'bKash', nagad: 'Nagad', rocket: 'Rocket', card: 'Card', online: 'Online payment' };
+        return labels[String(value || '').toLowerCase()] || String(value || 'Not specified').replace(/_/g, ' ');
+      };
+      const statusLabel = value => {
+        const labels = { pending: 'Pending', processing: 'Processing', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', returned: 'Returned', refunded: 'Refunded' };
+        return labels[String(value || '').toLowerCase()] || String(value || 'Unknown');
+      };
       host.innerHTML = visibleOrders.map(order => {
         const ownItems = byOrder.get(String(order.id)) || [];
         const sellerSubtotal = ownItems.reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.price_at_purchase || 0), 0);
@@ -8330,13 +8345,30 @@ init();
           '</div>'
         ).join('');
         const date = order.created_at ? new Date(order.created_at).toLocaleString() : '—';
+        const detail = detailsByOrder.get(String(order.id)) || {};
+        const address = detail.shipping_address && typeof detail.shipping_address === 'object' ? detail.shipping_address : {};
+        const addressParts = [address.address, address.area, address.district, address.division].filter(Boolean);
+        const phone = String(address.phone || '');
+        const addressHtml = [
+          address.full_name ? '<div><strong>Recipient:</strong> ' + escapeHtml(address.full_name) + '</div>' : '',
+          phone ? '<div><strong>Phone:</strong> <a href="tel:' + escapeHtml(phone.replace(/[^0-9+]/g, '')) + '">' + escapeHtml(phone) + '</a></div>' : '',
+          addressParts.length ? '<div><strong>Delivery address:</strong> ' + escapeHtml(addressParts.join(', ')) + '</div>' : '',
+          address.landmark ? '<div><strong>Landmark:</strong> ' + escapeHtml(address.landmark) + '</div>' : ''
+        ].filter(Boolean).join('');
+        const deliveryHtml = addressHtml || '<div>Delivery details are not available for this order.</div>';
+        const paymentHtml = '<div><strong>Payment method:</strong> ' + escapeHtml(paymentLabel(detail.payment_method)) + '</div>' +
+          '<div><strong>Payment status:</strong> ' + escapeHtml(String(detail.payment_status || 'Not specified').replace(/_/g, ' ')) + '</div>';
         return '<article class="admin-row" style="display:block;margin-bottom:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);">' +
           '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;">' +
             '<strong>Order #' + escapeHtml(String(order.id)) + '</strong>' +
-            '<span class="badge" style="background:var(--paper);color:var(--ink);padding:4px 8px;border-radius:999px;font-size:.72rem;">' + escapeHtml(order.status || 'unknown') + '</span>' +
+            '<span class="badge" style="background:var(--paper);color:var(--ink);padding:4px 8px;border-radius:999px;font-size:.72rem;">' + escapeHtml(statusLabel(order.status)) + '</span>' +
           '</div><div class="pcard-meta" style="margin-bottom:8px;">' + escapeHtml(date) + '</div>' +
           itemHtml +
           '<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:8px;margin-top:4px;"><strong>Your product subtotal</strong><strong>' + money(sellerSubtotal) + '</strong></div>' +
+          '<details style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px;">' +
+            '<summary style="cursor:pointer;font-weight:600;">Delivery & payment details</summary>' +
+            '<div style="display:grid;gap:6px;padding:10px 0 2px;font-size:.86rem;">' + deliveryHtml + paymentHtml + '</div>' +
+          '</details>' +
         '</article>';
       }).join('');
     } catch (err) {

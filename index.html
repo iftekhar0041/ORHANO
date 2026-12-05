@@ -1156,6 +1156,8 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
         <button class="link-btn" id="sellerAddBtn">+ Add product</button>
       </div>
       <div id="sellerList" class="seller-list"></div>
+      <div class="section-head" style="padding:18px 16px 0;"><h2 style="font-size:1rem;">Orders</h2><span class="pcard-meta">Your products in each order</span></div>
+      <div id="sellerOrdersList" class="admin-list" style="padding:8px 16px 4px;"></div>
       <div class="section-head" style="padding:14px 16px 0;"><h2 style="font-size:1rem;">Earnings & payouts</h2></div>
       <div id="sellerFinanceSummary" class="stat-row"></div>
       <div style="padding:8px 16px 0;"><button class="mini-btn" id="sellerRequestPayout">Request payout</button><span class="pcard-meta" style="margin-left:8px;">Minimum payout set by Admin</span></div>
@@ -5460,7 +5462,7 @@ async function renderSeller(){
   // left the stat stuck on '—' forever. renderSellerV4() (V4 upgrade layer)
   // now re-runs here too, every time the dashboard renders.
   if (window.ORHANO_V4 && typeof window.ORHANO_V4.renderSellerV4 === 'function') {
-    try { window.ORHANO_V4.renderSellerV4(); } catch (_) {}
+    try { await window.ORHANO_V4.renderSellerV4(); } catch (_) {}
   }
 }
 
@@ -8223,23 +8225,64 @@ init();
 
   async function renderSellerV4() {
     if (!authState.user) return;
+    const host = $('#sellerOrdersList');
     try {
-      // Open orders come from seller_order_headers (orders containing this seller's
-      // products). Counted as distinct orders still open, not items sold.
-      const { data: rows, error } = await sb.from('seller_order_headers')
-        .select('id, status');
-      if (error) throw error;
+      // The view limits order headers to orders containing this seller's products.
+      const { data: orders, error: ordersError } = await sb.from('seller_order_headers')
+        .select('id, status, total, created_at')
+        .order('created_at', { ascending: false });
+      if (ordersError) throw ordersError;
+      const orderRows = orders || [];
+      const OPEN_STATUSES = ['pending', 'processing', 'shipped'];
       if ($('#sellerOrders')) {
-        const OPEN_STATUSES = ['pending', 'processing', 'shipped'];
-        const openOrderIds = new Set(
-          (rows || [])
-            .filter(r => OPEN_STATUSES.includes(r.status))
-            .map(r => r.id)
-        );
-        $('#sellerOrders').textContent = openOrderIds.size;
+        $('#sellerOrders').textContent = new Set(orderRows.filter(r => OPEN_STATUSES.includes(r.status)).map(r => r.id)).size;
       }
+      if (!host) return;
+      if (!orderRows.length) {
+        host.innerHTML = '<p class="muted" style="padding:10px 0;">এখনও কোনো অর্ডার নেই। নতুন অর্ডার এলে এখানে দেখা যাবে।</p>';
+        return;
+      }
+      const orderIds = orderRows.map(r => r.id);
+      // RLS and the explicit seller_id filter keep this list limited to this seller's items.
+      const { data: items, error: itemsError } = await sb.from('order_items')
+        .select('id, order_id, product_id, quantity, price_at_purchase, products!inner(id, name, seller_id)')
+        .in('order_id', orderIds)
+        .eq('products.seller_id', authState.user.id);
+      if (itemsError) throw itemsError;
+      const byOrder = new Map();
+      (items || []).forEach(item => {
+        const key = String(item.order_id);
+        if (!byOrder.has(key)) byOrder.set(key, []);
+        byOrder.get(key).push(item);
+      });
+      const visibleOrders = orderRows.filter(order => (byOrder.get(String(order.id)) || []).length);
+      if (!visibleOrders.length) {
+        host.innerHTML = '<p class="muted" style="padding:10px 0;">আপনার পণ্যের অর্ডার এখনো পাওয়া যায়নি।</p>';
+        return;
+      }
+      host.innerHTML = visibleOrders.map(order => {
+        const ownItems = byOrder.get(String(order.id)) || [];
+        const sellerSubtotal = ownItems.reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.price_at_purchase || 0), 0);
+        const itemHtml = ownItems.map(item =>
+          '<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);">' +
+            '<span style="min-width:0;flex:1;">' + escapeHtml(item.products?.name || ('Product #' + item.product_id)) +
+            ' <span class="pcard-meta">× ' + Number(item.quantity || 0) + '</span></span>' +
+            '<strong style="white-space:nowrap;">' + money(Number(item.quantity || 0) * Number(item.price_at_purchase || 0)) + '</strong>' +
+          '</div>'
+        ).join('');
+        const date = order.created_at ? new Date(order.created_at).toLocaleString() : '—';
+        return '<article class="admin-row" style="display:block;margin-bottom:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);">' +
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;">' +
+            '<strong>Order #' + escapeHtml(String(order.id)) + '</strong>' +
+            '<span class="badge" style="background:var(--paper);color:var(--ink);padding:4px 8px;border-radius:999px;font-size:.72rem;">' + escapeHtml(order.status || 'unknown') + '</span>' +
+          '</div><div class="pcard-meta" style="margin-bottom:8px;">' + escapeHtml(date) + '</div>' +
+          itemHtml +
+          '<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:8px;margin-top:4px;"><strong>Your product subtotal</strong><strong>' + money(sellerSubtotal) + '</strong></div>' +
+        '</article>';
+      }).join('');
     } catch (err) {
-      console.warn('renderSellerV4: could not load seller order stats:', err.message);
+      console.warn('renderSellerV4: could not load seller orders:', err.message);
+      if (host) host.innerHTML = '<p class="muted" style="padding:10px 0;">অর্ডার লোড করা যায়নি। আবার চেষ্টা করুন।</p>';
     }
   }
 

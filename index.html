@@ -5010,6 +5010,7 @@ function adminOrderRowHtml(o, productMap){
         ${(o.archived_from_status === 'pending' || o.archived_from_status === 'processing') ? `<button class="mini-btn primary" data-order-restore="${o.id}" data-restore-to="${o.archived_from_status}">Restore to ${o.archived_from_status === 'processing' ? 'Processing' : 'Pending'}</button>` : ''}
         <button class="mini-btn danger" data-order-permanent-delete="${o.id}">Delete</button>
         ` : `
+        ${o.status === 'pending' ? `<button class="mini-btn primary" data-order-approve="${o.id}">Confirm Order</button>` : ''}
         <select class="status-select" data-status-for="${o.id}">
           ${ADMIN_ORDER_STATUSES.map(s => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}
         </select>
@@ -7253,6 +7254,26 @@ document.addEventListener('click', async e => {
   if (orderMsgEl) {
     state.orderFilter = 'all';
     goto('orders');
+    return;
+  }
+
+  const approveOrderBtn = e.target.closest('[data-order-approve]');
+  if (approveOrderBtn) {
+    const id = approveOrderBtn.dataset.orderApprove;
+    if (!confirm(`Order #${id} Confirm করে Seller-এর কাছে পাঠাবেন?`)) return;
+    const { data, error } = await sb.from('orders')
+      .update({ status: 'processing' })
+      .eq('id', id)
+      .eq('status', 'pending')
+      .select('id,status');
+    if (error) { toast('Order confirmation failed: ' + error.message); return; }
+    if (!data || data.length === 0) {
+      toast(`Order #${id} Confirm হয়নি — অর্ডারটি আর Pending নেই অথবা Admin permission নেই।`);
+      await renderAdmin();
+      return;
+    }
+    toast(`Order #${id} Confirmed — Seller এখন Processing status দেখবে।`);
+    await renderAdmin();
     return;
   }
 

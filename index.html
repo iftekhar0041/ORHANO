@@ -1181,8 +1181,15 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       <div id="sellerFinanceSummary" class="stat-row"></div>
       <div style="padding:8px 16px 0;"><button class="mini-btn" id="sellerRequestPayout">Request payout</button><span class="pcard-meta" style="margin-left:8px;">Minimum payout set by Admin</span></div>
       <div id="sellerFinanceList" class="admin-list"></div>
-      <div style="padding:24px 16px 8px;text-align:center;">
-        <button class="link-btn" id="sellerDeleteAccountBtn" style="color:var(--brick);font-size:0.8rem;">Delete seller account</button>
+      <div style="padding:24px 16px 8px;">
+        <div id="sellerClosurePending" class="role-banner" style="display:none;">Your seller account closure request is awaiting Admin review. Your shop remains active until it is approved.</div>
+        <form id="sellerClosureForm" style="border:1px solid var(--line);border-radius:12px;padding:14px;">
+          <h3 style="font-size:0.95rem;margin:0 0 6px;">Request seller account closure</h3>
+          <p class="pcard-meta" style="margin:0 0 10px;">Admin approval is required. Your products will be hidden only after approval. Orders and financial history will be preserved. Your buyer account will remain active.</p>
+          <label for="sellerClosureReason" class="pcard-meta">Reason for closing your seller account</label>
+          <textarea id="sellerClosureReason" rows="3" maxlength="2000" minlength="5" required placeholder="Please explain why you want to close your seller account…" style="width:100%;box-sizing:border-box;margin:6px 0 10px;padding:10px;border:1px solid var(--line);border-radius:8px;"></textarea>
+          <button class="mini-btn danger" id="sellerClosureSubmit" type="submit">Submit closure request</button>
+        </form>
       </div>
     </div>
   </main>
@@ -1303,6 +1310,10 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
     </div>
     <div class="admin-list" id="adminSellerApps"></div>
     <div id="adminSellerReview" style="display:none;margin:8px 0 14px;"></div>
+    <div class="section-head" style="padding:14px 16px 0;">
+      <h2 style="font-size:1rem;">Seller closure requests</h2>
+    </div>
+    <div class="admin-list" id="adminSellerClosures"><p class="muted">Loading closure requests…</p></div>
     <div class="section-head" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">All sellers</h2>
     </div>
@@ -5353,6 +5364,57 @@ async function approveClosedSeller(userId){
   toast('Seller approved');
   await renderAdmin();
 }
+let adminSellerClosureRequestsCache = [];
+async function loadAdminSellerClosureRequests(){
+  const container = $('#adminSellerClosures');
+  if (container) container.innerHTML = '<p class="muted">Loading closure requests…</p>';
+  const { data, error } = await sb.from('seller_closure_requests')
+    .select('id,seller_id,reason,status,submitted_at')
+    .eq('status','pending').order('submitted_at',{ascending:true});
+  if (error) {
+    console.error('Could not load seller closure requests:', error);
+    if (container) container.innerHTML = '<p class="muted">Could not load closure requests: ' + escapeHtml(error.message) + '</p>';
+    adminSellerClosureRequestsCache = [];
+    return;
+  }
+  adminSellerClosureRequestsCache = data || [];
+  renderAdminSellerClosures();
+}
+function renderAdminSellerClosures(){
+  const container = $('#adminSellerClosures');
+  if (!container) return;
+  container.innerHTML = adminSellerClosureRequestsCache.length ? adminSellerClosureRequestsCache.map(r => {
+    const seller = (adminAllSellersCache || []).find(p => p.id === r.seller_id) || (adminSellerAppsCache || []).find(p => p.id === r.seller_id);
+    const name = seller?.full_name || 'Seller ' + r.seller_id.slice(0,8);
+    return '<div class="admin-row" style="align-items:flex-start;"><div class="pcard-name" style="flex:1;">' + escapeHtml(name)
+      + '<br><span class="pcard-meta">Request #' + Number(r.id) + ' · ' + escapeHtml(new Date(r.submitted_at).toLocaleString()) + '</span>'
+      + '<p class="pcard-meta" style="white-space:pre-wrap;margin:6px 0;">' + escapeHtml(r.reason) + '</p></div>'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="mini-btn primary" data-seller-closure-review="approved" data-request="' + Number(r.id) + '">Approve</button>'
+      + '<button type="button" class="mini-btn danger" data-seller-closure-review="rejected" data-request="' + Number(r.id) + '">Reject</button></div></div>';
+  }).join('') : '<p class="muted">No pending seller closure requests.</p>';
+}
+async function decideSellerClosureRequest(requestId, decision, button){
+  if (!Number.isSafeInteger(requestId) || requestId < 1 || !['approved','rejected'].includes(decision)) return;
+  const confirmText = decision === 'approved'
+    ? 'Approve closure? All active products for this seller will be hidden. Order and finance history will remain.'
+    : 'Reject this seller closure request?';
+  if (!confirm(confirmText)) return;
+  if (button) { button.disabled = true; button.textContent = 'Saving…'; }
+  const note = prompt('Optional note for the seller (leave blank if none):') || null;
+  const { data, error } = await sb.rpc('review_seller_closure_request', {
+    p_request_id: requestId, p_decision: decision, p_admin_note: note
+  });
+  if (error) {
+    toast('Could not review closure request: ' + error.message);
+    if (button) { button.disabled = false; button.textContent = decision === 'approved' ? 'Approve' : 'Reject'; }
+    return;
+  }
+  toast(decision === 'approved'
+    ? 'Seller closure approved. ' + Number(data?.hidden_products || 0) + ' active product(s) hidden.'
+    : 'Seller closure request rejected.');
+  await loadAdminSellerClosureRequests();
+  await renderAdmin();
+}
 function renderAdminSellerApps(){
   const container = $('#adminSellerApps');
   if (!container) return;
@@ -5368,6 +5430,11 @@ function renderAdminSellerApps(){
   container.innerHTML = (applied + closed) || '<p class="muted">No pending seller applications.</p>';
 }
 function initAdminSellerApplicationHandlers(){
+  const closures = document.getElementById('adminSellerClosures');
+  if (closures) closures.addEventListener('click', e => {
+    const decision = e.target.closest('[data-seller-closure-review]');
+    if (decision) decideSellerClosureRequest(Number(decision.dataset.request), decision.dataset.sellerClosureReview, decision);
+  });
   const list = document.getElementById('adminSellerApps');
   const review = document.getElementById('adminSellerReview');
   if (list) list.addEventListener('click', e => {
@@ -5385,36 +5452,26 @@ function initAdminSellerApplicationHandlers(){
   });
 }
 
-// Lets a seller close their own seller account. Does NOT touch SQL/RLS/triggers —
-// it works entirely within permissions that already exist:
-//   1. A seller may update is_active on their own products (seller_id = auth.uid()).
-//   2. trg_protect_seller_status only allows a non-admin to self-transition their
-//      own seller_status to 'pending' (the same transition used to (re)apply) —
-//      so "closing" the account reuses that exact allowed transition.
-// This hides the seller's storefront/listings immediately. Re-selling later
-// requires a fresh admin approval, same as any new seller application.
-async function deleteSellerAccount(){
+// Seller closure is request-and-approval based. The backend validates ownership and
+// keeps the seller active until an administrator approves the request.
+async function submitSellerClosureRequest(event){
+  event.preventDefault();
   if (!authState.user) return;
-  const ok = confirm('আপনার Seller Account বন্ধ করতে চান? আপনার সব প্রোডাক্ট সাথে সাথে buyer-দের কাছে অদৃশ্য হয়ে যাবে। আবার বিক্রি করতে চাইলে নতুন করে apply করতে হবে (admin approval লাগবে)। এটা এগোতে চান?');
-  if (!ok) return;
-
-  const btn = $('#sellerDeleteAccountBtn');
-  if (btn) { btn.disabled = true; btn.textContent = 'Closing\u2026'; }
-  const resetBtn = () => { if (btn) { btn.disabled = false; btn.textContent = 'Delete seller account'; } };
-
-  // One database transaction: hides every active listing, then sets seller_status to pending.
-  // Only an approved seller can call it. For any other status the database refuses and changes nothing.
-  const { data, error } = await sb.rpc('close_seller_account');
+  const form = $('#sellerClosureForm');
+  const reason = ($('#sellerClosureReason')?.value || '').trim();
+  if (reason.length < 5 || reason.length > 2000) { toast('Please enter a reason (5–2000 characters).'); return; }
+  const btn = $('#sellerClosureSubmit');
+  if (btn) { btn.disabled = true; btn.textContent = 'Submitting…'; }
+  const { data, error } = await sb.rpc('submit_seller_closure_request', { p_reason: reason });
   if (error) {
-    toast('Could not close seller account: ' + error.message);
-    resetBtn();
+    toast('Could not submit closure request: ' + error.message);
+    if (btn) { btn.disabled = false; btn.textContent = 'Submit closure request'; }
     return;
   }
-
-  const hidden = Number(data && data.listings_hidden) || 0;
-  toast(hidden > 0 ? 'Seller account closed \u2014 your listings are hidden' : 'Seller account closed');
-  resetBtn();
-  await renderSeller();
+  if (form) form.style.display = 'none';
+  const pending = $('#sellerClosurePending');
+  if (pending) { pending.style.display = 'block'; pending.textContent = 'Your seller account closure request #' + data + ' is awaiting Admin review. Your shop remains active until it is approved.'; }
+  toast('Closure request submitted for Admin review');
 }
 
 async function loadSellerProducts(){
@@ -5461,6 +5518,17 @@ async function renderSeller(){
     return;
   }
   $('#sellerPageTitle').textContent = 'Seller Center';
+
+  const { data: pendingClosure, error: closureLookupError } = await sb.from('seller_closure_requests')
+    .select('id').eq('seller_id', authState.user.id).eq('status', 'pending').maybeSingle();
+  if (closureLookupError) console.error('Could not check seller closure request:', closureLookupError);
+  const closureForm = $('#sellerClosureForm');
+  const closurePending = $('#sellerClosurePending');
+  if (closureForm) closureForm.style.display = pendingClosure ? 'none' : '';
+  if (closurePending) {
+    closurePending.style.display = pendingClosure ? 'block' : 'none';
+    if (pendingClosure) closurePending.textContent = 'Your seller account closure request #' + pendingClosure.id + ' is awaiting Admin review. Your shop remains active until it is approved.';
+  }
 
   $('#sellerBody').style.display = 'block';
   await loadSellerProducts();
@@ -5721,6 +5789,9 @@ async function renderAdmin(){
   adminSellerAppsCache = sellerApps || [];
   await loadAdminSellerApplications();
   renderAdminSellerApps();
+
+  // Load and render seller account closure requests for Admin review.
+  await loadAdminSellerClosureRequests();
 
   // Task 13D-2: cache for the search box below (see renderAdminSellers).
   adminAllSellersCache = allSellers || [];
@@ -8792,9 +8863,8 @@ init();
     document.querySelectorAll('.tab[data-mtab]').forEach(t => t.classList.toggle('active', t.dataset.mtab === 'chat'));
   });
 
-  // Wires up the Seller Center's "Delete seller account" button — closes the
-  // seller's own account (see deleteSellerAccount for what this does and why).
-  document.getElementById('sellerDeleteAccountBtn')?.addEventListener('click', deleteSellerAccount);
+  // Seller account closure requires an Admin decision; no immediate account deletion.
+  document.getElementById('sellerClosureForm')?.addEventListener('submit', submitSellerClosureRequest);
 
   document.getElementById('sellerEditShopInfoBtn')?.addEventListener('click', async () => {
     if (!authState.user) { toast('Sign in first'); return; }

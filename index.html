@@ -3839,7 +3839,8 @@ async function checkout(){
     };
     const { data: quote, error: quoteErr } = await sb.rpc('quote_delivery_for_cart', {
       p_items: items.map(it => ({ product_id: it.product_id, quantity: it.quantity })),
-      p_shipping_address: shippingAddress
+      p_shipping_address: shippingAddress,
+      p_payment_method: 'cod'
     });
     if (quoteErr) { toast('Delivery charge unavailable: ' + quoteErr.message); return; }
     const deliveryFee = Number(quote?.delivery_fee || 0);

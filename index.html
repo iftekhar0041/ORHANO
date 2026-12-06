@@ -1178,7 +1178,28 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
         <div class="stat-card"><strong id="sellerOrders">—</strong><span>Open orders</span></div>
         <div class="stat-card"><strong id="sellerProducts">—</strong><span>Live listings</span></div>
       </div>
-      <div class="section-head" style="padding:14px 16px 0;">
+      
+      <section id="sellerPickupManagement" style="margin:14px 16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff);">
+        <div class="section-head" style="padding:0 0 8px;"><h2 style="font-size:1rem;">📦 Pickup addresses</h2><button type="button" class="mini-btn" id="sellerPickupRefresh">Refresh</button></div>
+        <p class="pcard-meta" style="margin:0 0 10px;">Add the address where your parcels will be collected. You can ship from any district in Bangladesh. Set one active address as default.</p>
+        <div id="sellerPickupNotice" class="pcard-meta" role="status" aria-live="polite" style="margin:6px 0;"></div>
+        <div id="sellerPickupList" class="admin-list"></div>
+        <form id="sellerPickupForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:10px;">
+          <input name="label" maxlength="80" placeholder="Address label (e.g. Warehouse)">
+          <input name="contact_name" required maxlength="120" autocomplete="name" placeholder="Pickup contact name">
+          <input name="phone" required maxlength="30" type="tel" autocomplete="tel" placeholder="Pickup phone">
+          <input name="division" required maxlength="100" placeholder="Division">
+          <input name="district" required maxlength="100" placeholder="District">
+          <input name="upazila" maxlength="100" placeholder="Upazila">
+          <input name="area" maxlength="120" placeholder="Area / locality">
+          <input name="postal_code" maxlength="20" placeholder="Postal code">
+          <input name="landmark" maxlength="160" placeholder="Landmark (optional)">
+          <textarea name="address" required maxlength="500" rows="2" placeholder="Full pickup address" style="grid-column:1/-1;"></textarea>
+          <label style="display:flex;align-items:center;gap:8px;font-size:.85rem;"><input type="checkbox" name="is_default" checked> Set as default pickup address</label>
+          <button type="submit" class="mini-btn">Save pickup address</button>
+        </form>
+      </section>
+<div class="section-head" style="padding:14px 16px 0;">
         <h2 style="font-size:1rem;">Your listings</h2>
         <button class="link-btn" id="sellerAddBtn">+ Add product</button>
       </div>
@@ -9499,6 +9520,44 @@ init();
   });
   const watch=()=>{const v=$d('view-admin');if(v&&v.classList.contains('active')&&$d('adminDeliveryManagement')?.dataset.loaded!=='yes'){$d('adminDeliveryManagement').dataset.loaded='yes';load();}};
   const observer=new MutationObserver(watch); document.addEventListener('DOMContentLoaded',()=>{const v=$d('view-admin');if(v)observer.observe(v,{attributes:true,attributeFilter:['class']});watch();});
+})();
+</script>
+
+
+<script>
+/* ORHANO Seller pickup address management */
+(function(){
+  const byId=id=>document.getElementById(id);
+  const safe=v=>typeof escapeHtml==='function'?escapeHtml(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const notice=(m,bad=false)=>{const n=byId('sellerPickupNotice');if(n){n.textContent=m;n.style.color=bad?'#b42318':'';}};
+  async function load(){
+    if(!authState.user){notice('Sign in to manage pickup addresses.',true);return;}
+    const {data,error}=await sb.from('seller_pickup_addresses').select('*').eq('seller_id',authState.user.id).order('is_default',{ascending:false}).order('created_at',{ascending: false});
+    if(error){notice('Could not load pickup addresses: '+error.message,true);return;}
+    const rows=data||[];
+    byId('sellerPickupList').innerHTML=rows.length?rows.map(x=>'<div class="admin-row"><div style="flex:1;min-width:0"><strong>'+safe(x.label||'Pickup address')+(x.is_default?' · Default':'')+'</strong><div class="pcard-meta">'+safe([x.contact_name,x.phone,x.area,x.upazila,x.district,x.division].filter(Boolean).join(' · '))+'</div><div class="pcard-meta">'+safe(x.address)+'</div></div><div style="display:flex;gap:5px;flex-wrap:wrap"><button type="button" class="mini-btn" data-pickup-default="'+safe(x.id)+'" '+(x.is_default?'disabled':'')+'>Make default</button><button type="button" class="mini-btn" data-pickup-toggle="'+safe(x.id)+'" data-active="'+x.is_active+'">'+(x.is_active?'Deactivate':'Reactivate')+'</button></div></div>').join(''):'<p class="muted">No pickup address saved. Add the address where your courier collects parcels.</p>';
+    notice(rows.length+' pickup address(es) loaded.');
+  }
+  document.addEventListener('submit',async ev=>{
+    if(ev.target.id!=='sellerPickupForm')return;
+    ev.preventDefault();
+    if(!authState.user){notice('Please sign in again.',true);return;}
+    const f=ev.target,d=Object.fromEntries(new FormData(f).entries());
+    const payload={seller_id:authState.user.id,label:d.label.trim()||'Pickup address',contact_name:d.contact_name.trim(),phone:d.phone.trim(),division:d.division.trim(),district:d.district.trim(),upazila:d.upazila.trim()||null,area:d.area.trim()||null,postal_code:d.postal_code.trim()||null,landmark:d.landmark.trim()||null,address:d.address.trim(),is_default:d.is_default==='on',is_active:true};
+    if(payload.is_default){const {error}=await sb.from('seller_pickup_addresses').update({is_default:false}).eq('seller_id',authState.user.id);if(error){notice('Could not update default address: '+error.message,true);return;}}
+    const {error}=await sb.from('seller_pickup_addresses').insert(payload);
+    if(error){notice('Save failed: '+error.message,true);return;}
+    f.reset();f.querySelector('[name="is_default"]').checked=true;notice('Pickup address saved.');await load();
+  });
+  document.addEventListener('click',async ev=>{
+    if(ev.target.closest('#sellerPickupRefresh')){load();return;}
+    const def=ev.target.closest('[data-pickup-default]');
+    if(def){const id=def.dataset.pickupDefault;const {error:e1}=await sb.from('seller_pickup_addresses').update({is_default:false}).eq('seller_id',authState.user.id);if(e1){notice('Could not clear previous default: '+e1.message,true);return;}const {error:e2}=await sb.from('seller_pickup_addresses').update({is_default:true}).eq('id',id).eq('seller_id',authState.user.id);if(e2){notice('Could not set default: '+e2.message,true);return;}await load();return;}
+    const toggle=ev.target.closest('[data-pickup-toggle]');
+    if(toggle){const {error}=await sb.from('seller_pickup_addresses').update({is_active:toggle.dataset.active!=='true',is_default:false}).eq('id',toggle.dataset.pickupToggle).eq('seller_id',authState.user.id);if(error){notice('Status update failed: '+error.message,true);return;}await load();}
+  });
+  const observer=new MutationObserver(()=>{const v=byId('view-seller');if(v&&v.classList.contains('active')&&byId('sellerBody')?.style.display!=='none'&&byId('sellerPickupManagement')?.dataset.loaded!=='yes'){byId('sellerPickupManagement').dataset.loaded='yes';load();}});
+  document.addEventListener('DOMContentLoaded',()=>{const v=byId('view-seller');if(v)observer.observe(v,{attributes:true,attributeFilter:['class']});});
 })();
 </script>
 

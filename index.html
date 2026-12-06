@@ -5791,6 +5791,24 @@ async function fetchAdminReports(){
   return { data };
 }
 
+async function fetchAllAdminOrdersForRevenue(){
+  // Supabase applies a maximum row limit to each response. Paginate so the
+  // Admin dashboard's revenue, order counts, trends and top-seller metrics
+  // remain correct after the marketplace grows beyond that limit.
+  const pageSize = 1000;
+  const rows = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await sb.from('orders')
+      .select('id, total, status, payment_status, created_at, profiles(full_name), order_items(quantity, price_at_purchase, product_id)')
+      .order('created_at', { ascending: false })
+      .range(from, from + pageSize - 1);
+    if (error) return { data: null, error };
+    rows.push(...(data || []));
+    if (!data || data.length < pageSize) break;
+  }
+  return { data: rows, error: null };
+}
+
 async function renderAdmin(){
   // Defense-in-depth: renderAdmin() no longer trusts that its caller already
   // verified admin access (checkAdminAccess does, but someone could call
@@ -5811,7 +5829,7 @@ async function renderAdmin(){
   $('#adminSellerApps').innerHTML = '';
   $('#adminAllSellers').innerHTML = '';
 
-  const [{ count: userCount }, { data: productsData }, { data: ordersData }, { data: allOrdersForRevenue }, { data: sellerApps }, { data: allSellers }, { data: reportedProducts }] = await Promise.all([
+  const [{ count: userCount }, { data: productsData }, { data: ordersData }, { data: allOrdersForRevenue, error: allOrdersForRevenueError }, { data: sellerApps }, { data: allSellers }, { data: reportedProducts }] = await Promise.all([
     sb.from('profiles').select('*', { count: 'exact', head: true }),
     // Task 13B-3: added id/name/profiles(full_name) to this SAME query (used
     // since 13B-2 for seller count) so Top Sellers/Products can resolve
@@ -5836,7 +5854,7 @@ async function renderAdmin(){
     // Task 13D-1: added id/profiles(full_name) to this SAME query so Order
     // Search can match against every order, not just the 20 most recent.
     // Task 13F-1: added payment_status to this SAME query for display.
-    sb.from('orders').select('id, total, status, payment_status, created_at, profiles(full_name), order_items(quantity, price_at_purchase, product_id)'),
+    fetchAllAdminOrdersForRevenue(),
     sb.from('profiles').select('id, full_name').eq('seller_status', 'pending'),
     // Task 13D-1: added 'rejected' — previously rejected sellers vanished
     // from admin view entirely once rejected, with no way to reconsider them.
@@ -5845,6 +5863,12 @@ async function renderAdmin(){
     // run). Degrades gracefully below if it somehow isn't there.
     fetchAdminReports(),
   ]);
+
+  if (allOrdersForRevenueError) {
+    console.error('Could not load all orders for Admin analytics:', allOrdersForRevenueError);
+    toast('Admin analytics could not load all orders: ' + allOrdersForRevenueError.message);
+    return;
+  }
 
   $('#adminUsers').textContent = userCount ?? '—';
 

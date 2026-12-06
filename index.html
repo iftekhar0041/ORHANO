@@ -1506,7 +1506,23 @@ function ensureTurnstileWidget(){
   }
   return turnstileState.widgetId;
 }
+// Warm up the invisible widget as soon as the app is ready, not after the user presses Login.
+function preloadTurnstileWidget(){
+  if (!turnstileConfigured()) return;
+  turnstileReady()
+    .then(() => {
+      if (!turnstileState.pending) ensureTurnstileWidget();
+    })
+    .catch(err => console.warn('Turnstile preload deferred:', err.message || err));
+}
+
 // Returns a fresh single-use token for ONE protected call, or null when CAPTCHA is not configured yet.
+// Start loading the invisible verification widget during initial page startup.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', preloadTurnstileWidget, { once: true });
+} else {
+  preloadTurnstileWidget();
+}
 function getCaptchaToken(){
   if (!turnstileConfigured()) return Promise.resolve(null);
   if (turnstileState.pending) {
@@ -1524,7 +1540,8 @@ function getCaptchaToken(){
     turnstileReady()
       .then(() => {
         const widgetId = ensureTurnstileWidget();
-        window.turnstile.reset(widgetId);
+        // A fresh widget is ready on first use; after each request resetCaptchaWidget()
+        // prepares it for reuse. Avoid an extra synchronous reset before execute().
         // Callbacks are supplied per challenge and bound to this challenge's id.
         window.turnstile.execute(widgetId, {
           callback: (token) => settleChallenge(id, null, token),

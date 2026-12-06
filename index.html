@@ -4172,6 +4172,11 @@ async function handleAvatarUpload(file){
 
 function setAuthMode(mode){
   authState.mode = mode;
+  pendingPhoneSignup = null;
+  const phoneOtpPanel = document.getElementById('authPhoneSignupOtp');
+  if (phoneOtpPanel) phoneOtpPanel.style.display = 'none';
+  const authSubmit = document.getElementById('authSubmitBtn');
+  if (authSubmit) authSubmit.style.display = ''; 
   const isSignup = mode === 'signup';
   $('#authTitle').textContent = isSignup ? 'Create account' : 'Sign in';
   $('#authSubtitle').textContent = isSignup
@@ -4274,7 +4279,7 @@ async function resendPhoneSignupOtp(){
   if (!pendingPhoneSignup) return;
   const { error } = await runProtectedAuth(
     (captchaToken) => sb.auth.resend({
-      type: 'sms', phone: pendingPhoneSignup, options: captchaCredentials(captchaToken)
+      type: 'sms', phone: pendingPhoneSignup, options: captchaToken ? { captchaToken } : {}
     }),
     $('#authPhoneSignupResendBtn')
   );

@@ -1346,9 +1346,9 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
     </div>
     <div class="admin-list" id="adminPaymentsList"></div>
     <div class="section-head" style="padding:14px 16px 0;">
-      <h2 style="font-size:1rem;">Refunds</h2>
+      <h2 style="font-size:1rem;">Cancelled &amp; returned orders</h2>
     </div>
-    <p class="muted" style="padding:0 16px;font-size:0.72rem;">Review refund requests separately from order status. Approval is not proof that money has been sent; record the transfer reference when processed.</p>
+    <p class="muted" style="padding:0 16px;font-size:0.72rem;">This section shows order-status history only. Actual refund requests and transfer processing are managed separately below.</p>
     <div style="padding:8px 16px 0;display:flex;gap:8px;">
       <input id="adminRefundSearch" type="text" placeholder="Search by order # or customer"
         style="flex:1;min-width:0;box-sizing:border-box;padding:8px 14px;border:1px solid var(--line);border-radius:999px;font-size:0.8rem;">
@@ -1359,6 +1359,19 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       </select>
     </div>
     <div class="admin-list" id="adminRefundsList"></div>
+    <div class="section-head" style="padding:14px 16px 0;">
+      <h2 style="font-size:1rem;">Refund requests</h2>
+    </div>
+    <div style="padding:8px 16px 0;">
+      <select id="adminRefundRequestStatusFilter" style="box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:999px;font-size:0.8rem;width:100%;">
+        <option value="">All refund request statuses</option>
+        <option value="requested">Requested</option>
+        <option value="under_review">Under review</option>
+        <option value="approved">Approved — awaiting transfer</option>
+        <option value="processed">Processed</option>
+        <option value="rejected">Rejected</option>
+      </select>
+    </div>
     <div class="admin-list" id="adminRefundRequestsList"></div>
     <div class="section-head" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Recent reviews</h2>
@@ -7654,8 +7667,9 @@ $('#adminOrderSearch')?.addEventListener('input', () => renderAdminOrders());
 $('#adminOrderStatusFilter')?.addEventListener('change', () => renderAdminOrders());
 $('#adminPaymentSearch')?.addEventListener('input', () => renderAdminPayments());
 $('#adminPaymentStatusFilter')?.addEventListener('change', () => renderAdminPayments());
-$('#adminRefundSearch')?.addEventListener('input', () => renderAdminRefunds());
+$('#adminRefundSearch')?.addEventListener('input', () => { renderAdminRefunds(); if (typeof loadAdminFinance === 'function') loadAdminFinance(); });
 $('#adminRefundStatusFilter')?.addEventListener('change', () => renderAdminRefunds());
+$('#adminRefundRequestStatusFilter')?.addEventListener('change', () => { if (typeof loadAdminFinance === 'function') loadAdminFinance(); });
 let adminFinanceSearchTimer = null;
 $('#adminPayoutSearch')?.addEventListener('input', () => {
   window.clearTimeout(adminFinanceSearchTimer);
@@ -8847,14 +8861,23 @@ init();
     const payoutRows = [...bySeller.entries()].filter(([,s]) => !payoutQuery || (s.name || '').toLowerCase().includes(payoutQuery));
     if (payoutBalanceHost) payoutBalanceHost.innerHTML = payoutRows.map(([id,s])=>'<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">'+esc(s.name)+'<br><span class="pcard-meta">Available '+money(s.available)+' · On hold '+money(s.pending)+'</span></div></div>').join('') || '<p class="muted">'+(payoutQuery ? 'No matching sellers.' : 'No available seller balances.')+'</p>';
     const refundHost = $('#adminRefundRequestsList');
-    if (refundHost) refundHost.innerHTML = refunds.map(r=>{
+    const refundQuery = ($('#adminRefundSearch')?.value || '').trim().toLowerCase();
+    const refundStatus = $('#adminRefundRequestStatusFilter')?.value || '';
+    const visibleRefunds = refunds.filter(r => {
+      const matchesQuery = !refundQuery || String(r.order_id).includes(refundQuery)
+        || (r.buyer_name || '').toLowerCase().includes(refundQuery)
+        || (r.reason || '').toLowerCase().includes(refundQuery);
+      return matchesQuery && (!refundStatus || r.status === refundStatus);
+    });
+    if (refundHost) refundHost.innerHTML = visibleRefunds.map(r=>{
       const actions = ['requested','under_review'].includes(r.status)
         ? '<button class="mini-btn" data-refund-action="'+r.id+'" data-next-status="under_review">Under review</button><button class="mini-btn" data-refund-action="'+r.id+'" data-next-status="approve">Approve</button><button class="mini-btn danger" data-refund-action="'+r.id+'" data-next-status="reject">Reject</button>'
         : r.status==='approved'
           ? '<button class="mini-btn" data-refund-action="'+r.id+'" data-next-status="processed">Mark processed</button>'
           : '';
-      return '<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">Order #'+r.order_id+' · '+money(r.amount)+'<br><span class="pcard-meta">'+esc(r.buyer_name||'Buyer')+' · '+esc(r.reason)+' · '+esc(r.status)+(r.refund_reference?' · Ref '+esc(r.refund_reference):'')+'</span></div>'+actions+'</div>';
-    }).join('') || '<p class="muted">No refund requests.</p>';
+      const statusLabel = ({requested:'Requested',under_review:'Under review',approved:'Approved — awaiting transfer',processed:'Processed',rejected:'Rejected'})[r.status] || r.status;
+      return '<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">Order #'+r.order_id+' · '+money(r.amount)+'<br><span class="pcard-meta">'+esc(r.buyer_name||'Buyer')+' · '+esc(r.reason)+' · '+esc(statusLabel)+(r.refund_method?' · '+esc(r.refund_method):'')+(r.refund_reference?' · Ref '+esc(r.refund_reference):'')+'</span></div>'+actions+'</div>';
+    }).join('') || '<p class="muted">'+(refundQuery || refundStatus ? 'No matching refund requests.' : 'No refund requests.')+'</p>';
   }
   document.addEventListener('click', async e => {
     const pb = e.target.closest('[data-payout-action]');

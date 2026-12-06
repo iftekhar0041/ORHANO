@@ -3597,7 +3597,7 @@ async function renderOrders(){
     return;
   }
   $('#ordersList').innerHTML = data.map(o => `
-    <div class="order-card">
+    <div class="order-card" data-order-card="${o.id}">
       <div class="order-card-head">
         <strong>Order #${o.id}</strong>
         <span class="order-status-pill">${o.status}</span>
@@ -3618,39 +3618,61 @@ async function renderOrders(){
       <div class="order-card-head"><button class="mini-btn" data-refund-request="${o.id}" data-refund-amount="${Number(o.total)}">Request refund / return</button></div>` : ''}
     </div>`).join('');
 
-  // Prevent duplicate buyer refund requests after a refresh or re-login.
-  // The buyer can submit again only when every previous request was rejected.
-  const deliveredIds = data.filter(o => o.status === 'delivered').map(o => o.id);
-  if (deliveredIds.length) {
+  // Keep refund status visible after an order becomes returned, not only while it is delivered.
+  const orderIds = data.map(o => o.id);
+  if (orderIds.length) {
     const { data: refundRows, error: refundLookupError } = await sb
       .from('refund_requests')
-      .select('order_id,status,requested_at')
+      .select('order_id,status,requested_at,refund_method,refund_reference')
       .eq('buyer_id', authState.user.id)
-      .in('order_id', deliveredIds)
+      .in('order_id', orderIds)
       .order('requested_at', { ascending: false });
 
-    document.querySelectorAll('#ordersList [data-refund-request]').forEach(btn => {
-      if (refundLookupError) {
+    if (refundLookupError) {
+      document.querySelectorAll('#ordersList [data-refund-request]').forEach(btn => {
         btn.disabled = true;
         btn.textContent = 'Refund status unavailable';
-        return;
-      }
-      const orderId = Number(btn.dataset.refundRequest);
-      const prior = (refundRows || []).filter(r => Number(r.order_id) === orderId);
-      const active = prior.find(r => r.status !== 'rejected');
-      if (active) {
-        const labels = {
-          requested: 'Refund request submitted',
-          under_review: 'Refund under review',
-          approved: 'Refund approved — awaiting transfer',
-          processed: 'Refund processed'
-        };
-        btn.disabled = true;
-        btn.textContent = labels[active.status] || 'Refund request exists';
-      } else if (prior.length) {
-        btn.textContent = 'Request again';
-      }
-    });
+      });
+      console.error('Could not load refund status:', refundLookupError);
+    } else {
+      const latestByOrder = new Map();
+      (refundRows || []).forEach(row => {
+        if (!latestByOrder.has(Number(row.order_id))) latestByOrder.set(Number(row.order_id), row);
+      });
+      const statusLabels = {
+        requested: 'Refund request submitted',
+        under_review: 'Refund under review',
+        approved: 'Refund approved — awaiting transfer',
+        processed: 'Refund processed',
+        rejected: 'Refund request rejected'
+      };
+      data.forEach(order => {
+        const prior = (refundRows || []).filter(r => Number(r.order_id) === Number(order.id));
+        const latest = latestByOrder.get(Number(order.id));
+        const button = document.querySelector('#ordersList [data-refund-request="' + Number(order.id) + '"]');
+        if (button) {
+          const active = prior.find(r => r.status !== 'rejected');
+          if (active) {
+            button.disabled = true;
+            button.textContent = statusLabels[active.status] || 'Refund request exists';
+          } else if (prior.length) {
+            button.textContent = 'Request again';
+          }
+        }
+        if (latest && latest.status !== 'rejected') {
+          const card = document.querySelector('#ordersList [data-order-card="' + Number(order.id) + '"]');
+          if (card) {
+            const info = document.createElement('p');
+            info.className = 'pcard-meta';
+            info.style.cssText = 'padding:0 12px 10px;margin:0;';
+            info.textContent = (statusLabels[latest.status] || latest.status)
+              + (latest.refund_method ? ' · ' + latest.refund_method : '')
+              + (latest.refund_reference ? ' · Ref ' + latest.refund_reference : '');
+            card.appendChild(info);
+          }
+        }
+      });
+    }
   }
 }
 
@@ -8918,6 +8940,10 @@ init();
     toast((isPayout?'Payout':'Refund')+' action completed');
     await loadAdminFinance();
   });
+
+  // Refresh the actual refund-request list when its shared search/filter controls change.
+  $('#adminRefundSearch')?.addEventListener('input', loadAdminFinance);
+  $('#adminRefundRequestStatusFilter')?.addEventListener('change', loadAdminFinance);
 
   // Refresh finance widgets whenever admin panel becomes visible.
   document.addEventListener('click', e => {

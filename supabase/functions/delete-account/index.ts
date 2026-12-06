@@ -28,12 +28,18 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}))
     if (body?.confirmation !== 'DELETE') return json({ error: 'Explicit DELETE confirmation required' }, 400)
 
-    const lastSignIn = user.last_sign_in_at ? new Date(user.last_sign_in_at).getTime() : 0
-    if (!lastSignIn || Date.now() - lastSignIn > 5 * 60 * 1000) {
-      return json({ error: 'Recent identity verification required. Sign in with Google again and retry.' }, 403)
+    const allowedReasons = [
+      'I have another account',
+      'I have multiple accounts',
+      'I have privacy concerns',
+      'I have a data security concern',
+      'I have a data breach concern',
+      'I have a data protection concern',
+      'Others',
+    ]
+    if (typeof body?.reason !== 'string' || !allowedReasons.includes(body.reason)) {
+      return json({ error: 'Please select a valid account deletion reason.' }, 400)
     }
-    const providers = Array.isArray(user.app_metadata?.providers) ? user.app_metadata.providers : []
-    if (!providers.includes('google')) return json({ error: 'This account is not linked to Google verification.' }, 403)
 
     const admin = createClient(url, service)
     const { data: profile, error: profileError } = await admin

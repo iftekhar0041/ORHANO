@@ -6940,8 +6940,14 @@ async function performAccountDeletion(reason, otherReason = ''){
     renderCartBadge();
     renderAccount();
     refreshProductCards();
-    closeSettingsModal();
-    goto('home');
+
+    // Account deletion is a terminal flow: close the nested settings UI synchronously
+    // and replace the current history entry so Back cannot reopen the deleted account form.
+    hideSettingsModal();
+    if (appHistoryReady) {
+      history.replaceState({ orhano:true, type:'view', view:'home' }, '', window.location.href);
+    }
+    showView('home');
     toast('Your account has been closed and personal profile details anonymized. Order history is retained.');
   } catch (e) {
     console.error('Account closure failed:', e);

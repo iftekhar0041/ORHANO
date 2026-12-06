@@ -9504,6 +9504,8 @@ init();
   const money = v => '৳'+Number(v||0).toFixed(2);
   const askNumber = (label,value,min=0) => { const raw=window.prompt(label,String(value??0)); if(raw===null)return null; const n=Number(raw); if(!Number.isFinite(n)||n<min){say('Enter a valid non-negative number for '+label+'.',true);return undefined;} return n; };
   async function load(){
+    const currentDistrictFolder=$d('deliveryZoneList')?.querySelector('details.delivery-district-folder');
+    if(currentDistrictFolder) window.__orhanoDistrictFolderWasOpen=currentDistrictFolder.open;
     if(!window.sb && typeof sb==='undefined'){say('Database client is not ready.',true);return;}
     say('Loading delivery settings…');
     const [c,z,r]=await Promise.all([
@@ -9527,6 +9529,15 @@ init();
     const districtRows=zones.filter(x=>x.zone_type==='district').sort((a,b)=>(a.division||'').localeCompare(b.division||'')||(a.name||'').localeCompare(b.name||''));
     const otherZoneRows=zones.filter(x=>x.zone_type!=='district');
     $d('deliveryZoneList').innerHTML=(districtRows.length?'<details class="delivery-district-folder" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0;"><summary style="cursor:pointer;font-weight:650;display:flex;align-items:center;gap:8px;list-style:none;">Districts ('+districtRows.length+') <span class="pcard-meta" style="font-weight:400;">Click to view all districts</span><span class="delivery-chevron" aria-hidden="true" style="margin-left:auto;font-size:22px;line-height:1;color:var(--muted);transition:transform .18s ease;">⌄</span></summary><div style="margin-top:10px;">'+districtRows.map(zoneRow).join('')+'</div></details>':'')+(otherZoneRows.length?'<div class="pcard-meta" style="margin:12px 0 6px;font-weight:650;">Other zones</div>'+otherZoneRows.map(zoneRow).join(''):'')+(zones.length?'':'<p class="muted">No zones added yet. Add zones before creating rates.</p>');
+    // Re-rendering the zone list after Enable/Disable must preserve the
+    // disclosure state so the admin stays inside the expanded Districts folder.
+    const refreshedDistrictFolder=$d('deliveryZoneList').querySelector('details.delivery-district-folder');
+    if(refreshedDistrictFolder && window.__orhanoDistrictFolderWasOpen===true) refreshedDistrictFolder.open=true;
+    window.__orhanoDistrictFolderWasOpen=!!refreshedDistrictFolder?.open;
+    if(refreshedDistrictFolder && !refreshedDistrictFolder.dataset.stateTracker){
+      refreshedDistrictFolder.addEventListener('toggle',()=>{window.__orhanoDistrictFolderWasOpen=refreshedDistrictFolder.open;});
+      refreshedDistrictFolder.dataset.stateTracker='1';
+    }
     const courierOptions='<option value="">Select courier</option>'+couriers.filter(x=>x.is_active).map(x=>'<option value="'+safe(x.id)+'">'+safe(x.name)+'</option>').join('');
     const zoneOptions='<option value="">Select zone</option>'+zones.filter(x=>x.is_active).map(x=>'<option value="'+safe(x.id)+'">'+safe(x.name)+'</option>').join('');
     $d('deliveryRateCourier').innerHTML=courierOptions;

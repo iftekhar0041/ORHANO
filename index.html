@@ -9554,6 +9554,8 @@ init();
     say('Saved successfully.'); await load();
   });
   document.addEventListener('click',async ev=>{
+    const districtSummary=ev.target.closest('#deliveryZoneList summary');
+    if(districtSummary){ev.stopPropagation();return;}
     const toggleClick=ev.target.closest('[data-delivery-toggle]');
     if(toggleClick){ev.preventDefault();ev.stopPropagation();}
     if(ev.target.closest('#deliveryRefreshBtn')){ev.preventDefault();load();return;}

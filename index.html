@@ -1267,6 +1267,11 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
     </div>
     <div class="admin-list" id="adminSellerEarnings"></div>
     <div class="section-head" style="padding:14px 16px 0;">
+      <h2 style="font-size:1rem;">Commission Hold Management</h2>
+    </div>
+    <p class="muted" style="padding:0 16px;font-size:0.72rem;">Admin may release an eligible pending hold early with a required reason. This only makes the seller balance available; it does not transfer money.</p>
+    <div class="admin-list" id="adminCommissionHoldList"></div>
+    <div class="section-head" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Payouts</h2>
     </div>
     <p class="muted" style="padding:0 16px;font-size:0.72rem;">Available seller balances are calculated from delivered orders after the configured hold period. Mark a payout paid only after the transfer is completed.</p>
@@ -9108,6 +9113,10 @@ init();
     $('#adminCommSeller').textContent = money(net);
     $('#adminCommRate').textContent = commissions.length ? (commissions[0].commission_rate + '% latest') : '—';
     $('#adminSellerEarnings').innerHTML = [...bySeller.entries()].map(([id,s])=>'<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">'+esc(s.name)+'<br><span class="pcard-meta">Gross '+money(s.gross)+' · Commission '+money(s.fee)+' · Net '+money(s.net)+' · Available '+money(s.available)+' · On hold '+money(s.pending)+'</span></div></div>').join('') || '<p class="muted">No commission ledger entries yet. New eligible orders will appear here.</p>';
+    const holdHost = $('#adminCommissionHoldList');
+    if (holdHost) holdHost.innerHTML = commissions.filter(x => x.entry_type === 'earn' && x.status === 'pending' && !x.payout_id).map(x =>
+      '<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">Order #'+esc(String(x.order_id))+' · '+money(x.seller_net)+'<br><span class="pcard-meta">'+esc(x.seller_name||'Seller')+' · Hold until '+esc(new Date(x.available_at).toLocaleString())+'</span></div><button type="button" class="mini-btn" data-release-commission-hold="'+x.id+'">Release early</button></div>'
+    ).join('') || '<p class="muted">No pending commission holds eligible for early release.</p>';
     const payoutHost = $('#adminPayoutRequestsList');
     if (payoutHost) payoutHost.innerHTML = payouts.map(p=>{
       const actions = p.status==='pending'
@@ -9145,6 +9154,31 @@ init();
     }).join('') || '<p class="muted">'+(refundQuery || refundStatus ? 'No matching refund requests.' : 'No refund requests.')+'</p>';
   }
   document.addEventListener('click', async e => {
+    const releaseBtn = e.target.closest('[data-release-commission-hold]');
+    if (releaseBtn) {
+      const entryId = Number(releaseBtn.dataset.releaseCommissionHold);
+      if (!Number.isSafeInteger(entryId) || entryId < 1) return;
+      const reason = prompt('Why are you releasing this commission hold early? (Required, at least 8 characters)');
+      if (reason === null) return;
+      if (reason.trim().length < 8 || reason.trim().length > 500) {
+        toast('কারণ ৮ থেকে ৫০০ অক্ষরের মধ্যে লিখুন।');
+        return;
+      }
+      if (!confirm('Release the hold for commission entry #'+entryId+'? This will only make the balance Available. No money will be transferred.')) return;
+      releaseBtn.disabled = true;
+      const { data, error } = await sb.rpc('admin_release_commission_hold', {
+        p_entry_id: entryId,
+        p_reason: reason.trim()
+      });
+      if (error) {
+        toast('Hold release failed: '+error.message);
+        releaseBtn.disabled = false;
+        return;
+      }
+      toast('Hold released. Seller balance is now Available; no payout was made.');
+      await loadAdminFinance();
+      return;
+    }
     const pb = e.target.closest('[data-payout-action]');
     const rb = e.target.closest('[data-refund-action]');
     if (!pb && !rb) return;

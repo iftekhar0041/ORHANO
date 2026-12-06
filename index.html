@@ -1451,7 +1451,7 @@ window.ORHANO_APP_READY = true; // set only after the Supabase client exists
 const TURNSTILE_SITE_KEY = '0x4AAAAAAGft5e9V_KiAmF8a'; // Cloudflare Turnstile public site key for ORHANO.
 const TURNSTILE_CHALLENGE_TIMEOUT_MS = 120000; // give up on a challenge the user never completes
 const AUTH_REQUEST_TIMEOUT_MS = 30000;         // give up waiting on the auth request itself
-const turnstileState = { widgetId: null, pending: null, seq: 0 };
+const turnstileState = { widgetId: null, pending: null, seq: 0, cachedToken: null, cachedAt: 0, preparing: null };
 
 function turnstileConfigured(){
   return !!TURNSTILE_SITE_KEY && !TURNSTILE_SITE_KEY.startsWith('REPLACE_');
@@ -1511,7 +1511,10 @@ function preloadTurnstileWidget(){
   if (!turnstileConfigured()) return;
   turnstileReady()
     .then(() => {
-      if (!turnstileState.pending) ensureTurnstileWidget();
+      if (!turnstileState.pending) {
+        ensureTurnstileWidget();
+        warmCaptchaToken();
+      }
     })
     .catch(err => console.warn('Turnstile preload deferred:', err.message || err));
 }
@@ -1524,6 +1527,34 @@ if (document.readyState === 'loading') {
   preloadTurnstileWidget();
 }
 function getCaptchaToken(){
+  const now = Date.now();
+  // Turnstile tokens are single-use and short-lived; consume a recently warmed token once.
+  if (turnstileState.cachedToken && now - turnstileState.cachedAt < 240000) {
+    const token = turnstileState.cachedToken;
+    turnstileState.cachedToken = null;
+    turnstileState.cachedAt = 0;
+    return Promise.resolve(token);
+  }
+  if (turnstileState.preparing) {
+    return turnstileState.preparing.then(() => getCaptchaToken());
+  }
+  return requestCaptchaToken();
+}
+function warmCaptchaToken(){
+  if (!turnstileConfigured() || turnstileState.cachedToken || turnstileState.preparing) return;
+  turnstileState.preparing = requestCaptchaToken()
+    .then(token => {
+      turnstileState.cachedToken = token;
+      turnstileState.cachedAt = Date.now();
+      return token;
+    })
+    .catch(err => {
+      console.warn('Turnstile warm-up deferred:', err.message || err);
+      return null;
+    })
+    .finally(() => { turnstileState.preparing = null; });
+}
+function requestCaptchaToken(){
   if (!turnstileConfigured()) return Promise.resolve(null);
   if (turnstileState.pending) {
     return Promise.reject(captchaError('Verification already in progress. Please wait.'));
@@ -1557,7 +1588,11 @@ function getCaptchaToken(){
 function resetCaptchaWidget(){
   if (turnstileState.pending) return;
   document.getElementById('turnstileHost').hidden = true;
-  if (turnstileState.widgetId !== null && window.turnstile) window.turnstile.reset(turnstileState.widgetId);
+  if (turnstileState.widgetId !== null && window.turnstile) {
+    window.turnstile.reset(turnstileState.widgetId);
+    // Prepare the next protected action in the background after consuming this token.
+    setTimeout(warmCaptchaToken, 0);
+  }
 }
 document.getElementById('turnstileCancelBtn').onclick = () => {
   const p = turnstileState.pending;

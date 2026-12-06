@@ -1209,7 +1209,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
         <button class="mini-btn" id="sellerPayoutMethodSave" type="submit">Save payout account</button>
         <span class="pcard-meta" id="sellerPayoutMethodStatus" style="margin-left:8px;"></span>
       </form>
-      <div style="padding:8px 16px 0;"><button class="mini-btn" id="sellerRequestPayout">Request payout</button><span class="pcard-meta" style="margin-left:8px;">Minimum payout set by Admin</span></div>
+      <div style="padding:8px 16px 0;"><button class="mini-btn" id="sellerRequestPayout">Request payout</button><span class="pcard-meta" id="sellerPayoutMinimumNote" style="margin-left:8px;">Minimum withdrawal ৳500 · Admin approval required</span></div>
       <div id="sellerFinanceList" class="admin-list"></div>
       <div style="padding:24px 16px 8px;">
         <div id="sellerClosurePending" class="role-banner" style="display:none;">Your seller account closure request is awaiting Admin review. Your shop remains active until it is approved.</div>
@@ -8970,10 +8970,11 @@ init();
 
   async function loadSellerFinance() {
     if (!authState.user || state.view!=='seller') return;
-    const [commRes,payRes,methodRes]=await Promise.all([
+    const [commRes,payRes,methodRes,settingsRes]=await Promise.all([
       sb.from('commission_entries').select('id,order_id,gross_amount,commission_amount,seller_net,status,available_at,payout_id,created_at').eq('seller_id',authState.user.id).order('created_at',{ascending:false}).limit(100),
       sb.from('seller_payouts').select('id,amount,status,method,payment_reference,requested_at,processed_at').eq('seller_id',authState.user.id).order('created_at',{ascending:false}).limit(100),
-      sb.from('seller_payout_methods').select('id,method,account_name,account_identifier,bank_name,branch_name,routing_number').eq('seller_id',authState.user.id).eq('is_default',true).maybeSingle()
+      sb.from('seller_payout_methods').select('id,method,account_name,account_identifier,bank_name,branch_name,routing_number').eq('seller_id',authState.user.id).eq('is_default',true).maybeSingle(),
+      sb.from('platform_settings').select('value').eq('key','min_payout_amount').maybeSingle()
     ]);
     const host=$('#sellerFinanceList'), summary=$('#sellerFinanceSummary');
     if (commRes.error || payRes.error) {
@@ -8999,14 +9000,20 @@ init();
       $('#sellerPayoutBankFields').style.display=savedMethod.method==='bank_transfer'?'block':'none';
     }
     const now=Date.now();
+    // Mirror the server-enforced minimum in the UI; the RPC remains authoritative.
+    const configuredMinimum=Number(settingsRes.data?.value ?? 500);
+    const minimumPayout=Number.isFinite(configuredMinimum) && configuredMinimum>0 ? configuredMinimum : 500;
     const available=entries.filter(x=>!x.payout_id && (x.status==='available' || (x.status==='pending' && new Date(x.available_at).getTime()<=now))).reduce((n,x)=>n+Number(x.seller_net),0);
     const held=entries.filter(x=>!x.payout_id && x.status==='pending' && new Date(x.available_at).getTime()>now).reduce((n,x)=>n+Number(x.seller_net),0);
     const paid=payouts.filter(x=>x.status==='paid').reduce((n,x)=>n+Number(x.amount),0);
     const payoutButton=$('#sellerRequestPayout');
     if(payoutButton) {
-      payoutButton.disabled=available<=0 || entries.some(x=>x.payout_id && payouts.some(p=>p.id===x.payout_id && ['pending','processing'].includes(p.status)));
-      payoutButton.title=available<=0?'No available balance':'Request your available balance; the current minimum is enforced by the server';
+      const hasActivePayout=entries.some(x=>x.payout_id && payouts.some(p=>p.id===x.payout_id && ['pending','processing'].includes(p.status)));
+      payoutButton.disabled=available<minimumPayout || hasActivePayout;
+      payoutButton.title=hasActivePayout?'A payout request is already awaiting completion':available<minimumPayout?'Available balance is below the minimum withdrawal amount':'Request your available balance; Admin approval is required';
     }
+    const minimumNote=$('#sellerPayoutMinimumNote');
+    if(minimumNote) minimumNote.textContent='Minimum withdrawal '+money(minimumPayout)+' · Admin approval required';
     if(summary) summary.innerHTML='<div class="stat-card"><strong>'+money(available)+'</strong><span>Available</span></div><div class="stat-card"><strong>'+money(held)+'</strong><span>On hold</span></div><div class="stat-card"><strong>'+money(paid)+'</strong><span>Paid out</span></div>';
     if(host) host.innerHTML=[
       ...entries.map(x=>{const entryStatus=x.status==='pending' && new Date(x.available_at).getTime()<=Date.now() && !x.payout_id?'available':x.status;return '<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">Order #'+x.order_id+' · Net '+money(x.seller_net)+'<br><span class="pcard-meta">Gross '+money(x.gross_amount)+' · Commission '+money(x.commission_amount)+' · '+esc(entryStatus)+(x.payout_id?' · Included in payout #'+x.payout_id:'')+' · Available '+new Date(x.available_at).toLocaleDateString()+'</span></div></div>';}),

@@ -9592,9 +9592,22 @@ init();
       if(e){say('Rate update failed: '+e.message,true);return;}say('Rate card updated.');await load();return;
     }
     const btn=ev.target.closest('[data-delivery-toggle]'); if(!btn)return;
-    const kind=btn.dataset.deliveryToggle, table=kind==='courier'?'courier_partners':kind==='zone'?'delivery_zones':'delivery_rate_cards';
-    const {error}=await sb.from(table).update({is_active:btn.dataset.active!=='true'}).eq('id',btn.dataset.id);
-    if(error){say('Update failed: '+error.message,true);return;} say('Status updated.'); await load();
+    const kind=btn.dataset.deliveryToggle;
+    const tables={courier:'courier_partners',zone:'delivery_zones',rate:'delivery_rate_cards'};
+    const table=tables[kind], id=btn.dataset.id;
+    if(!table||!id){say('Could not identify the item to update. Refresh and try again.',true);return;}
+    if(!authState?.user){say('Admin session expired. Sign in again.',true);return;}
+    const nextActive=btn.dataset.active!=='true';
+    const originalLabel=btn.textContent;
+    btn.disabled=true; btn.textContent='Saving…';
+    try{
+      const {data,error}=await sb.from(table).update({is_active:nextActive}).eq('id',id).select('id,is_active').maybeSingle();
+      if(error){say('Status update failed: '+error.message,true);return;}
+      if(!data){say('No row was updated. Your Admin permission may be missing, or this item is no longer available. Refresh the list and check your Admin access.',true);return;}
+      say((kind==='zone'?'District/zone':kind==='courier'?'Courier':'Delivery rate')+' '+(data.is_active?'enabled':'disabled')+' successfully.');
+      await load();
+    }catch(err){say('Status update failed: '+(err?.message||String(err)),true);}
+    finally{if(btn.isConnected){btn.disabled=false;btn.textContent=originalLabel;}}
   });
   const watch=()=>{const v=$d('view-admin');if(v&&v.classList.contains('active')&&$d('adminDeliveryManagement')?.dataset.loaded!=='yes'){$d('adminDeliveryManagement').dataset.loaded='yes';load();}};
   const observer=new MutationObserver(watch); document.addEventListener('DOMContentLoaded',()=>{const v=$d('view-admin');if(v)observer.observe(v,{attributes:true,attributeFilter:['class']});watch();});

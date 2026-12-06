@@ -89,6 +89,16 @@ button{font-family:inherit;cursor:pointer;}
 }
 .icon-btn svg{width:18px;height:18px;}
 .icon-btn:active{background:var(--teal-dark);}
+.voice-permission-overlay{position:fixed;inset:0;z-index:10050;background:rgba(10,20,25,.58);display:flex;align-items:center;justify-content:center;padding:22px;}
+.voice-permission-overlay[hidden]{display:none;}
+.voice-permission-card{width:min(100%,360px);background:#fff;color:#17252a;border-radius:20px;padding:24px 20px;box-shadow:0 18px 55px rgba(0,0,0,.25);text-align:center;}
+.voice-permission-icon{font-size:2rem;margin-bottom:8px;}
+.voice-permission-card h2{font-size:1.12rem;margin:0 0 9px;}
+.voice-permission-card p{font-size:.9rem;line-height:1.55;color:#59676c;margin:0 0 20px;}
+.voice-permission-actions{display:flex;gap:10px;}
+.voice-permission-actions button{flex:1;border:0;border-radius:999px;padding:12px;font-weight:700;font-size:.9rem;}
+.voice-deny-btn{background:#edf1f2;color:#34444a;}
+.voice-allow-btn{background:var(--teal);color:#fff;}
 #voiceSearchBtn.is-listening{background:#D94848;animation:voicePulse 1.2s ease-in-out infinite;}
 @keyframes voicePulse{50%{box-shadow:0 0 0 5px rgba(217,72,72,.18);}}
 .btn-go{
@@ -1446,6 +1456,17 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
   </button>
 </nav>
 
+<div id="voicePermissionDialog" class="voice-permission-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="voicePermissionTitle">
+  <div class="voice-permission-card">
+    <div class="voice-permission-icon" aria-hidden="true">🎙️</div>
+    <h2 id="voicePermissionTitle">মাইক্রোফোন ব্যবহার করবেন?</h2>
+    <p>ভয়েস দিয়ে পণ্য খুঁজতে ORHANO আপনার মাইক্রোফোন ব্যবহার করতে চাইছে। আপনার কথা Search Box-এ লেখা হবে।</p>
+    <div class="voice-permission-actions">
+      <button type="button" id="voicePermissionDeny" class="voice-deny-btn">Deny</button>
+      <button type="button" id="voicePermissionAllow" class="voice-allow-btn">Allow</button>
+    </div>
+  </div>
+</div>
 <div id="toast" class="toast"></div>
 <!-- Reusable Cloudflare Turnstile host. Sits outside .app so screen rebuilds (maintenance screen, settings modal) never remove it. Hidden until a protected auth call needs a token. -->
 <div id="turnstileHost" class="turnstile-host" hidden>
@@ -7836,14 +7857,16 @@ $('#imageSearchBtn')?.addEventListener('click', () => $('#imageSearchInput')?.cl
 (() => {
   const voiceBtn = $('#voiceSearchBtn');
   const searchInput = $('#searchInput');
-  if (!voiceBtn || !searchInput) return;
+  const permissionDialog = $('#voicePermissionDialog');
+  const allowBtn = $('#voicePermissionAllow');
+  const denyBtn = $('#voicePermissionDeny');
+  if (!voiceBtn || !searchInput || !permissionDialog || !allowBtn || !denyBtn) return;
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {
-    voiceBtn.addEventListener('click', () => toast('Voice search is not supported in this browser. Try Chrome.'));
+    voiceBtn.addEventListener('click', () => toast('এই ব্রাউজারে Voice Search সমর্থিত নয়। Chrome ব্যবহার করুন।'));
     return;
   }
   const recognition = new SpeechRecognition();
-  // bn-IN is more widely available in Chrome speech services; it also recognizes Bengali.
   recognition.lang = 'bn-IN';
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
@@ -7856,10 +7879,23 @@ $('#imageSearchBtn')?.addEventListener('click', () => $('#imageSearchInput')?.cl
     voiceBtn.title = active ? 'Listening…' : 'Voice search';
     voiceBtn.setAttribute('aria-label', active ? 'Stop voice search' : 'Voice search');
   };
+  const closePermissionDialog = () => { permissionDialog.hidden = true; };
   voiceBtn.addEventListener('click', () => {
     if (listening) { recognition.stop(); return; }
+    permissionDialog.hidden = false;
+  });
+  allowBtn.addEventListener('click', () => {
+    closePermissionDialog();
+    // Native browser microphone permission is requested from this explicit user action.
     try { recognition.start(); }
-    catch (error) { toast('Microphone is busy. Please try again.'); }
+    catch (error) { toast('মাইক্রোফোন চালু করা যায়নি। আবার চেষ্টা করুন।'); }
+  });
+  denyBtn.addEventListener('click', () => {
+    closePermissionDialog();
+    toast('মাইক্রোফোন অনুমতি দেওয়া হয়নি। চাইলে পরে আবার চেষ্টা করুন।');
+  });
+  permissionDialog.addEventListener('click', event => {
+    if (event.target === permissionDialog) closePermissionDialog();
   });
   recognition.onstart = () => setListening(true);
   recognition.onresult = event => {
@@ -7869,17 +7905,15 @@ $('#imageSearchBtn')?.addEventListener('click', () => $('#imageSearchInput')?.cl
     searchInput.dispatchEvent(new Event('input', { bubbles: true }));
     goto('search');
   };
-  recognition.onnomatch = () => {
-    toast('কথা বোঝা যায়নি। আবার স্পষ্ট করে বলুন।');
-  };
+  recognition.onnomatch = () => toast('কথা বোঝা যায়নি। আবার স্পষ্ট করে বলুন।');
   recognition.onerror = event => {
     const messages = {
-      'not-allowed': 'Microphone permission দিন: Chrome Settings → Site settings → Microphone.',
-      'service-not-allowed': 'Chrome voice service অনুমোদিত নয়। Chrome-এ Microphone access চালু করুন।',
-      'audio-capture': 'মাইক্রোফোন পাওয়া যাচ্ছে না। ফোনের Microphone permission পরীক্ষা করুন।',
-      'no-speech': 'কোনো কথা শোনা যায়নি। Mic চালু হলে সঙ্গে সঙ্গে বলুন।',
-      'network': 'Voice recognition-এর জন্য ইন্টারনেট সংযোগ প্রয়োজন। আবার চেষ্টা করুন।',
-      'language-not-supported': 'এই ভাষা সমর্থিত নয়। Chrome আপডেট করে আবার চেষ্টা করুন।',
+      'not-allowed': 'Chrome-এর Microphone permission Allow করুন।',
+      'service-not-allowed': 'ব্রাউজার Voice Search বন্ধ রেখেছে।',
+      'audio-capture': 'মাইক্রোফোন পাওয়া যাচ্ছে না। ফোনের permission পরীক্ষা করুন।',
+      'no-speech': 'কোনো কথা শোনা যায়নি। আবার বলুন।',
+      'network': 'Voice recognition-এর জন্য ইন্টারনেট সংযোগ প্রয়োজন।',
+      'language-not-supported': 'এই ভাষা সমর্থিত নয়। Chrome আপডেট করুন।',
       'aborted': 'Voice search বন্ধ হয়েছে।'
     };
     toast(messages[event.error] || 'Voice search কাজ করেনি। আবার চেষ্টা করুন।');

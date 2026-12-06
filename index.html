@@ -9554,7 +9554,9 @@ init();
     say('Saved successfully.'); await load();
   });
   document.addEventListener('click',async ev=>{
-    if(ev.target.closest('#deliveryRefreshBtn')){load();return;}
+    const toggleClick=ev.target.closest('[data-delivery-toggle]');
+    if(toggleClick){ev.preventDefault();ev.stopPropagation();}
+    if(ev.target.closest('#deliveryRefreshBtn')){ev.preventDefault();load();return;}
     if(ev.target.closest('#pathaoCheckBtn')){
       const out=$d('pathaoApiStatus'), btn=$d('pathaoCheckBtn');
       btn.disabled=true; out.textContent='Checking secure Pathao API configuration…';
@@ -9609,7 +9611,7 @@ init();
       await load();
     }catch(err){say('Status update failed: '+(err?.message||String(err)),true);}
     finally{if(btn.isConnected){btn.disabled=false;btn.textContent=originalLabel;}}
-  });
+  },true);
   const watch=()=>{const v=$d('view-admin');if(v&&v.classList.contains('active')&&$d('adminDeliveryManagement')?.dataset.loaded!=='yes'){$d('adminDeliveryManagement').dataset.loaded='yes';load();}};
   const observer=new MutationObserver(watch); document.addEventListener('DOMContentLoaded',()=>{const v=$d('view-admin');if(v)observer.observe(v,{attributes:true,attributeFilter:['class']});watch();});
 })();</script>

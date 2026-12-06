@@ -1268,6 +1268,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       <div class="section-head" style="padding:0 0 8px;"><h2 style="font-size:1.05rem;">🚚 Delivery Management</h2><button type="button" class="mini-btn" id="deliveryRefreshBtn">Refresh</button></div>
       <p class="muted" style="font-size:.78rem;margin:0 0 12px;">Bangladesh-wide courier, delivery-zone and weight-based rate management. No live courier API is enabled until credentials and integration are configured.</p>
       <div id="deliveryAdminNotice" class="muted" role="status" aria-live="polite" style="font-size:.8rem;margin:8px 0;"></div>
+      <div id="deliveryAdminSummary" class="stat-row" aria-live="polite" style="margin:8px 0 14px;"></div>
       <div class="section-head" style="padding:8px 0;"><h3 style="font-size:.92rem;">Courier partners</h3></div>
       <form id="deliveryCourierForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;">
         <input name="name" required maxlength="120" placeholder="Courier name">
@@ -9487,46 +9488,91 @@ init();
   const say = (message, bad=false) => { const n=$d('deliveryAdminNotice'); if(n){n.textContent=message;n.style.color=bad?'#b42318':'';} };
   const safe = value => typeof escapeHtml==='function' ? escapeHtml(String(value ?? '')) : String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money = v => '৳'+Number(v||0).toFixed(2);
+  const askNumber = (label,value,min=0) => { const raw=window.prompt(label,String(value??0)); if(raw===null)return null; const n=Number(raw); if(!Number.isFinite(n)||n<min){say('Enter a valid non-negative number for '+label+'.',true);return undefined;} return n; };
   async function load(){
     if(!window.sb && typeof sb==='undefined'){say('Database client is not ready.',true);return;}
     say('Loading delivery settings…');
     const [c,z,r]=await Promise.all([
       sb.from('courier_partners').select('*').order('name'),
       sb.from('delivery_zones').select('*').order('priority').order('name'),
-      sb.from('delivery_rate_cards').select('*, courier_partners(name), origin:delivery_zones!delivery_rate_cards_origin_zone_id_fkey(name), destination:delivery_zones!delivery_rate_cards_destination_zone_id_fkey(name)').order('created_at',{ascending:false}).limit(100)
+      sb.from('delivery_rate_cards').select('*, courier_partners(name), origin:delivery_zones!delivery_rate_cards_origin_zone_id_fkey(name), destination:delivery_zones!delivery_rate_cards_destination_zone_id_fkey(name)').order('created_at',{ascending:false}).limit(200)
     ]);
     if(c.error||z.error||r.error){say('Could not load delivery data: '+[c.error,z.error,r.error].filter(Boolean).map(e=>e.message).join(' | '),true);return;}
     const couriers=c.data||[], zones=z.data||[], rates=r.data||[];
-    $d('deliveryCourierList').innerHTML=couriers.length?couriers.map(x=>'<div class="admin-row"><div style="flex:1"><strong>'+safe(x.name)+'</strong><div class="pcard-meta">'+safe(x.code)+' · '+(x.is_active?'Active':'Inactive')+'</div></div><button type="button" class="mini-btn" data-delivery-toggle="courier" data-id="'+safe(x.id)+'" data-active="'+x.is_active+'">'+(x.is_active?'Disable':'Enable')+'</button></div>').join(''):'<p class="muted">No courier partners added yet.</p>';
+    const districtZones=zones.filter(x=>x.zone_type==='district'&&x.is_active).length;
+    const activeCouriers=couriers.filter(x=>x.is_active).length;
+    const activeRates=rates.filter(x=>x.is_active).length;
+    $d('deliveryAdminSummary').innerHTML=[
+      ['Active districts',districtZones+' / 64'],
+      ['Active couriers',activeCouriers],
+      ['Active rate cards',activeRates],
+      ['Delivery readiness',activeCouriers&&activeRates?'Rates configured':'Setup required']
+    ].map(x=>'<div class="stat-card"><strong>'+safe(x[1])+'</strong><span>'+safe(x[0])+'</span></div>').join('');
+    $d('deliveryCourierList').innerHTML=couriers.length?couriers.map(x=>'<div class="admin-row"><div style="flex:1"><strong>'+safe(x.name)+'</strong><div class="pcard-meta">'+safe(x.code)+' · '+(x.is_active?'Active':'Inactive')+(x.api_enabled?' · API enabled':' · Manual booking')+'</div></div><button type="button" class="mini-btn" data-delivery-edit-courier="'+safe(x.id)+'">Edit</button><button type="button" class="mini-btn" data-delivery-toggle="courier" data-id="'+safe(x.id)+'" data-active="'+x.is_active+'">'+(x.is_active?'Disable':'Enable')+'</button></div>').join(''):'<p class="muted">No courier partners added yet. Add a courier only after confirming the provider and its service terms.</p>';
     $d('deliveryZoneList').innerHTML=zones.length?zones.map(x=>'<div class="admin-row"><div style="flex:1"><strong>'+safe(x.name)+'</strong><div class="pcard-meta">'+safe([x.division,x.district,x.upazila].filter(Boolean).join(' · ')||x.zone_type)+' · '+safe(x.code)+' · '+(x.is_active?'Active':'Inactive')+'</div></div><button type="button" class="mini-btn" data-delivery-toggle="zone" data-id="'+safe(x.id)+'" data-active="'+x.is_active+'">'+(x.is_active?'Disable':'Enable')+'</button></div>').join(''):'<p class="muted">No zones added yet. Add zones before creating rates.</p>';
     const courierOptions='<option value="">Select courier</option>'+couriers.filter(x=>x.is_active).map(x=>'<option value="'+safe(x.id)+'">'+safe(x.name)+'</option>').join('');
     const zoneOptions='<option value="">Select zone</option>'+zones.filter(x=>x.is_active).map(x=>'<option value="'+safe(x.id)+'">'+safe(x.name)+'</option>').join('');
     $d('deliveryRateCourier').innerHTML=courierOptions;
     $d('deliveryRateOrigin').innerHTML=zoneOptions;
     $d('deliveryRateDestination').innerHTML=zoneOptions;
-    $d('deliveryRateList').innerHTML=rates.length?rates.map(x=>'<div class="admin-row"><div style="flex:1"><strong>'+safe(x.courier_partners?.name||'Courier')+': '+safe(x.origin?.name||'Pickup')+' → '+safe(x.destination?.name||'Destination')+'</strong><div class="pcard-meta">'+money(x.base_fee)+' base · '+money(x.extra_per_kg_fee)+'/kg · '+Number(x.min_weight_kg)+'–'+(x.max_weight_kg==null?'∞':Number(x.max_weight_kg))+' kg · COD '+Number(x.cod_fee_percent)+'% + '+money(x.cod_fee_fixed)+' · Return '+money(x.return_fee)+' · '+(x.is_active?'Active':'Inactive')+'</div></div><button type="button" class="mini-btn" data-delivery-toggle="rate" data-id="'+safe(x.id)+'" data-active="'+x.is_active+'">'+(x.is_active?'Disable':'Enable')+'</button></div>').join(''):'<p class="muted">No delivery rates configured.</p>';
-    say('Delivery settings loaded. Add accurate courier rates before enabling checkout delivery fees.');
+    $d('deliveryRateList').innerHTML=rates.length?rates.map(x=>'<div class="admin-row"><div style="flex:1"><strong>'+safe(x.courier_partners?.name||'Courier')+': '+safe(x.origin?.name||'Pickup')+' → '+safe(x.destination?.name||'Destination')+'</strong><div class="pcard-meta">'+money(x.base_fee)+' base · '+money(x.extra_per_kg_fee)+'/kg · '+Number(x.min_weight_kg)+'–'+(x.max_weight_kg==null?'∞':Number(x.max_weight_kg))+' kg · COD '+Number(x.cod_fee_percent)+'% + '+money(x.cod_fee_fixed)+' · Return '+money(x.return_fee)+' · '+(x.is_active?'Active':'Inactive')+'</div></div><button type="button" class="mini-btn" data-delivery-edit-rate="'+safe(x.id)+'">Edit fees</button><button type="button" class="mini-btn" data-delivery-toggle="rate" data-id="'+safe(x.id)+'" data-active="'+x.is_active+'">'+(x.is_active?'Disable':'Enable')+'</button></div>').join(''):'<p class="muted">No delivery rates configured. Checkout delivery fees must remain unavailable until accurate courier rate cards are entered.</p>';
+    say('Loaded '+districtZones+'/64 active district zones, '+activeCouriers+' active couriers and '+activeRates+' active rate cards.'+(activeCouriers&&activeRates?'':' Configure verified courier rates before enabling delivery checkout.'));
   }
   document.addEventListener('submit',async ev=>{
     const form=ev.target;
     if(!['deliveryCourierForm','deliveryZoneForm','deliveryRateForm'].includes(form.id))return;
-    ev.preventDefault(); const data=Object.fromEntries(new FormData(form).entries());
+    ev.preventDefault();
+    if(!authState?.user){say('Admin session is required.',true);return;}
+    const data=Object.fromEntries(new FormData(form).entries());
     let result;
     if(form.id==='deliveryCourierForm'){
-      result=await sb.from('courier_partners').insert({name:data.name.trim(),code:data.code.trim().toLowerCase(),tracking_url_template:data.tracking_url_template.trim()||null});
+      const code=data.code.trim().toLowerCase();
+      if(!/^[a-z0-9][a-z0-9_-]{1,49}$/.test(code)){say('Courier code must be 2–50 lowercase letters, numbers, _ or -.',true);return;}
+      result=await sb.from('courier_partners').insert({name:data.name.trim(),code,tracking_url_template:data.tracking_url_template.trim()||null});
     }else if(form.id==='deliveryZoneForm'){
-      result=await sb.from('delivery_zones').insert({name:data.name.trim(),code:data.code.trim().toLowerCase(),zone_type:data.zone_type,division:data.division.trim()||null,district:data.district.trim()||null,upazila:data.upazila.trim()||null});
+      const type=data.zone_type;
+      if(type==='district'&&(!data.division.trim()||!data.district.trim()||data.upazila.trim())){say('District zone requires division and district; leave Upazila blank.',true);return;}
+      if(type==='upazila'&&(!data.division.trim()||!data.district.trim()||!data.upazila.trim())){say('Upazila zone requires division, district and upazila.',true);return;}
+      if(type==='division'&&(!data.division.trim()||data.district.trim()||data.upazila.trim())){say('Division zone requires only the division field.',true);return;}
+      if(type==='national'&&(data.division.trim()||data.district.trim()||data.upazila.trim())){say('National zone must not include division, district or upazila.',true);return;}
+      result=await sb.from('delivery_zones').insert({name:data.name.trim(),code:data.code.trim().toLowerCase(),zone_type:type,division:data.division.trim()||null,district:data.district.trim()||null,upazila:data.upazila.trim()||null});
     }else{
       const min=Number(data.min_weight_kg),max=data.max_weight_kg===''?null:Number(data.max_weight_kg);
-      if(max!==null&&max<=min){say('Maximum weight must be greater than minimum weight.',true);return;}
-      result=await sb.from('delivery_rate_cards').insert({courier_id:data.courier_id,origin_zone_id:data.origin_zone_id,destination_zone_id:data.destination_zone_id,min_weight_kg:min,max_weight_kg:max,base_fee:Number(data.base_fee),extra_per_kg_fee:Number(data.extra_per_kg_fee||0),cod_fee_percent:Number(data.cod_fee_percent||0),cod_fee_fixed:Number(data.cod_fee_fixed||0),return_fee:Number(data.return_fee||0)});
+      const vals=['base_fee','extra_per_kg_fee','cod_fee_percent','cod_fee_fixed','return_fee'].map(k=>Number(data[k]||0));
+      if(!Number.isFinite(min)||min<0||(max!==null&&(!Number.isFinite(max)||max<=min))||vals.some(v=>!Number.isFinite(v)||v<0)||vals[2]>100){say('Check weight range and fees. Values must be non-negative; max weight must exceed min weight and COD percent cannot exceed 100%.',true);return;}
+      result=await sb.from('delivery_rate_cards').insert({courier_id:data.courier_id,origin_zone_id:data.origin_zone_id,destination_zone_id:data.destination_zone_id,min_weight_kg:min,max_weight_kg:max,base_fee:vals[0],extra_per_kg_fee:vals[1],cod_fee_percent:vals[2],cod_fee_fixed:vals[3],return_fee:vals[4]});
     }
     if(result.error){say('Save failed: '+result.error.message,true);return;}
-    form.reset(); if(form.id==='deliveryRateForm'){form.querySelector('[name="min_weight_kg"]').value='0';form.querySelector('[name="extra_per_kg_fee"]').value='0';form.querySelector('[name="cod_fee_percent"]').value='0';form.querySelector('[name="cod_fee_fixed"]').value='0';form.querySelector('[name="return_fee"]').value='0';}
+    form.reset(); if(form.id==='deliveryRateForm'){form.querySelector('[name="min_weight_kg"]').value='0';['extra_per_kg_fee','cod_fee_percent','cod_fee_fixed','return_fee'].forEach(k=>form.querySelector('[name="'+k+'"]').value='0');}
     say('Saved successfully.'); await load();
   });
   document.addEventListener('click',async ev=>{
     if(ev.target.closest('#deliveryRefreshBtn')){load();return;}
+    const editCourier=ev.target.closest('[data-delivery-edit-courier]');
+    if(editCourier){
+      const {data,error}=await sb.from('courier_partners').select('*').eq('id',editCourier.dataset.deliveryEditCourier).maybeSingle();
+      if(error||!data){say('Could not load courier for editing: '+(error?.message||'Not found'),true);return;}
+      const name=window.prompt('Courier name',data.name);if(name===null)return;
+      const tracking=window.prompt('Tracking URL template (leave blank if unavailable)',data.tracking_url_template||'');if(tracking===null)return;
+      const notes=window.prompt('Admin notes (never enter API secrets here)',data.admin_notes||'');if(notes===null)return;
+      const {error:e}=await sb.from('courier_partners').update({name:name.trim(),tracking_url_template:tracking.trim()||null,admin_notes:notes.trim()||null}).eq('id',data.id);
+      if(e){say('Courier update failed: '+e.message,true);return;}say('Courier updated.');await load();return;
+    }
+    const editRate=ev.target.closest('[data-delivery-edit-rate]');
+    if(editRate){
+      const {data,error}=await sb.from('delivery_rate_cards').select('*').eq('id',editRate.dataset.deliveryEditRate).maybeSingle();
+      if(error||!data){say('Could not load rate for editing: '+(error?.message||'Not found'),true);return;}
+      const fields=[['Base fee ৳','base_fee',0],['Extra per kg ৳','extra_per_kg_fee',0],['COD fee %','cod_fee_percent',0],['Fixed COD fee ৳','cod_fee_fixed',0],['Return fee ৳','return_fee',0],['Minimum weight kg','min_weight_kg',0]];
+      const patch={};
+      for(const [label,key,min] of fields){const v=askNumber(label,data[key],min);if(v===null)return;if(v===undefined)return;patch[key]=v;}
+      const maxRaw=window.prompt('Maximum weight kg (blank = unlimited)',data.max_weight_kg??'');
+      if(maxRaw===null)return;const max=maxRaw.trim()===''?null:Number(maxRaw);
+      if(max!==null&&(!Number.isFinite(max)||max<=patch.min_weight_kg)){say('Maximum weight must be greater than minimum weight.',true);return;}
+      if(patch.cod_fee_percent>100){say('COD fee percent cannot exceed 100%.',true);return;}
+      patch.max_weight_kg=max;
+      const {error:e}=await sb.from('delivery_rate_cards').update(patch).eq('id',data.id);
+      if(e){say('Rate update failed: '+e.message,true);return;}say('Rate card updated.');await load();return;
+    }
     const btn=ev.target.closest('[data-delivery-toggle]'); if(!btn)return;
     const kind=btn.dataset.deliveryToggle, table=kind==='courier'?'courier_partners':kind==='zone'?'delivery_zones':'delivery_rate_cards';
     const {error}=await sb.from(table).update({is_active:btn.dataset.active!=='true'}).eq('id',btn.dataset.id);
@@ -9534,8 +9580,7 @@ init();
   });
   const watch=()=>{const v=$d('view-admin');if(v&&v.classList.contains('active')&&$d('adminDeliveryManagement')?.dataset.loaded!=='yes'){$d('adminDeliveryManagement').dataset.loaded='yes';load();}};
   const observer=new MutationObserver(watch); document.addEventListener('DOMContentLoaded',()=>{const v=$d('view-admin');if(v)observer.observe(v,{attributes:true,attributeFilter:['class']});watch();});
-})();
-</script>
+})();</script>
 
 
 <script>

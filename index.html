@@ -3837,14 +3837,16 @@ async function checkout(){
       division: shipTo.division, district: shipTo.district, upazila: shipTo.upazila || null,
       area: shipTo.area, address: shipTo.address, landmark: shipTo.landmark
     };
-    const { data: quote, error: quoteErr } = await sb.rpc('quote_delivery_for_cart', {
+    const { data: deliveryFeeData, error: quoteErr } = await sb.rpc('get_delivery_fee_quote', {
       p_items: items.map(it => ({ product_id: it.product_id, quantity: it.quantity })),
       p_shipping_address: shippingAddress,
       p_payment_method: 'cod'
     });
     if (quoteErr) { toast('Delivery charge unavailable: ' + quoteErr.message); return; }
-    const deliveryFee = Number(quote?.delivery_fee || 0);
+    const deliveryFee = Number(deliveryFeeData || 0);
     const grandTotal = total + deliveryFee;
+    const summary = 'Order summary\\nItems: ' + money(total) + '\\nDelivery: ' + money(deliveryFee) + '\\nTotal COD: ' + money(grandTotal) + '\\n\\nConfirm your order?';
+    if (!window.confirm(summary)) return;
 
     const { data: rpcResult, error: rpcErr } = await sb.rpc('place_order_with_delivery', {
       p_items: items.map(it => ({ product_id: it.product_id, quantity: it.quantity })),
@@ -8530,11 +8532,12 @@ init();
           </div>
           <div class="v4-grid2">
             <div class="v4-field"><label>Stock</label><input id="v4Stock" type="number" min="0" step="1" value="${existing?.stock_quantity ?? 0}"></div>
-            <div class="v4-field"><label>Status</label><select id="v4Status">
-              <option value="active" ${existing?.is_active !== false ? 'selected' : ''}>Active</option>
-              <option value="inactive" ${existing?.is_active === false ? 'selected' : ''}>Inactive</option>
-            </select></div>
+            <div class="v4-field"><label>Product weight (kg) *</label><input id="v4Weight" type="number" min="0.001" max="1000" step="0.001" required value="${existing?.weight_kg ?? ''}" placeholder="e.g. 0.500"></div>
           </div>
+          <div class="v4-field"><label>Status</label><select id="v4Status">
+            <option value="active" ${existing?.is_active !== false ? 'selected' : ''}>Active</option>
+            <option value="inactive" ${existing?.is_active === false ? 'selected' : ''}>Inactive</option>
+          </select></div>
         </div>
       </div>
       <div class="v4-field"><label>Description</label><textarea id="v4Desc">${esc(String(existing?.description||'').replace(/\s*\[\[ORHANO_IMAGES:.*?\]\]\s*/g, ' ').trim())}</textarea></div>
@@ -8613,9 +8616,11 @@ init();
         const price = Number(el.querySelector('#v4Price').value);
         const was = Number(el.querySelector('#v4Was').value) || Math.round(price * 1.4);
         const stock = Math.max(0, Number(el.querySelector('#v4Stock').value) || 0);
+        const weightKg = Number(el.querySelector('#v4Weight').value);
         const isActive = el.querySelector('#v4Status').value !== 'inactive';
         const description = el.querySelector('#v4Desc').value.trim();
         if (!name || !category || !(price > 0)) { showError('Name, category and price are required.'); return; }
+        if (!(weightKg > 0) || weightKg > 1000) { showError('Enter a valid product shipping weight in kg (greater than 0 and up to 1000 kg).'); return; }
         // NOTE (fix): this used to check only V4.productImageUrls (already-
         // uploaded images), but newly selected photos sit in
         // V4.productImageFiles until the upload loop below runs — so on every
@@ -8670,7 +8675,7 @@ init();
         const descriptionForSave = keepStoredDescription ? (existing.description ?? null) : descriptionWithImages;
         const payload = {
           name, category, price, was_price: was, stock_quantity: stock,
-          is_active: isActive,
+          weight_kg: weightKg, is_active: isActive,
           description: descriptionForSave,
           seller_id: authState.user.id,
           image_url: V4.productImageUrls[0] || null,

@@ -4169,6 +4169,13 @@ function setupAppHistory(){
 }
 
 window.addEventListener('popstate', e => {
+  // A product-photo viewer is a temporary layer: device/browser Back must dismiss it
+  // before the underlying product page or app view is allowed to navigate.
+  const imageViewer = document.getElementById('orhanoImageGalleryViewer');
+  if (imageViewer) {
+    imageViewer.querySelector('[data-gallery-close]')?.click();
+    return;
+  }
   const st = e.state;
   const modal = $('#settingsModal');
   const modalOpen = !!(modal && modal.classList.contains('show'));
@@ -8236,7 +8243,7 @@ init();
       index = Math.max(0,Math.min(list.length-1,index+delta));
       render(true);
     };
-    const close = () => { document.removeEventListener('keydown', keyHandler); window.removeEventListener('resize', resizeHandler); ov.remove(); };
+    const close = (fromHistory=false) => { document.removeEventListener('keydown', keyHandler); window.removeEventListener('resize', resizeHandler); ov.remove(); if (!fromHistory && history.state?.orhanoImageGallery) history.back(); };
     const resizeHandler = () => render(false);
     const keyHandler = e => {
       if (e.key === 'Escape') close();
@@ -8282,6 +8289,7 @@ init();
     stage.addEventListener('pointercancel', finishDrag);
     document.addEventListener('keydown', keyHandler);
     window.addEventListener('resize', resizeHandler);
+    try { history.pushState({ ...(history.state || {}), orhanoImageGallery:true }, '', window.location.href); } catch (_) {}
     document.body.appendChild(ov);
     render(false);
   }

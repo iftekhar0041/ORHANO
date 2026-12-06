@@ -1173,6 +1173,28 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       <div id="sellerOrdersList" class="admin-list" style="padding:8px 16px 4px;"></div>
       <div class="section-head" style="padding:14px 16px 0;"><h2 style="font-size:1rem;">Earnings & payouts</h2></div>
       <div id="sellerFinanceSummary" class="stat-row"></div>
+      <form id="sellerPayoutMethodForm" style="margin:12px 16px;padding:14px;border:1px solid var(--line);border-radius:12px;">
+        <h3 style="font-size:0.95rem;margin:0 0 8px;">Payout account</h3>
+        <p class="pcard-meta" style="margin:0 0 10px;">Save the bKash, Nagad or bank account where you want to receive seller payouts. Only you and authorized Admins can view these details.</p>
+        <label class="pcard-meta" for="sellerPayoutMethod">Payment method</label>
+        <select id="sellerPayoutMethod" required style="width:100%;box-sizing:border-box;margin:5px 0 10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);">
+          <option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="bank_transfer">Bank transfer</option>
+        </select>
+        <label class="pcard-meta" for="sellerPayoutAccountName">Account holder name</label>
+        <input id="sellerPayoutAccountName" required maxlength="120" autocomplete="name" placeholder="Name as registered on account" style="width:100%;box-sizing:border-box;margin:5px 0 10px;padding:10px;border:1px solid var(--line);border-radius:8px;">
+        <label class="pcard-meta" for="sellerPayoutAccountIdentifier">bKash/Nagad number or bank account number</label>
+        <input id="sellerPayoutAccountIdentifier" required maxlength="80" autocomplete="off" placeholder="Account number" style="width:100%;box-sizing:border-box;margin:5px 0 10px;padding:10px;border:1px solid var(--line);border-radius:8px;">
+        <div id="sellerPayoutBankFields" style="display:none;">
+          <label class="pcard-meta" for="sellerPayoutBankName">Bank name</label>
+          <input id="sellerPayoutBankName" maxlength="120" placeholder="Bank name" style="width:100%;box-sizing:border-box;margin:5px 0 10px;padding:10px;border:1px solid var(--line);border-radius:8px;">
+          <label class="pcard-meta" for="sellerPayoutBranchName">Branch name</label>
+          <input id="sellerPayoutBranchName" maxlength="120" placeholder="Branch name" style="width:100%;box-sizing:border-box;margin:5px 0 10px;padding:10px;border:1px solid var(--line);border-radius:8px;">
+          <label class="pcard-meta" for="sellerPayoutRoutingNumber">Routing number (optional)</label>
+          <input id="sellerPayoutRoutingNumber" maxlength="40" placeholder="Routing number" style="width:100%;box-sizing:border-box;margin:5px 0 10px;padding:10px;border:1px solid var(--line);border-radius:8px;">
+        </div>
+        <button class="mini-btn" id="sellerPayoutMethodSave" type="submit">Save payout account</button>
+        <span class="pcard-meta" id="sellerPayoutMethodStatus" style="margin-left:8px;"></span>
+      </form>
       <div style="padding:8px 16px 0;"><button class="mini-btn" id="sellerRequestPayout">Request payout</button><span class="pcard-meta" style="margin-left:8px;">Minimum payout set by Admin</span></div>
       <div id="sellerFinanceList" class="admin-list"></div>
       <div style="padding:24px 16px 8px;">
@@ -8804,9 +8826,10 @@ init();
 
   async function loadSellerFinance() {
     if (!authState.user || state.view!=='seller') return;
-    const [commRes,payRes]=await Promise.all([
+    const [commRes,payRes,methodRes]=await Promise.all([
       sb.from('commission_entries').select('id,order_id,gross_amount,commission_amount,seller_net,status,available_at,payout_id,created_at').eq('seller_id',authState.user.id).order('created_at',{ascending:false}).limit(100),
-      sb.from('seller_payouts').select('id,amount,status,method,payment_reference,requested_at,processed_at').eq('seller_id',authState.user.id).order('created_at',{ascending:false}).limit(100)
+      sb.from('seller_payouts').select('id,amount,status,method,payment_reference,requested_at,processed_at').eq('seller_id',authState.user.id).order('created_at',{ascending:false}).limit(100),
+      sb.from('seller_payout_methods').select('id,method,account_name,account_identifier,bank_name,branch_name,routing_number').eq('seller_id',authState.user.id).eq('is_default',true).maybeSingle()
     ]);
     const host=$('#sellerFinanceList'), summary=$('#sellerFinanceSummary');
     if (commRes.error || payRes.error) {
@@ -8814,6 +8837,23 @@ init();
       return;
     }
     const entries=commRes.data||[], payouts=payRes.data||[];
+    const savedMethod=methodRes.data;
+    const methodForm=$('#sellerPayoutMethodForm');
+    if(methodRes.error){
+      $('#sellerPayoutMethodStatus').textContent='Could not load saved payout account';
+      console.error('Payout method load failed:',methodRes.error);
+    } else if(methodForm && savedMethod && !methodForm.dataset.loaded){
+      $('#sellerPayoutMethod').value=savedMethod.method;
+      $('#sellerPayoutAccountName').value=savedMethod.account_name||'';
+      $('#sellerPayoutAccountIdentifier').value=savedMethod.account_identifier||'';
+      $('#sellerPayoutBankName').value=savedMethod.bank_name||'';
+      $('#sellerPayoutBranchName').value=savedMethod.branch_name||'';
+      $('#sellerPayoutRoutingNumber').value=savedMethod.routing_number||'';
+      methodForm.dataset.methodId=savedMethod.id;
+      methodForm.dataset.loaded='1';
+      $('#sellerPayoutMethodStatus').textContent='Saved account loaded';
+      $('#sellerPayoutBankFields').style.display=savedMethod.method==='bank_transfer'?'block':'none';
+    }
     const now=Date.now();
     const available=entries.filter(x=>!x.payout_id && (x.status==='available' || (x.status==='pending' && new Date(x.available_at).getTime()<=now))).reduce((n,x)=>n+Number(x.seller_net),0);
     const held=entries.filter(x=>!x.payout_id && x.status==='pending' && new Date(x.available_at).getTime()>now).reduce((n,x)=>n+Number(x.seller_net),0);
@@ -8829,6 +8869,34 @@ init();
       ...payouts.map(x=>'<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">Payout #'+x.id+' · '+money(x.amount)+'<br><span class="pcard-meta">'+esc(x.status)+' · '+esc(x.method)+(x.payment_reference?' · Ref '+esc(x.payment_reference):'')+'</span></div></div>')
     ].join('') || '<p class="muted">Your earnings and payout records will appear here after eligible orders.</p>';
   }
+  $('#sellerPayoutMethod')?.addEventListener('change',e=>{
+    const bank=$('#sellerPayoutBankFields');
+    if(bank) bank.style.display=e.target.value==='bank_transfer'?'block':'none';
+  });
+  $('#sellerPayoutMethodForm')?.addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(!authState.user){toast('Sign in first');return;}
+    const form=e.currentTarget, save=$('#sellerPayoutMethodSave'), method=$('#sellerPayoutMethod').value;
+    const accountName=$('#sellerPayoutAccountName').value.trim();
+    const identifier=$('#sellerPayoutAccountIdentifier').value.trim();
+    const bankName=$('#sellerPayoutBankName').value.trim(), branchName=$('#sellerPayoutBranchName').value.trim();
+    if(accountName.length<2||identifier.length<5){toast('Enter a valid account holder name and account number.');return;}
+    if(method==='bank_transfer'&&(!bankName||!branchName)){toast('Enter bank and branch names.');return;}
+    save.disabled=true;
+    const payload={seller_id:authState.user.id,method,account_name:accountName,account_identifier:identifier,
+      bank_name:method==='bank_transfer'?bankName:null,branch_name:method==='bank_transfer'?branchName:null,
+      routing_number:method==='bank_transfer'?($('#sellerPayoutRoutingNumber').value.trim()||null):null,
+      is_default:true,updated_at:new Date().toISOString()};
+    const methodId=form.dataset.methodId;
+    let result;
+    if(methodId) result=await sb.from('seller_payout_methods').update(payload).eq('id',methodId).eq('seller_id',authState.user.id).select('id').single();
+    else result=await sb.from('seller_payout_methods').insert(payload).select('id').single();
+    save.disabled=false;
+    if(result.error){toast('Could not save payout account: '+result.error.message);return;}
+    form.dataset.methodId=result.data.id;form.dataset.loaded='1';
+    $('#sellerPayoutMethodStatus').textContent='Payout account saved';
+    toast('Payout account saved securely.');
+  });
   document.addEventListener('click', async e => {
     const requestBtn=e.target.closest('#sellerRequestPayout');
     if(!requestBtn) return;
@@ -8857,7 +8925,7 @@ init();
     if (me?.role !== 'admin') return;
     const [commRes, payoutRes, refundRes] = await Promise.all([
       sb.from('commission_entries').select('id,order_id,seller_id,gross_amount,commission_rate,commission_amount,seller_net,status,available_at,payout_id').order('created_at',{ascending:false}).limit(300),
-      sb.from('seller_payouts').select('id,seller_id,amount,status,method,payment_reference,admin_note,requested_at').order('created_at',{ascending:false}).limit(200),
+      sb.from('seller_payouts').select('id,seller_id,amount,status,method,payment_reference,payout_account_snapshot,admin_note,requested_at').order('created_at',{ascending:false}).limit(200),
       sb.from('refund_requests').select('id,order_id,buyer_id,amount,reason,status,admin_note,refund_method,refund_reference,requested_at').order('requested_at',{ascending:false}).limit(200)
     ]);
     const err = commRes.error || payoutRes.error || refundRes.error;
@@ -8896,7 +8964,11 @@ init();
         : p.status==='processing'
           ? '<button class="mini-btn" data-payout-action="'+p.id+'" data-next-status="paid">Mark paid</button>'
           : '';
-      return '<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">'+esc(p.seller_name||'Seller')+' · '+money(p.amount)+'<br><span class="pcard-meta">#'+p.id+' · '+esc(p.status)+' · '+esc(p.method)+(p.payment_reference?' · Ref '+esc(p.payment_reference):'')+'</span></div>'+actions+'</div>';
+      const acct=p.payout_account_snapshot||{};
+      const accountInfo=acct.account_identifier
+        ? '<br><span class="pcard-meta">Pay to: '+esc(acct.account_name||'')+' · '+esc(acct.account_identifier)+' · '+esc(acct.bank_name||acct.method||p.method)+(acct.branch_name?' · '+esc(acct.branch_name):'')+(acct.routing_number?' · Routing '+esc(acct.routing_number):'')+'</span>'
+        : '<br><span class="pcard-meta">No payout account snapshot — do not transfer until seller confirms details.</span>';
+      return '<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">'+esc(p.seller_name||'Seller')+' · '+money(p.amount)+'<br><span class="pcard-meta">#'+p.id+' · '+esc(p.status)+' · '+esc(p.method)+(p.payment_reference?' · Ref '+esc(p.payment_reference):'')+'</span>'+accountInfo+'</div>'+actions+'</div>';
     }).join('') || '<p class="muted">No payout records.</p>';
     const payoutBalanceHost = $('#adminPayoutsList');
     const payoutQuery = ($('#adminPayoutSearch')?.value || '').trim().toLowerCase();

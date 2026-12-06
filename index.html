@@ -89,6 +89,8 @@ button{font-family:inherit;cursor:pointer;}
 }
 .icon-btn svg{width:18px;height:18px;}
 .icon-btn:active{background:var(--teal-dark);}
+#voiceSearchBtn.is-listening{background:#D94848;animation:voicePulse 1.2s ease-in-out infinite;}
+@keyframes voicePulse{50%{box-shadow:0 0 0 5px rgba(217,72,72,.18);}}
 .btn-go{
   border:none; background:var(--ink); color:#fff;
   padding:11px 16px; border-radius:999px; font-weight:700; font-size:0.9rem;
@@ -779,6 +781,9 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       </div>
       <button type="button" class="icon-btn" id="imageSearchBtn" aria-label="Search by photo" title="Search by photo">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h2l1.2-1.6A2 2 0 0 1 10.8 3.6h2.4a2 2 0 0 1 1.6.8L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" stroke="currentColor" stroke-width="1.8"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="voiceSearchBtn" aria-label="Voice search" title="Voice search" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       </button>
       <input type="file" id="imageSearchInput" accept="image/*" hidden>
     </div>
@@ -7827,6 +7832,53 @@ $('#searchGoBtn')?.addEventListener('click', () => goto('search'));
 $('#searchInput')?.addEventListener('keydown', e => { if (e.key === 'Enter') goto('search'); });
 
 $('#imageSearchBtn')?.addEventListener('click', () => $('#imageSearchInput')?.click());
+
+(() => {
+  const voiceBtn = $('#voiceSearchBtn');
+  const searchInput = $('#searchInput');
+  if (!voiceBtn || !searchInput) return;
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    voiceBtn.addEventListener('click', () => toast('Voice search is not supported in this browser. Try Chrome.'));
+    return;
+  }
+  const recognition = new SpeechRecognition();
+  recognition.lang = 'bn-BD';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+  let listening = false;
+  const setListening = active => {
+    listening = active;
+    voiceBtn.classList.toggle('is-listening', active);
+    voiceBtn.setAttribute('aria-pressed', String(active));
+    voiceBtn.title = active ? 'Listening…' : 'Voice search';
+    voiceBtn.setAttribute('aria-label', active ? 'Stop voice search' : 'Voice search');
+  };
+  voiceBtn.addEventListener('click', () => {
+    if (listening) { recognition.stop(); return; }
+    try { recognition.start(); }
+    catch (error) { toast('Microphone is busy. Please try again.'); }
+  });
+  recognition.onstart = () => setListening(true);
+  recognition.onresult = event => {
+    const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+    if (!transcript) return;
+    searchInput.value = transcript;
+    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    goto('search');
+  };
+  recognition.onerror = event => {
+    const messages = {
+      'not-allowed': 'Please allow microphone access for voice search.',
+      'service-not-allowed': 'Microphone voice search is blocked by the browser.',
+      'no-speech': 'No speech detected. Please try again.',
+      'network': 'Voice search network error. Please try again.'
+    };
+    toast(messages[event.error] || 'Voice search could not start. Please try again.');
+  };
+  recognition.onend = () => setListening(false);
+})();
+
 $('#imageSearchInput')?.addEventListener('change', e => {
   const file = e.target.files[0];
   if (file) handleImageSearch(file);

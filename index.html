@@ -91,14 +91,13 @@ button{font-family:inherit;cursor:pointer;}
 .icon-btn:active{background:var(--teal-dark);}
 .voice-permission-overlay{position:fixed;inset:0;z-index:10050;background:rgba(10,20,25,.58);display:flex;align-items:center;justify-content:center;padding:22px;}
 .voice-permission-overlay[hidden]{display:none;}
-.voice-permission-card{width:min(100%,360px);background:#fff;color:#17252a;border-radius:20px;padding:24px 20px;box-shadow:0 18px 55px rgba(0,0,0,.25);text-align:center;}
-.voice-permission-icon{font-size:2rem;margin-bottom:8px;}
-.voice-permission-card h2{font-size:1.12rem;margin:0 0 9px;}
-.voice-permission-card p{font-size:.9rem;line-height:1.55;color:#59676c;margin:0 0 20px;}
-.voice-permission-actions{display:flex;gap:10px;}
-.voice-permission-actions button{flex:1;border:0;border-radius:999px;padding:12px;font-weight:700;font-size:.9rem;}
+.voice-permission-card{width:min(100%,360px);background:#fff;color:#17252a;border-radius:14px;padding:24px 22px 18px;box-shadow:0 18px 55px rgba(0,0,0,.25);text-align:left;}
+.voice-permission-native h2{font-size:1.12rem;line-height:1.4;font-weight:600;margin:0 0 24px;}
+.voice-permission-actions{display:flex;flex-direction:column;gap:8px;}
+.voice-permission-actions button,.voice-never-btn{width:100%;min-height:46px;border:0;border-radius:8px;padding:12px;font-weight:700;font-size:.9rem;letter-spacing:.02em;}
 .voice-deny-btn{background:#edf1f2;color:#34444a;}
 .voice-allow-btn{background:var(--teal);color:#fff;}
+.voice-never-btn{margin-top:8px;background:transparent;color:#59676c;border:1px solid #d9e0e2;}
 #voiceSearchBtn.is-listening{background:#D94848;animation:voicePulse 1.2s ease-in-out infinite;}
 @keyframes voicePulse{50%{box-shadow:0 0 0 5px rgba(217,72,72,.18);}}
 .btn-go{
@@ -1457,14 +1456,13 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
 </nav>
 
 <div id="voicePermissionDialog" class="voice-permission-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="voicePermissionTitle">
-  <div class="voice-permission-card">
-    <div class="voice-permission-icon" aria-hidden="true">🎙️</div>
-    <h2 id="voicePermissionTitle">মাইক্রোফোন ব্যবহার করবেন?</h2>
-    <p>ভয়েস দিয়ে পণ্য খুঁজতে ORHANO আপনার মাইক্রোফোন ব্যবহার করতে চাইছে। আপনার কথা Search Box-এ লেখা হবে।</p>
-    <div class="voice-permission-actions">
-      <button type="button" id="voicePermissionDeny" class="voice-deny-btn">Deny</button>
-      <button type="button" id="voicePermissionAllow" class="voice-allow-btn">Allow</button>
+  <div class="voice-permission-card voice-permission-native">
+    <h2 id="voicePermissionTitle">Allow ORHANO to record audio?</h2>
+    <div class="voice-permission-actions voice-permission-primary">
+      <button type="button" id="voicePermissionAllow" class="voice-allow-btn">ALLOW</button>
+      <button type="button" id="voicePermissionDeny" class="voice-deny-btn">DENY</button>
     </div>
+    <button type="button" id="voicePermissionNever" class="voice-never-btn">DENY &amp; DON'T ASK AGAIN</button>
   </div>
 </div>
 <div id="toast" class="toast"></div>
@@ -7860,7 +7858,8 @@ $('#imageSearchBtn')?.addEventListener('click', () => $('#imageSearchInput')?.cl
   const permissionDialog = $('#voicePermissionDialog');
   const allowBtn = $('#voicePermissionAllow');
   const denyBtn = $('#voicePermissionDeny');
-  if (!voiceBtn || !searchInput || !permissionDialog || !allowBtn || !denyBtn) return;
+  const neverBtn = $('#voicePermissionNever');
+  if (!voiceBtn || !searchInput || !permissionDialog || !allowBtn || !denyBtn || !neverBtn) return;
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {
     voiceBtn.addEventListener('click', () => toast('এই ব্রাউজারে Voice Search সমর্থিত নয়। Chrome ব্যবহার করুন।'));
@@ -7880,8 +7879,13 @@ $('#imageSearchBtn')?.addEventListener('click', () => $('#imageSearchInput')?.cl
     voiceBtn.setAttribute('aria-label', active ? 'Stop voice search' : 'Voice search');
   };
   const closePermissionDialog = () => { permissionDialog.hidden = true; };
+  const NEVER_ASK_KEY = 'orhano_voice_permission_never_ask';
   voiceBtn.addEventListener('click', () => {
     if (listening) { recognition.stop(); return; }
+    if (localStorage.getItem(NEVER_ASK_KEY) === '1') {
+      toast('আপনি Voice Search-এর অনুমতি আর না চাইতে বলেছেন। চালু করতে Browser Site Settings থেকে Microphone Allow করুন।');
+      return;
+    }
     permissionDialog.hidden = false;
   });
   allowBtn.addEventListener('click', () => {
@@ -7892,7 +7896,12 @@ $('#imageSearchBtn')?.addEventListener('click', () => $('#imageSearchInput')?.cl
   });
   denyBtn.addEventListener('click', () => {
     closePermissionDialog();
-    toast('মাইক্রোফোন অনুমতি দেওয়া হয়নি। চাইলে পরে আবার চেষ্টা করুন।');
+    toast('মাইক্রোফোন অনুমতি দেওয়া হয়নি। আবার Mic চাপলে চেষ্টা করতে পারবেন।');
+  });
+  neverBtn.addEventListener('click', () => {
+    localStorage.setItem(NEVER_ASK_KEY, '1');
+    closePermissionDialog();
+    toast('ঠিক আছে। Voice Search-এর অনুমতি আর জিজ্ঞেস করা হবে না।');
   });
   permissionDialog.addEventListener('click', event => {
     if (event.target === permissionDialog) closePermissionDialog();

@@ -1269,6 +1269,11 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       <p class="muted" style="font-size:.78rem;margin:0 0 12px;">Bangladesh-wide courier, delivery-zone and weight-based rate management. No live courier API is enabled until credentials and integration are configured.</p>
       <div id="deliveryAdminNotice" class="muted" role="status" aria-live="polite" style="font-size:.8rem;margin:8px 0;"></div>
       <div id="deliveryAdminSummary" class="stat-row" aria-live="polite" style="margin:8px 0 14px;"></div>
+      <div id="pathaoCourierPanel" style="border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0 14px;">
+        <div class="section-head" style="padding:0 0 6px;"><strong>Pathao Courier — Primary Partner</strong><button type="button" class="mini-btn" id="pathaoCheckBtn">Check API connection</button></div>
+        <p id="pathaoApiStatus" class="muted" role="status" aria-live="polite" style="font-size:.78rem;margin:4px 0;">API connection not checked. Credentials are stored server-side only.</p>
+        <p class="muted" style="font-size:.72rem;margin:4px 0;">Live booking and price quotation remain disabled until Pathao Merchant credentials, store ID and verified rate cards are configured.</p>
+      </div>
       <div class="section-head" style="padding:8px 0;"><h3 style="font-size:.92rem;">Courier partners</h3></div>
       <form id="deliveryCourierForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;">
         <input name="name" required maxlength="120" placeholder="Courier name">
@@ -9548,6 +9553,18 @@ init();
   });
   document.addEventListener('click',async ev=>{
     if(ev.target.closest('#deliveryRefreshBtn')){load();return;}
+    if(ev.target.closest('#pathaoCheckBtn')){
+      const out=$d('pathaoApiStatus'), btn=$d('pathaoCheckBtn');
+      btn.disabled=true; out.textContent='Checking secure Pathao API configuration…';
+      try{
+        const {data,error}=await sb.functions.invoke('pathao-courier',{body:{action:'status'}});
+        if(error){out.textContent='Connection check failed: '+(error.message||'Function request failed')+'. Check Edge Function logs and admin session.';out.style.color='#b42318';}
+        else if(data?.configured&&data?.authenticated){out.textContent='Pathao API authenticated successfully ('+safe(data.environment)+'). Store ID '+(data.store_id_configured?'configured':'not configured')+'.';out.style.color='';}
+        else{out.textContent=data?.error||'Pathao credentials are not configured. Add required secrets to the Staging Supabase Edge Function before enabling live operations.';out.style.color='#b54708';}
+      }catch(e){out.textContent='Connection check failed: '+safe(e?.message||e);out.style.color='#b42318';}
+      finally{btn.disabled=false;}
+      return;
+    }
     const editCourier=ev.target.closest('[data-delivery-edit-courier]');
     if(editCourier){
       const {data,error}=await sb.from('courier_partners').select('*').eq('id',editCourier.dataset.deliveryEditCourier).maybeSingle();

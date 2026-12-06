@@ -899,6 +899,13 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
               <svg id="authPasswordEye" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
           </div>
+          <div id="authPhoneSignupOtp" style="display:none;margin-top:12px;">
+            <p class="muted" style="margin:0 0 8px;">Enter the 6-digit verification code sent to your phone.</p>
+            <input id="authPhoneSignupOtpInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit verification code">
+            <button type="button" class="btn-primary" id="authPhoneSignupVerifyBtn" style="margin-top:8px;">Verify phone number</button>
+            <button type="button" class="auth-link" id="authPhoneSignupResendBtn" style="margin-top:8px;">Resend code</button>
+            <div class="login-error" id="authPhoneSignupOtpError"></div>
+          </div>
           <div class="login-error" id="authError"></div>
           <button class="btn-primary" id="authSubmitBtn">Sign in</button>
           <div class="auth-help-row" id="authHelpRow">
@@ -4234,25 +4241,80 @@ async function finishPasswordAuth(user, successMessage){
   toast(successMessage);
 }
 
+let pendingPhoneSignup = null;
+
+async function verifyPhoneSignupOtp(){
+  const token = $('#authPhoneSignupOtpInput').value.trim();
+  $('#authPhoneSignupOtpError').textContent = '';
+  if (!pendingPhoneSignup) {
+    $('#authPhoneSignupOtpError').textContent = 'Please submit your phone number and password again.';
+    return;
+  }
+  if (!/^\\d{6}$/.test(token)) {
+    $('#authPhoneSignupOtpError').textContent = 'Enter the 6-digit verification code.';
+    return;
+  }
+  const { data, error } = await runProtectedAuth(
+    (captchaToken) => sb.auth.verifyOtp({
+      phone: pendingPhoneSignup, token, type: 'sms', ...captchaCredentials(captchaToken)
+    }),
+    $('#authPhoneSignupVerifyBtn')
+  );
+  if (error) {
+    $('#authPhoneSignupOtpError').textContent = friendlyAuthError(error) || 'Invalid or expired code. Please try again.';
+    return;
+  }
+  pendingPhoneSignup = null;
+  $('#authPhoneSignupOtp').style.display = 'none';
+  await finishPasswordAuth(data.user, 'Phone verified. Account created!');
+}
+
+async function resendPhoneSignupOtp(){
+  $('#authPhoneSignupOtpError').textContent = '';
+  if (!pendingPhoneSignup) return;
+  const { error } = await runProtectedAuth(
+    (captchaToken) => sb.auth.resend({
+      type: 'sms', phone: pendingPhoneSignup, options: captchaCredentials(captchaToken)
+    }),
+    $('#authPhoneSignupResendBtn')
+  );
+  if (error) {
+    $('#authPhoneSignupOtpError').textContent = friendlyAuthError(error) || 'Could not resend code. Please try again.';
+    return;
+  }
+  toast('A new verification code has been sent.');
+}
+
 async function handleAuthSubmit(){
   const identifier = resolveAuthIdentifier($('#authEmail').value);
   const pass = $('#authPass').value;
   $('#authError').textContent = '';
+  $('#authPhoneSignupOtpError').textContent = '';
   if (!identifier || !pass) {
     $('#authError').textContent = !pass ? 'Enter your password.' : 'Enter a valid email address or mobile number.';
     return;
   }
   if (authState.mode === 'signup') {
+    const options = identifier.phone
+      ? { data: {}, channel: 'sms' }
+      : { data: {} };
     const { data, error } = await runProtectedAuth((captchaToken) => sb.auth.signUp({
-      ...identifier, password: pass, options: { data: {}, ...captchaFields(captchaToken) }
+      ...identifier, password: pass, options: { ...options, ...captchaFields(captchaToken) }
     }), $('#authSubmitBtn'));
     if (error) { $('#authError').textContent = friendlyAuthError(error); return; }
+    if (identifier.phone && data.user && !data.session) {
+      pendingPhoneSignup = identifier.phone;
+      $('#authPhoneSignupOtpInput').value = '';
+      $('#authPhoneSignupOtp').style.display = 'block';
+      $('#authPhoneSignupOtpInput').focus();
+      $('#authSubmitBtn').style.display = 'none';
+      $('#authError').textContent = 'Verification code sent. Verify your phone number to finish creating your account.';
+      return;
+    }
     if (data.session && data.user) {
       await finishPasswordAuth(data.user, 'Account created!');
     } else {
-      $('#authError').textContent = identifier.phone
-        ? 'Account created. A verification code may be required by your mobile provider settings.'
-        : 'Account created. Please check your email to confirm.';
+      $('#authError').textContent = 'Account created. Please check your email to confirm.';
     }
   } else {
     const { data, error } = await runProtectedAuth((captchaToken) => sb.auth.signInWithPassword({
@@ -7666,6 +7728,11 @@ $('#avatarFileInput').addEventListener('change', e => {
 });
 
 $('#authSubmitBtn').addEventListener('click', handleAuthSubmit);
+document.getElementById('authPhoneSignupVerifyBtn')?.addEventListener('click', verifyPhoneSignupOtp);
+document.getElementById('authPhoneSignupResendBtn')?.addEventListener('click', resendPhoneSignupOtp);
+document.getElementById('authPhoneSignupOtpInput')?.addEventListener('keydown', e => {
+  if (e.key === 'Enter') verifyPhoneSignupOtp();
+});
 $('#authToggleBtn').addEventListener('click', () => setAuthMode(authState.mode === 'signin' ? 'signup' : 'signin'));
 document.getElementById('forgotPasswordBtn')?.addEventListener('click', showForgotPassword);
 document.getElementById('forgotEmailBtn')?.addEventListener('click', showForgotEmail);

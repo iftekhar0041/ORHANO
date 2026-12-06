@@ -6118,11 +6118,13 @@ function renderAdminUsers(){
   container.innerHTML = filtered.length ? filtered.map(u => `
     <div class="admin-row">
       <div class="pcard-name" style="flex:1;">${escapeHtml(u.full_name)}<br>
-        <span class="pcard-meta">${escapeHtml(u.email || 'No email')} · ${escapeHtml(u.phone || 'No mobile')} · ${u.blocked ? '🚫 Blocked' : '✅ Active'}</span>
+        <span class="pcard-meta">${escapeHtml(u.email || 'No email')} · ${escapeHtml(u.phone || 'No mobile')} · ${u.role === 'admin' ? '🛡️ Admin (protected)' : u.blocked ? '🚫 Blocked' : '✅ Active'}</span>
       </div>
-      ${u.blocked
-        ? `<button class="mini-btn primary" data-admin-user-unblock="${u.id}">Unblock</button>`
-        : `<button class="mini-btn danger" data-admin-user-block="${u.id}">Block</button>`}
+      ${u.role === 'admin'
+        ? '<span class="pcard-meta">Protected admin account</span>'
+        : u.blocked
+          ? `<button class="mini-btn primary" data-admin-user-unblock="${u.id}">Unblock</button>`
+          : `<button class="mini-btn danger" data-admin-user-block="${u.id}">Block</button>`}
     </div>`).join('')
     : `<p class="muted">No users found.</p>`;
 }

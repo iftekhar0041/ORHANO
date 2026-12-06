@@ -8810,12 +8810,10 @@ init();
           address: address.address, landmark: address.landmark
         };
         try {
-          // Checkout goes through place_order() only — it re-validates price
-          // and stock and creates the order + order_items atomically, with
-          // row locks safe against concurrent buyers racing for the last
-          // unit. No direct insert fallback: if this fails, nothing is
-          // created and the error is shown as-is.
-          const { data: rpcResult, error: rpcErr } = await sb.rpc('place_order', {
+          // Delivery checkout recalculates the courier quote server-side,
+          // validates price/stock, creates the order and shipment snapshots
+          // atomically. No legacy no-delivery RPC or direct-insert fallback.
+          const { data: rpcResult, error: rpcErr } = await sb.rpc('place_order_with_delivery', {
             p_items: items.map(x => ({ product_id: x.p.id, quantity: x.qty })),
             p_shipping_address: shippingAddress,
             p_payment_method: V4.payment

@@ -889,29 +889,16 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
           <button type="button" class="auth-social-btn" data-auth-provider="google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Log in with Google</span></button>
           <button type="button" class="auth-social-btn" data-auth-provider="facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M13.5 19v-6h2l.4-2.5h-2.4V9.2c0-.7.3-1.3 1.4-1.3h1.2V5.8c-.3 0-1.1-.1-2.1-.1-2.1 0-3.5 1.3-3.5 3.6v2.2H8.2V13h2.3v6z"/></svg><span>Log in with Facebook</span></button>
         </div>
-        <div class="auth-tabs">
-          <button type="button" class="auth-tab is-active" id="authTabPassword"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="15" cy="9" r="5"/><path d="M11 13l-7 7v2h2l1-1v-1h1v-1h1l2-2"/></svg><span>Via Password</span></button>
-          <span class="auth-tabs-divider"></span>
-          <button type="button" class="auth-tab" id="authTabMobile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span>Mobile Number</span></button>
-        </div>
-        <div class="login-card auth-phone-panel" id="authPhonePanel" style="display:none;">
-          <div class="auth-phone-row">
-            <select id="authPhoneCountry" class="auth-phone-country" aria-label="Country code"></select>
-            <input id="authPhoneInput" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX">
-          </div>
-          <button class="btn-primary" id="authPhoneSendBtn">Send code</button>
-          <div id="authPhoneOtpArea" style="display:none;">
-            <input id="authPhoneOtpInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">
-            <button class="btn-primary" id="authPhoneVerifyBtn">Verify</button>
-          </div>
-          <div class="login-error" id="authPhoneError"></div>
-        </div>
         <div class="login-card">
           <h2 style="font-size:1.1rem;" id="authTitle">Sign in</h2>
           <p class="muted" style="margin:0 0 4px;" id="authSubtitle">Sign in to see your orders and cart across visits.</p>
-          <input id="authName" type="text" placeholder="Full name" autocomplete="off" style="display:none;">
-          <input id="authEmail" type="email" placeholder="Email" autocomplete="off">
-          <input id="authPass" type="password" placeholder="Password (min 6 characters)" autocomplete="off">
+          <input id="authEmail" type="text" inputmode="email" autocomplete="username" placeholder="Phone Number / Email">
+          <div class="auth-password-wrap" style="position:relative;display:flex;align-items:center;">
+            <input id="authPass" type="password" placeholder="Password (min 6 characters)" autocomplete="current-password" style="width:100%;padding-right:48px;">
+            <button type="button" id="authPasswordToggle" aria-label="Show password" aria-pressed="false" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;padding:8px;cursor:pointer;color:var(--muted,#666);display:flex;align-items:center;justify-content:center;">
+              <svg id="authPasswordEye" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
           <div class="login-error" id="authError"></div>
           <button class="btn-primary" id="authSubmitBtn">Sign in</button>
           <div class="auth-help-row" id="authHelpRow">
@@ -4178,9 +4165,7 @@ async function handleAvatarUpload(file){
 
 function setAuthMode(mode){
   authState.mode = mode;
-  setLoginMethod('password');
   const isSignup = mode === 'signup';
-  $('#authName').style.display = isSignup ? 'block' : 'none';
   $('#authTitle').textContent = isSignup ? 'Create account' : 'Sign in';
   $('#authSubtitle').textContent = isSignup
     ? 'Takes a few seconds. Use a real email — you may need to confirm it.'
@@ -4228,46 +4213,55 @@ function showForgotEmail(){
   });
 }
 
-async function handleAuthSubmit(){
-  const email = $('#authEmail').value.trim();
-  const pass = $('#authPass').value;
-  const name = $('#authName').value.trim();
-  $('#authError').textContent = '';
-  if (!email || !pass) { $('#authError').textContent = 'Enter an email and password.'; return; }
-
-  if (authState.mode === 'signup') {
-    const { data, error } = await runProtectedAuth((captchaToken) => sb.auth.signUp({
-      email, password: pass, options: { data: { full_name: name || email }, ...captchaFields(captchaToken) }
-    }), $('#authSubmitBtn'));
-    if (error) { $('#authError').textContent = friendlyAuthError(error); return; }
-    toast(data.session ? 'Account created!' : 'Account created — check your email to confirm.');
-    if (data.session) {
-      authState.user = data.user;
-      await ensureProfile(authState.user);
-      renderAccount();
-      await mergeLocalCartIntoDB();
-      await loadCartFromDB();
-      await loadWishlistFromDB();
-      await loadFollowedShopsFromDB();
-      await loadAddressesFromDB();
-      refreshProductCards();
-    }
-  } else {
-    const { data, error } = await runProtectedAuth((captchaToken) => sb.auth.signInWithPassword({ email, password: pass, ...captchaCredentials(captchaToken) }), $('#authSubmitBtn'));
-    if (error) { $('#authError').textContent = friendlyAuthError(error); return; }
-    authState.user = data.user;
-    await ensureProfile(authState.user);
-    renderAccount();
-    await mergeLocalCartIntoDB();
-    await loadCartFromDB();
-    await loadWishlistFromDB();
-    await loadFollowedShopsFromDB();
-    await loadAddressesFromDB();
-    refreshProductCards();
-    toast('Signed in');
-  }
+function resolveAuthIdentifier(value){
+  const raw = String(value || '').trim();
+  if (!raw) return null;
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) return { email: raw.toLowerCase() };
+  const resolved = resolveAuthPhone(raw, AUTH_PHONE_DEFAULT);
+  return resolved ? { phone: resolved.phone } : null;
 }
 
+async function finishPasswordAuth(user, successMessage){
+  authState.user = user;
+  await ensureProfile(authState.user);
+  renderAccount();
+  await mergeLocalCartIntoDB();
+  await loadCartFromDB();
+  await loadWishlistFromDB();
+  await loadFollowedShopsFromDB();
+  await loadAddressesFromDB();
+  refreshProductCards();
+  toast(successMessage);
+}
+
+async function handleAuthSubmit(){
+  const identifier = resolveAuthIdentifier($('#authEmail').value);
+  const pass = $('#authPass').value;
+  $('#authError').textContent = '';
+  if (!identifier || !pass) {
+    $('#authError').textContent = !pass ? 'Enter your password.' : 'Enter a valid email address or mobile number.';
+    return;
+  }
+  if (authState.mode === 'signup') {
+    const { data, error } = await runProtectedAuth((captchaToken) => sb.auth.signUp({
+      ...identifier, password: pass, options: { data: {}, ...captchaFields(captchaToken) }
+    }), $('#authSubmitBtn'));
+    if (error) { $('#authError').textContent = friendlyAuthError(error); return; }
+    if (data.session && data.user) {
+      await finishPasswordAuth(data.user, 'Account created!');
+    } else {
+      $('#authError').textContent = identifier.phone
+        ? 'Account created. A verification code may be required by your mobile provider settings.'
+        : 'Account created. Please check your email to confirm.';
+    }
+  } else {
+    const { data, error } = await runProtectedAuth((captchaToken) => sb.auth.signInWithPassword({
+      ...identifier, password: pass, ...captchaCredentials(captchaToken)
+    }), $('#authSubmitBtn'));
+    if (error) { $('#authError').textContent = friendlyAuthError(error); return; }
+    await finishPasswordAuth(data.user, 'Signed in');
+  }
+}
 async function handleSignOut(){
   await sb.auth.signOut();
   authState.user = null;
@@ -7677,11 +7671,17 @@ document.getElementById('forgotPasswordBtn')?.addEventListener('click', showForg
 document.getElementById('forgotEmailBtn')?.addEventListener('click', showForgotEmail);
   document.getElementById('authBackBtn')?.addEventListener('click', () => goto('home'));
   document.querySelectorAll('[data-auth-provider]').forEach(b => b.addEventListener('click', () => (b.dataset.authProvider === 'google' ? startGoogleSignIn() : b.dataset.authProvider === 'facebook' ? startFacebookSignIn() : startOAuthSignIn(b.dataset.authProvider))));
-  document.getElementById('authTabPassword')?.addEventListener('click', () => setLoginMethod('password'));
-  document.getElementById('authTabMobile')?.addEventListener('click', () => setLoginMethod('phone'));
-  document.getElementById('authPhoneSendBtn')?.addEventListener('click', sendAuthPhoneOtp);
-  document.getElementById('authPhoneVerifyBtn')?.addEventListener('click', verifyAuthPhoneOtp);
-  initAuthPhoneCountries();
+  document.getElementById('authPasswordToggle')?.addEventListener('click', () => {
+    const input = document.getElementById('authPass');
+    const button = document.getElementById('authPasswordToggle');
+    const visible = input.type === 'password';
+    input.type = visible ? 'text' : 'password';
+    button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+    button.setAttribute('aria-pressed', visible ? 'true' : 'false');
+    document.getElementById('authPasswordEye').innerHTML = visible
+      ? '<path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.9"/><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"/>'
+      : '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>';
+  });
   { const authLogo = document.getElementById('authBrandLogo'); const headerLogo = document.querySelector('.brand-word'); if (authLogo && headerLogo) authLogo.src = headerLogo.src; }
 document.getElementById('signOutBtn')?.addEventListener('click', handleSignOut);
 document.getElementById('settingsSignOutBtn')?.addEventListener('click', handleSignOut);

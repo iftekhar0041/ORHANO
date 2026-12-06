@@ -5293,10 +5293,16 @@ function renderAdminPayments(){
   });
 
   container.innerHTML = list.length
-    ? list.map(o => `
+    ? list.map(o => {
+      const canReconcileCod = String(o.payment_method || '').toLowerCase() === 'cod'
+        && o.status === 'delivered'
+        && ['unpaid', 'pending'].includes(String(o.payment_status || '').toLowerCase());
+      return `
       <div class="admin-row">
-        <div class="pcard-name" style="display:block;flex:1;">Order #${o.id} · ${escapeHtml(o.profiles?.full_name || 'Unknown buyer')}<br><span class="pcard-meta">Seller: ${escapeHtml(adminSellerNamesForOrder(o, productMap))} · ${money(Number(o.total))} · Payment: ${escapeHtml(o.payment_status || '—')}</span></div>
-      </div>`).join('')
+        <div class="pcard-name" style="display:block;flex:1;">Order #${o.id} · ${escapeHtml(o.profiles?.full_name || 'Unknown buyer')}<br><span class="pcard-meta">Seller: ${escapeHtml(adminSellerNamesForOrder(o, productMap))} · ${money(Number(o.total))} · ${escapeHtml(String(o.payment_method || '—').toUpperCase())} · Payment: ${escapeHtml(o.payment_status || '—')}</span></div>
+        ${canReconcileCod ? `<button class="mini-btn primary" data-cod-payment-received="${o.id}">Confirm COD received</button>` : ''}
+      </div>`;
+    }).join('')
     : `<p class="muted">${q || statusFilter ? 'No matching payments.' : 'No payments yet.'}</p>`;
 }
 
@@ -9057,6 +9063,29 @@ init();
     if(result.error){toast('Finance action failed: '+result.error.message);btn.disabled=false;return;}
     toast((isPayout?'Payout':'Refund')+' action completed');
     await loadAdminFinance();
+  });
+
+  // COD payment reconciliation: the RPC enforces Admin, Delivered, COD and unpaid checks.
+  document.addEventListener('click', async e => {
+    const btn = e.target.closest('[data-cod-payment-received]');
+    if (!btn) return;
+    const orderId = Number(btn.dataset.codPaymentReceived);
+    if (!Number.isSafeInteger(orderId)) return;
+    const reference = prompt('Enter COD collection receipt / courier remittance reference (required):');
+    if (!reference || reference.trim().length < 3) return;
+    if (!confirm('Confirm that COD money for delivered order #' + orderId + ' has actually been received?')) return;
+    btn.disabled = true;
+    const { error } = await sb.rpc('admin_mark_cod_payment_received', {
+      p_order_id: orderId,
+      p_payment_reference: reference.trim()
+    });
+    if (error) {
+      toast('COD payment update failed: ' + error.message);
+      btn.disabled = false;
+      return;
+    }
+    toast('COD payment for order #' + orderId + ' marked as paid and audit logged.');
+    await renderAdmin();
   });
 
   // Refresh the actual refund-request list when its shared search/filter controls change.

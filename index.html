@@ -7843,9 +7843,11 @@ $('#imageSearchBtn')?.addEventListener('click', () => $('#imageSearchInput')?.cl
     return;
   }
   const recognition = new SpeechRecognition();
-  recognition.lang = 'bn-BD';
+  // bn-IN is more widely available in Chrome speech services; it also recognizes Bengali.
+  recognition.lang = 'bn-IN';
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
+  recognition.continuous = false;
   let listening = false;
   const setListening = active => {
     listening = active;
@@ -7867,14 +7869,21 @@ $('#imageSearchBtn')?.addEventListener('click', () => $('#imageSearchInput')?.cl
     searchInput.dispatchEvent(new Event('input', { bubbles: true }));
     goto('search');
   };
+  recognition.onnomatch = () => {
+    toast('কথা বোঝা যায়নি। আবার স্পষ্ট করে বলুন।');
+  };
   recognition.onerror = event => {
     const messages = {
-      'not-allowed': 'Please allow microphone access for voice search.',
-      'service-not-allowed': 'Microphone voice search is blocked by the browser.',
-      'no-speech': 'No speech detected. Please try again.',
-      'network': 'Voice search network error. Please try again.'
+      'not-allowed': 'Microphone permission দিন: Chrome Settings → Site settings → Microphone.',
+      'service-not-allowed': 'Chrome voice service অনুমোদিত নয়। Chrome-এ Microphone access চালু করুন।',
+      'audio-capture': 'মাইক্রোফোন পাওয়া যাচ্ছে না। ফোনের Microphone permission পরীক্ষা করুন।',
+      'no-speech': 'কোনো কথা শোনা যায়নি। Mic চালু হলে সঙ্গে সঙ্গে বলুন।',
+      'network': 'Voice recognition-এর জন্য ইন্টারনেট সংযোগ প্রয়োজন। আবার চেষ্টা করুন।',
+      'language-not-supported': 'এই ভাষা সমর্থিত নয়। Chrome আপডেট করে আবার চেষ্টা করুন।',
+      'aborted': 'Voice search বন্ধ হয়েছে।'
     };
-    toast(messages[event.error] || 'Voice search could not start. Please try again.');
+    toast(messages[event.error] || 'Voice search কাজ করেনি। আবার চেষ্টা করুন।');
+    setListening(false);
   };
   recognition.onend = () => setListening(false);
 })();

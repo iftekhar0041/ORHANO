@@ -694,10 +694,10 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
 .sv-text.muted{color:#999;}
 @media(max-width:420px){.account-info-row{min-height:62px}.account-info-row>span:first-child{font-size:.92rem}.account-info-value{font-size:.86rem}}
 /* Reusable Cloudflare Turnstile host: shown only while a protected auth call needs a token. */
-.turnstile-host{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:24px;}
+/* Keep the Turnstile client mounted off-screen: routine checks run invisibly without blocking the app. */
+.turnstile-host{position:fixed;left:-10000px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1;}
 .turnstile-host[hidden]{display:none;}
-.turnstile-card{background:#fff;border-radius:16px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:12px;max-width:340px;width:100%;}
-.turnstile-label{margin:0;font-size:.95rem;}
+.turnstile-card{width:1px;height:1px;overflow:hidden;}
 .settings-modal{position:fixed;inset:0;background:#fff;display:none;align-items:stretch;justify-content:stretch;z-index:100;width:100vw;height:100dvh;}
 .settings-modal.show{display:flex;}
 .settings-modal-card{background:#fff;width:100vw;max-width:none;height:100dvh;max-height:none;overflow:auto;border-radius:0;padding:0 20px calc(24px + env(safe-area-inset-bottom));}
@@ -1499,6 +1499,7 @@ function ensureTurnstileWidget(){
   if (turnstileState.widgetId === null) {
     turnstileState.widgetId = window.turnstile.render('#turnstileSlot', {
       sitekey: TURNSTILE_SITE_KEY,
+      size: 'invisible',
       execution: 'execute',
       appearance: 'interaction-only'
     });

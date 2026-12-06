@@ -3425,9 +3425,8 @@ async function loadCartFromDB(){
 }
 async function mergeLocalCartIntoDB(){
   const ids = Object.keys(state.cart);
-  for (const id of ids) {
-    await syncCartItemToDB(Number(id), state.cart[id]);
-  }
+  // Cart rows are independent; sync them concurrently instead of serially.
+  await Promise.all(ids.map(id => syncCartItemToDB(Number(id), state.cart[id])));
 }
 
 /* ---------- wishlist (saved items) ---------- */
@@ -4253,13 +4252,17 @@ function resolveAuthIdentifier(value){
 
 async function finishPasswordAuth(user, successMessage){
   authState.user = user;
+  // Persist the profile, then show the signed-in account immediately.
   await ensureProfile(authState.user);
   renderAccount();
+  // These independent account datasets can load together after cart merge.
   await mergeLocalCartIntoDB();
-  await loadCartFromDB();
-  await loadWishlistFromDB();
-  await loadFollowedShopsFromDB();
-  await loadAddressesFromDB();
+  await Promise.all([
+    loadCartFromDB(),
+    loadWishlistFromDB(),
+    loadFollowedShopsFromDB(),
+    loadAddressesFromDB()
+  ]);
   refreshProductCards();
   toast(successMessage);
 }

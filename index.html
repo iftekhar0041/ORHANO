@@ -9489,6 +9489,16 @@ init();
 /* ORHANO Bangladesh-wide Delivery Management — Admin UI */
 (function(){
   const $d = id => document.getElementById(id);
+  // Keep native <details>/<summary> disclosure clicks inside this list.
+  // Stop bubbling at the list container (not at document) so global delegated
+  // navigation handlers cannot treat the folder click as a page-navigation click.
+  const zoneListForDisclosure = $d('deliveryZoneList');
+  if (zoneListForDisclosure && !zoneListForDisclosure.dataset.disclosureGuard) {
+    zoneListForDisclosure.addEventListener('click', ev => {
+      if (ev.target.closest('summary')) ev.stopPropagation();
+    });
+    zoneListForDisclosure.dataset.disclosureGuard = '1';
+  }
   const say = (message, bad=false) => { const n=$d('deliveryAdminNotice'); if(n){n.textContent=message;n.style.color=bad?'#b42318':'';} };
   const safe = value => typeof escapeHtml==='function' ? escapeHtml(String(value ?? '')) : String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money = v => '৳'+Number(v||0).toFixed(2);

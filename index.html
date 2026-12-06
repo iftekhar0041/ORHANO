@@ -5701,7 +5701,7 @@ async function renderSeller(){
       </div>
       <button class="mini-btn" data-seller-edit="${p.id}">Edit</button>
       <button class="mini-btn ${p.is_active === false ? 'primary' : ''}" data-seller-toggle-active="${p.id}">${p.is_active === false ? 'Activate' : 'Deactivate'}</button>
-      <button class="mini-btn danger" data-seller-delete="${p.id}">Delete</button>
+      <button class="mini-btn danger" data-seller-delete="${p.id}" title="Products with order history are hidden, not permanently deleted">Remove listing</button>
     </div>`;
   }).join('') : `<p style="padding:16px;color:var(--ink-soft);font-size:0.85rem;">You haven't listed any products yet. Tap "+ Add product" above.</p>`;
 
@@ -7672,13 +7672,33 @@ document.addEventListener('click', async e => {
   const sellDelete = e.target.closest('[data-seller-delete]');
   if (sellDelete) {
     const id = Number(sellDelete.dataset.sellerDelete);
-    if (!confirm('এই লিস্টিং স্থায়ীভাবে ডিলেট করতে চান? এটা আর ফিরিয়ে আনা যাবে না।')) return;
-    const { error } = await sb.from('products').delete().eq('id', id).eq('seller_id', authState.user.id);
-    if (error) { toast('Delete failed: ' + error.message); return; }
+    // Preserve product references in orders, invoices and seller finance history.
+    const { count: orderHistoryCount, error: orderHistoryError } = await sb.from('order_items')
+      .select('id', { count: 'exact', head: true }).eq('product_id', id);
+    if (orderHistoryError || orderHistoryCount === null) {
+      toast('অর্ডার হিস্ট্রি যাচাই করা যায়নি। নিরাপত্তার জন্য প্রোডাক্টটি সরানো হয়নি।');
+      console.error('Seller product order-history check failed:', orderHistoryError);
+      return;
+    }
+
+    if (orderHistoryCount > 0) {
+      if (!confirm('এই প্রোডাক্টের অর্ডার হিস্ট্রি আছে। তাই Delete না করে Marketplace থেকে Hide করা হবে। অর্ডার ও হিসাবের ইতিহাস অক্ষত থাকবে। এগোবেন?')) return;
+      const { data, error } = await sb.from('products')
+        .update({ is_active: false }).eq('id', id).eq('seller_id', authState.user.id).select();
+      if (error) { toast('প্রোডাক্ট Hide করা যায়নি: ' + error.message); return; }
+      if (!data || data.length === 0) { toast('প্রোডাক্ট Hide হয়নি। এটি আপনার listing নাও হতে পারে।'); return; }
+      toast('প্রোডাক্ট Marketplace থেকে Hide হয়েছে। পুরোনো Order history অক্ষত আছে।');
+    } else {
+      if (!confirm('এই প্রোডাক্টের কোনো অর্ডার হিস্ট্রি নেই। স্থায়ীভাবে Delete করতে চান? এটি ফিরিয়ে আনা যাবে না।')) return;
+      const { data, error } = await sb.from('products').delete()
+        .eq('id', id).eq('seller_id', authState.user.id).select();
+      if (error) { toast('Delete failed: ' + error.message); return; }
+      if (!data || data.length === 0) { toast('প্রোডাক্ট Delete হয়নি। এটি আপনার listing নাও হতে পারে।'); return; }
+      toast('Listing permanently removed');
+    }
     await renderSeller();
     await loadProductsFromDB();
     renderHomeLists();
-    toast('Listing removed');
     return;
   }
 });

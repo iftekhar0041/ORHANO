@@ -6701,11 +6701,11 @@ function showPrivacyProtection(){
     <div class="account-info-list">
       <button class="account-info-row" id="privacySystemSettingBtn"><span>System Setting</span><span class="chev">›</span></button>
       <div class="account-info-separator"></div>
-      <button class="account-info-row" id="privacyAccountDeletionBtn"><span>Account Deletion</span><span class="chev">›</span></button>
+      <button class="account-info-row" id="privacyAccountDeletionBtn"><span>Request Account Deletion</span><span class="chev">›</span></button>
     </div>
   `, () => {
     $('#privacySystemSettingBtn').onclick = showSystemSettings;
-    $('#privacyAccountDeletionBtn').onclick = showSecurityVerification;
+    $('#privacyAccountDeletionBtn').onclick = showRequestAccountDeletion;
   });
 }
 
@@ -6854,171 +6854,66 @@ async function initSystemSettings(){
   });
 }
 
-/* ---- Account Deletion: identity verification, then delete ---- */
-function showSecurityVerification(){
-  openSettingsModal('Security Verification', `
-    <div class="sv-wrap">
-      <div class="sv-icon">🛡️</div>
-      <p class="sv-text">To protect your account security, we need to verify your identity</p>
-      <p class="sv-text muted">Please choose a way to verify:</p>
+/* ---- Account deletion: reason selection and explicit confirmation ---- */
+let pendingAccountDeletionReason = '';
+
+function showRequestAccountDeletion(){
+  pendingAccountDeletionReason = '';
+  openSettingsModal('Request Account Deletion', `
+    <p class="muted" style="margin-bottom:14px;">Select a reason for deleting your account.</p>
+    <div class="settings-field">
+      <label for="deleteReasonSelect">Select A Reason</label>
+      <select id="deleteReasonSelect" style="width:100%;">
+        <option value="">Select A Reason</option>
+        <option value="I have another account">I have another account</option>
+        <option value="I have multiple accounts">I have multiple accounts</option>
+        <option value="I have privacy concerns">I have privacy concerns</option>
+        <option value="I have a data security concern">I have a data security concern</option>
+        <option value="I have a data breach concern">I have a data breach concern</option>
+        <option value="I have a data protection concern">I have a data protection concern</option>
+        <option value="Others">Others</option>
+      </select>
     </div>
-    <div class="account-info-list" style="margin-top:18px;">
-      <button class="account-info-row" id="svGoogleBtn"><span>🔐 Verify with Google</span><span class="chev">›</span></button>
-      <button class="account-info-row" id="svEmailBtn"><span>✉️ Verify through Email</span><span class="chev">›</span></button>
-      <button class="account-info-row" id="svMobileBtn"><span>📱 Mobile Verification</span><span class="chev">›</span></button>
-      <button class="account-info-row" id="svPasswordBtn"><span>🔑 Verify through Password</span><span class="chev">›</span></button>
+    <div style="margin:16px 0;color:#555;font-size:.9rem;line-height:1.6;">
+      <b style="display:block;margin-bottom:8px;color:#241C15;">What happens when you delete your account</b>
+      <p style="margin:0 0 8px;">Your login identity and personal profile details will be removed. Your cart and followed shops will be cleared.</p>
+      <ul style="margin:0 0 8px 18px;padding:0;">
+        <li>Your user credentials</li>
+        <li>Your personal profile information</li>
+        <li>Your saved cart and followed shops</li>
+      </ul>
+      <p style="margin:0;">Order history may be retained for transaction, delivery and legal records. You will be signed out after deletion. You can register again later using the same Google account.</p>
     </div>
+    <button class="settings-primary" id="requestAccountDeletionBtn" style="background:#c0392b;">Request Account Deletion</button>
   `, () => {
-    $('#svGoogleBtn').onclick = startGoogleDeletionVerification;
-    $('#svEmailBtn').onclick = startEmailVerification;
-    $('#svMobileBtn').onclick = startMobileVerification;
-    $('#svPasswordBtn').onclick = startPasswordVerification;
+    $('#requestAccountDeletionBtn').onclick = () => {
+      const reason = $('#deleteReasonSelect')?.value || '';
+      if (!reason) { toast('Please select a reason'); return; }
+      pendingAccountDeletionReason = reason;
+      showConfirmDeletion(reason);
+    };
   }, showPrivacyProtection);
 }
-const DELETE_GOOGLE_REAUTH_KEY = 'orhano_delete_google_reauth';
-function startGoogleDeletionVerification(){
-  if (!authState.user?.id) { toast('Sign in first'); return; }
-  sessionStorage.setItem(DELETE_GOOGLE_REAUTH_KEY, JSON.stringify({ userId: authState.user.id, startedAt: Date.now() }));
-  sb.auth.signInWithOAuth({
-    provider: 'google',
-    options: { redirectTo: window.location.origin, queryParams: { prompt: 'select_account' } }
-  }).then(({ error }) => {
-    if (error) {
-      sessionStorage.removeItem(DELETE_GOOGLE_REAUTH_KEY);
-      toast('Google verification could not start: ' + (friendlyAuthError(error) || error.message));
-    }
-  });
-}
-sb.auth.onAuthStateChange((event, session) => {
-  if (event !== 'SIGNED_IN' || !session?.user) return;
-  let pending;
-  try { pending = JSON.parse(sessionStorage.getItem(DELETE_GOOGLE_REAUTH_KEY) || 'null'); } catch (_) {}
-  if (!pending) return;
-  setTimeout(async () => {
-    const current = await sb.auth.getUser();
-    const user = current.data?.user;
-    sessionStorage.removeItem(DELETE_GOOGLE_REAUTH_KEY);
-    if (!user || user.id !== pending.userId || Date.now() - pending.startedAt > 10 * 60 * 1000) {
-      toast('Google verification did not match the original account. No account data was deleted.');
-      return;
-    }
-    const googleIdentity = (user.identities || []).some(identity => identity.provider === 'google');
-    if (!googleIdentity || !user.last_sign_in_at || Date.now() - new Date(user.last_sign_in_at).getTime() > 5 * 60 * 1000) {
-      toast('Recent Google verification could not be confirmed. Please try again.');
-      return;
-    }
-    showConfirmDeletion();
-    toast('Google identity verified');
-  }, 700);
-});
-function startPasswordVerification(){
-  openSettingsModal('Verify through Password', `
-    <p class="muted" style="margin-bottom:14px;">Enter your current password for ${escapeHtml(authState.user?.email||'')}</p>
-    <div class="settings-field"><label>Password</label><input id="svPassInput" type="password" placeholder="Current password"></div>
-    <p id="svPassError" class="login-error"></p>
-    <button class="settings-primary" id="svPassConfirm">Confirm</button>
-  `, () => $('#svPassConfirm').onclick = async () => {
-    const pass = $('#svPassInput').value;
-    $('#svPassError').textContent = '';
-    if (!pass) { $('#svPassError').textContent = 'Enter your password.'; return; }
-    $('#svPassConfirm').disabled = true; $('#svPassConfirm').textContent = 'Checking…';
-    const { error } = await runProtectedAuth((captchaToken) => sb.auth.signInWithPassword({ email: authState.user.email, password: pass, ...captchaCredentials(captchaToken) }));
-    $('#svPassConfirm').disabled = false; $('#svPassConfirm').textContent = 'Confirm';
-    if (error) { $('#svPassError').textContent = isCaptchaError(error) ? friendlyAuthError(error) : 'Incorrect password.'; return; }
-    showConfirmDeletion();
-  }, showSecurityVerification);
-}
-function startEmailVerification(){
-  const email = authState.user?.email;
-  openSettingsModal('Verify through Email', `
-    <p class="muted" style="margin-bottom:14px;">We'll send a 6-digit code to ${escapeHtml(email||'')}</p>
-    <button class="settings-primary" id="svEmailSendBtn">Send code</button>
-    <div id="svEmailCodeArea" style="display:none;margin-top:14px;">
-      <div class="settings-field"><label>Enter code</label><input id="svEmailCodeInput" inputmode="numeric" maxlength="6" placeholder="123456"></div>
-      <p id="svEmailError" class="login-error"></p>
-      <button class="settings-primary" id="svEmailConfirmBtn">Confirm</button>
-    </div>
-  `, () => {
-    $('#svEmailSendBtn').onclick = async () => {
-      $('#svEmailSendBtn').disabled = true; $('#svEmailSendBtn').textContent = 'Sending…';
-      const { error } = await runProtectedAuth((captchaToken) => sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, ...captchaFields(captchaToken) } }));
-      $('#svEmailSendBtn').disabled = false; $('#svEmailSendBtn').textContent = 'Resend code';
-      if (error) { toast('Could not send code: ' + friendlyAuthError(error)); return; }
-      $('#svEmailCodeArea').style.display = 'block';
-      toast('Code sent to your email');
-    };
-    $('#svEmailConfirmBtn').onclick = async () => {
-      const token = $('#svEmailCodeInput').value.trim();
-      $('#svEmailError').textContent = '';
-      if (!token) { $('#svEmailError').textContent = 'Enter the code.'; return; }
-      const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
-      if (error) { $('#svEmailError').textContent = error.message; return; }
-      showConfirmDeletion();
-    };
-  }, showSecurityVerification);
-}
-function startMobileVerification(){
-  const phone = authState.user?.phone;
-  if (!phone) {
-    openSettingsModal('Mobile Verification', `
-      <p class="muted">No mobile number is saved on this account, so it can't be used to verify your identity.</p>
-      <p class="account-info-note">Add one from Settings → Account Information → Change Mobile, then come back here.</p>
-      <button class="settings-primary" id="svMobileBackBtn">Choose another method</button>
-    `, () => $('#svMobileBackBtn').onclick = showSecurityVerification, showSecurityVerification);
-    return;
-  }
-  openSettingsModal('Mobile Verification', `
-    <p class="muted" style="margin-bottom:14px;">We'll send a 6-digit code by SMS to ${escapeHtml(maskValue(phone,3,2))}</p>
-    <button class="settings-primary" id="svMobileSendBtn">Send code</button>
-    <div id="svMobileCodeArea" style="display:none;margin-top:14px;">
-      <div class="settings-field"><label>Enter code</label><input id="svMobileCodeInput" inputmode="numeric" maxlength="6" placeholder="123456"></div>
-      <p id="svMobileError" class="login-error"></p>
-      <button class="settings-primary" id="svMobileConfirmBtn">Confirm</button>
-    </div>
-    <p class="account-info-note">SMS delivery depends on the phone/SMS provider configured for this project in Supabase.</p>
-  `, () => {
-    $('#svMobileSendBtn').onclick = async () => {
-      $('#svMobileSendBtn').disabled = true; $('#svMobileSendBtn').textContent = 'Sending…';
-      const { error } = await runProtectedAuth((captchaToken) => sb.auth.signInWithOtp({ phone, ...captchaCredentials(captchaToken) }));
-      $('#svMobileSendBtn').disabled = false; $('#svMobileSendBtn').textContent = 'Resend code';
-      if (error) { toast('Could not send code: ' + friendlyAuthError(error)); return; }
-      $('#svMobileCodeArea').style.display = 'block';
-      toast('Code sent by SMS');
-    };
-    $('#svMobileConfirmBtn').onclick = async () => {
-      const token = $('#svMobileCodeInput').value.trim();
-      $('#svMobileError').textContent = '';
-      if (!token) { $('#svMobileError').textContent = 'Enter the code.'; return; }
-      const { error } = await sb.auth.verifyOtp({ phone, token, type: 'sms' });
-      if (error) { $('#svMobileError').textContent = error.message; return; }
-      showConfirmDeletion();
-    };
-  }, showSecurityVerification);
-}
-function showConfirmDeletion(){
-  openSettingsModal('Delete Account', `
-    <p class="muted" style="margin-bottom:10px;">Your identity is verified. Deleting your account will:</p>
-    <ul style="margin:0 0 16px 18px;padding:0;color:#555;font-size:.9rem;line-height:1.6;">
-      <li>Sign you out of ORHANO on this device</li>
-      <li>Remove your saved profile information</li>
-      <li>Unfollow the shops you follow</li>
-    </ul>
-    <p class="login-error" style="margin-bottom:14px;">This cannot be undone.</p>
-    <div class="settings-field"><label>Type DELETE to confirm</label><input id="confirmDeleteInput" placeholder="DELETE"></div>
-    <button class="settings-primary" id="confirmDeleteBtn" style="background:#c0392b;">Delete my account</button>
+
+function showConfirmDeletion(reason){
+  openSettingsModal('Confirm Account Deletion', `
+    <p class="muted" style="margin-bottom:14px;">You selected: <b>${escapeHtml(reason)}</b></p>
+    <p style="margin:0 0 14px;color:#555;font-size:.92rem;line-height:1.6;">This action cannot be undone. To confirm, type <b>DELETE</b> exactly in the blank field below.</p>
+    <div class="settings-field"><label for="confirmDeleteInput">Type DELETE to confirm</label><input id="confirmDeleteInput" type="text" autocomplete="off" placeholder=""></div>
+    <button class="settings-primary" id="confirmDeleteBtn" style="background:#c0392b;">Confirm Account Deletion</button>
   `, () => $('#confirmDeleteBtn').onclick = async () => {
-    if ($('#confirmDeleteInput').value.trim().toUpperCase() !== 'DELETE') { toast('Type DELETE to confirm'); return; }
+    if ($('#confirmDeleteInput').value !== 'DELETE') { toast('Please type DELETE exactly to confirm'); return; }
     $('#confirmDeleteBtn').disabled = true; $('#confirmDeleteBtn').textContent = 'Deleting…';
-    await performAccountDeletion();
-  }, showSecurityVerification);
+    await performAccountDeletion(reason);
+  }, showRequestAccountDeletion);
 }
-async function performAccountDeletion(){
+async function performAccountDeletion(reason){
   const uid = authState.user?.id;
   if (!uid) { toast('Please sign in again.'); return; }
   const confirmBtn = $('#confirmDeleteBtn');
   try {
     if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = 'Deleting…'; }
-    const { data, error } = await sb.functions.invoke('delete-account', { body: { confirmation: 'DELETE' } });
+    const { data, error } = await sb.functions.invoke('delete-account', { body: { confirmation: 'DELETE', reason } });
     if (error) throw error;
     if (!data?.ok) throw new Error(data?.error || 'The server did not confirm account closure.');
     localStorage.removeItem('orhano_account_prefs');

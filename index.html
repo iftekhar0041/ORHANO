@@ -6874,6 +6874,10 @@ function showRequestAccountDeletion(){
         <option value="Others">Others</option>
       </select>
     </div>
+    <div class="settings-field" id="deleteOtherReasonWrap" style="display:none;">
+      <label for="deleteOtherReason">Please tell us your reason</label>
+      <textarea id="deleteOtherReason" rows="3" maxlength="500" placeholder="Write your reason here..." style="width:100%;resize:vertical;"></textarea>
+    </div>
     <div style="margin:16px 0;color:#555;font-size:.9rem;line-height:1.6;">
       <b style="display:block;margin-bottom:8px;color:#241C15;">What happens when you delete your account</b>
       <p style="margin:0 0 8px;">Your login identity and personal profile details will be removed. Your cart and followed shops will be cleared.</p>
@@ -6886,16 +6890,26 @@ function showRequestAccountDeletion(){
     </div>
     <button class="settings-primary" id="requestAccountDeletionBtn" style="background:#c0392b;">Request Account Deletion</button>
   `, () => {
+    const reasonSelect = $('#deleteReasonSelect');
+    const otherWrap = $('#deleteOtherReasonWrap');
+    const otherInput = $('#deleteOtherReason');
+    reasonSelect.onchange = () => {
+      const isOther = reasonSelect.value === 'Others';
+      otherWrap.style.display = isOther ? 'block' : 'none';
+      if (!isOther) otherInput.value = '';
+    };
     $('#requestAccountDeletionBtn').onclick = () => {
-      const reason = $('#deleteReasonSelect')?.value || '';
+      const reason = reasonSelect?.value || '';
+      const otherReason = otherInput?.value.trim() || '';
       if (!reason) { toast('Please select a reason'); return; }
+      if (reason === 'Others' && !otherReason) { toast('Please tell us your reason'); otherInput.focus(); return; }
       pendingAccountDeletionReason = reason;
-      showConfirmDeletion(reason);
+      showConfirmDeletion(reason, otherReason);
     };
   }, showPrivacyProtection);
 }
 
-function showConfirmDeletion(reason){
+function showConfirmDeletion(reason, otherReason = ''){
   openSettingsModal('Confirm Account Deletion', `
     <p class="muted" style="margin-bottom:14px;">You selected: <b>${escapeHtml(reason)}</b></p>
     <p style="margin:0 0 14px;color:#555;font-size:.92rem;line-height:1.6;">This action cannot be undone. To confirm, type <b>DELETE</b> exactly in the blank field below.</p>
@@ -6904,16 +6918,16 @@ function showConfirmDeletion(reason){
   `, () => $('#confirmDeleteBtn').onclick = async () => {
     if ($('#confirmDeleteInput').value !== 'DELETE') { toast('Please type DELETE exactly to confirm'); return; }
     $('#confirmDeleteBtn').disabled = true; $('#confirmDeleteBtn').textContent = 'Deleting…';
-    await performAccountDeletion(reason);
+    await performAccountDeletion(reason, otherReason);
   }, showRequestAccountDeletion);
 }
-async function performAccountDeletion(reason){
+async function performAccountDeletion(reason, otherReason = ''){
   const uid = authState.user?.id;
   if (!uid) { toast('Please sign in again.'); return; }
   const confirmBtn = $('#confirmDeleteBtn');
   try {
     if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = 'Deleting…'; }
-    const { data, error } = await sb.functions.invoke('delete-account', { body: { confirmation: 'DELETE', reason } });
+    const { data, error } = await sb.functions.invoke('delete-account', { body: { confirmation: 'DELETE', reason, otherReason } });
     if (error) throw error;
     if (!data?.ok) throw new Error(data?.error || 'The server did not confirm account closure.');
     localStorage.removeItem('orhano_account_prefs');

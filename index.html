@@ -9589,7 +9589,7 @@ init();
       const allZones=zones.filter(z=>z.district);
       const isSub=z=>z.district==='Gazipur'||z.district==='Narayanganj'||z.upazila==='Savar'||z.upazila==='Keraniganj';
       const isMetro=z=>z.district==='Dhaka'&&!isSub(z);
-      const sameCity=(a,b)=>a.id===b.id||(a.district===b.district&&((isMetro(a)&&isMetro(b))||(isSub(a)&&isSub(b))||(!isMetro(a)&&!isSub(a)&&!isMetro(b)&&!isSub(b))));
+      const sameCity=(a,b)=>a.id===b.id||(a.district===b.district&&((isMetro(a)&&isMetro(b))||(isSub(a)&&isSub(b)&&((a.upazila||a.district)===(b.upazila||b.district)))||(!isMetro(a)&&!isSub(a)&&!isMetro(b)&&!isSub(b))));
       const routeGroups=[
         {key:'same',bands:[['same_500',0,.5,0],['same_1k',.500001,1,0],['same_2k',1.000001,2,0],['same_2k',2.000001,null,'same_extra']]},
         {key:'metro_sub',bands:[['metro_sub_500',0,.5,0],['metro_sub_1k',.500001,1,0],['metro_sub_2k',1.000001,2,0],['metro_sub_2k',2.000001,null,'metro_sub_extra']]},

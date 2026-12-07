@@ -3925,10 +3925,10 @@ async function choosePaymentMethod(){
   const cfg=await readPublicPaymentSettings();
   return new Promise(resolve=>{
     const methods=[
-      {id:'bkash',name:'bKash',sub:cfg.bkash_number?'Merchant: '+cfg.bkash_number:'Payment setup pending',logo:'৳',color:'#d51d53',enabled:cfg.bkash_enabled===true},
-      {id:'nagad',name:'Nagad',sub:cfg.nagad_number?'Merchant: '+cfg.nagad_number:'Payment setup pending',logo:'ন',color:'#ef6b22',enabled:cfg.nagad_enabled===true},
+      {id:'bkash',name:'bKash',sub:cfg.bkash_number?'Merchant: '+cfg.bkash_number:'Payment setup pending',logo:'',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/bkash.png',color:'#d51d53',enabled:cfg.bkash_enabled===true},
+      {id:'nagad',name:'Nagad',sub:cfg.nagad_number?'Merchant: '+cfg.nagad_number:'Payment setup pending',logo:'',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/nagad.png',color:'#ef6b22',enabled:cfg.nagad_enabled===true},
       {id:'card',name:'Credit / Debit Card',sub:cfg.card_note||'Gateway setup pending',logo:'💳',color:'#2775ca',enabled:cfg.card_enabled===true},
-      {id:'rocket',name:'Rocket',sub:cfg.rocket_number?'Merchant: '+cfg.rocket_number:'Payment setup pending',logo:'◉',color:'#8b58a8',enabled:cfg.rocket_enabled===true},
+      {id:'rocket',name:'Rocket',sub:cfg.rocket_number?'Merchant: '+cfg.rocket_number:'Payment setup pending',logo:'',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/rocket.png',color:'#8b58a8',enabled:cfg.rocket_enabled===true},
       {id:'cod',name:'Cash on Delivery',sub:'Pay when your order arrives',logo:'💵',color:'#43a6c8',enabled:cfg.cod_enabled===true}
     ];
     let selected=(methods.find(m=>m.id==='cod'&&m.enabled)||methods.find(m=>m.enabled)||{}).id||null;
@@ -3948,7 +3948,7 @@ async function choosePaymentMethod(){
         </section>`;
     };
     const option=m=>`<button type="button" class="payment-method-option ${selected===m.id?'selected':''}" data-payment-method="${m.id}" ${m.enabled?'':'disabled'}>
-      <span class="payment-method-logo" style="color:${m.color}">${m.logo}</span>
+      <span class="payment-method-logo" style="color:${m.color}">${m.logoUrl?`<img src="${m.logoUrl}" alt="${m.name} logo" loading="lazy" style="width:100%;height:100%;max-width:46px;max-height:42px;object-fit:contain;">`:m.id==='card'?'<span class="card-network-logos"><b>VISA</b><b>MC</b></span>':m.id==='cod'?'<span aria-hidden="true" style="font-size:25px;">💵</span>':m.logo}</span>
       <span class="payment-method-copy"><strong>${m.name}</strong><small>${m.sub}</small></span>
       <span class="payment-method-radio" aria-hidden="true"></span></button>`;
     draw();
@@ -9089,10 +9089,10 @@ init();
     const total = items.reduce((s,x) => s + x.p.price*x.qty, 0);
     const paymentConfig = await readPublicPaymentSettings();
     const checkoutMethods = [
-      {id:'bkash',label:'bKash',icon:'৳',enabled:paymentConfig.bkash_enabled===true,detail:paymentConfig.bkash_number?'Merchant: '+paymentConfig.bkash_number:'Setup pending'},
-      {id:'nagad',label:'Nagad',icon:'ন',enabled:paymentConfig.nagad_enabled===true,detail:paymentConfig.nagad_number?'Merchant: '+paymentConfig.nagad_number:'Setup pending'},
+      {id:'bkash',label:'bKash',icon:'',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/bkash.png',enabled:paymentConfig.bkash_enabled===true,detail:paymentConfig.bkash_number?'Merchant: '+paymentConfig.bkash_number:'Setup pending'},
+      {id:'nagad',label:'Nagad',icon:'',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/nagad.png',enabled:paymentConfig.nagad_enabled===true,detail:paymentConfig.nagad_number?'Merchant: '+paymentConfig.nagad_number:'Setup pending'},
       {id:'card',label:'Credit / Debit Card',icon:'💳',enabled:paymentConfig.card_enabled===true,detail:paymentConfig.card_note||'Gateway setup pending'},
-      {id:'rocket',label:'Rocket',icon:'◉',enabled:paymentConfig.rocket_enabled===true,detail:paymentConfig.rocket_number?'Merchant: '+paymentConfig.rocket_number:'Setup pending'},
+      {id:'rocket',label:'Rocket',icon:'',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/rocket.png',enabled:paymentConfig.rocket_enabled===true,detail:paymentConfig.rocket_number?'Merchant: '+paymentConfig.rocket_number:'Setup pending'},
       {id:'cod',label:'Cash on Delivery',icon:'💵',enabled:paymentConfig.cod_enabled===true,detail:'Pay when your order arrives'}
     ].filter(m=>m.enabled);
     if(!checkoutMethods.length){toast('No payment methods are currently available. Please contact support.');return;}
@@ -9109,7 +9109,7 @@ init();
       </div>
       <div class="v4-field"><label>Payment method</label>
         <div class="v4-pay" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">
-          ${checkoutMethods.map(m=>`<button type="button" class="${V4.payment===m.id?'active':''}" data-pay="${m.id}">${m.icon} ${esc(m.label)}</button>`).join('')}
+          ${checkoutMethods.map(m=>`<button type="button" class="${V4.payment===m.id?'active':''}" data-pay="${m.id}">${m.logoUrl?`<img src="${m.logoUrl}" alt="${m.label} logo" loading="lazy" style="width:42px;height:28px;object-fit:contain;vertical-align:middle;margin-right:6px;">`:m.id==='card'?'<span class="card-network-logos"><b>VISA</b><b>MC</b></span>':m.id==='cod'?'💵':m.icon} ${esc(m.label)}</button>`).join('')}
         </div>
         <div class="v4-note" id="v4PaymentDetail" style="margin-top:7px;">${esc(checkoutMethods.find(m=>m.id===V4.payment)?.detail||'')}</div>
       </div>

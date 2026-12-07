@@ -9421,14 +9421,18 @@ init();
         .order('created_at', { ascending: false });
       if (ordersError) throw ordersError;
       const orderRows = orders || [];
+      const {data:hiddenRows,error:hiddenError}=await sb.from('seller_hidden_orders').select('order_id').eq('seller_id',authState.user.id);
+      if(hiddenError)throw hiddenError;
+      const hiddenOrderIds=new Set((hiddenRows||[]).map(row=>String(row.order_id)));
+      const visibleOrderRows=orderRows.filter(row=>!(String(row.status).toLowerCase()==='cancelled'&&hiddenOrderIds.has(String(row.id))));
       const OPEN_STATUSES = ['pending', 'processing', 'shipped'];
-      if ($('#sellerOrders')) $('#sellerOrders').textContent = new Set(orderRows.filter(r => OPEN_STATUSES.includes(r.status)).map(r => r.id)).size;
+      if ($('#sellerOrders')) $('#sellerOrders').textContent = new Set(visibleOrderRows.filter(r => OPEN_STATUSES.includes(r.status)).map(r => r.id)).size;
       if (!host) return;
-      if (!orderRows.length) {
+      if (!visibleOrderRows.length) {
         host.innerHTML = '<p class="muted" style="padding:10px 0;">এখনও কোনো অর্ডার নেই। নতুন অর্ডার এলে এখানে দেখা যাবে।</p>';
         return;
       }
-      const orderIds = orderRows.map(r => r.id);
+      const orderIds = visibleOrderRows.map(r => r.id);
       const [{ data: items, error: itemsError }, { data: orderDetails, error: detailsError }] = await Promise.all([
         sb.from('order_items').select('id, order_id, product_id, quantity, price_at_purchase, products!inner(id, name, seller_id)')
           .in('order_id', orderIds).eq('products.seller_id', authState.user.id),
@@ -9443,7 +9447,7 @@ init();
         byOrder.get(key).push(item);
       });
       const detailsByOrder = new Map((orderDetails || []).map(row => [String(row.id), row]));
-      const visibleOrders = orderRows.filter(order => (byOrder.get(String(order.id)) || []).length);
+      const visibleOrders = visibleOrderRows.filter(order => (byOrder.get(String(order.id)) || []).length);
       if (!visibleOrders.length) {
         host.innerHTML = '<p class="muted" style="padding:10px 0;">আপনার পণ্যের অর্ডার এখনো পাওয়া যায়নি।</p>';
         return;
@@ -9480,13 +9484,16 @@ init();
         const paymentHtml = '<div><strong>Payment method:</strong> ' + escapeHtml(paymentLabel(detail.payment_method)) + '</div>' +
           '<div><strong>Payment status:</strong> ' + escapeHtml(String(detail.payment_status || 'Not specified').replace(/_/g, ' ')) + '</div>';
         const canShip = String(order.status).toLowerCase() === 'processing';
+        const isCancelled = String(order.status).toLowerCase() === 'cancelled';
         const statusAction = canShip
           ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;border-top:1px solid var(--line);padding-top:10px;">' +
               '<span class="pcard-meta">Ready to hand over to courier?</span>' +
               '<button type="button" class="mini-btn" data-seller-mark-shipped="' + escapeHtml(String(order.id)) + '">Mark as Shipped</button></div>'
-          : (String(order.status).toLowerCase() === 'shipped'
-              ? '<p class="pcard-meta" style="margin-top:10px;">Shipped — delivery confirmation is handled by the courier or Admin.</p>'
-              : '');
+          : (isCancelled
+              ? '<div style="display:flex;justify-content:flex-end;margin-top:10px;"><button type="button" class="mini-btn" data-seller-hide-order="' + escapeHtml(String(order.id)) + '">Remove from List</button></div>'
+              : (String(order.status).toLowerCase() === 'shipped'
+                  ? '<p class="pcard-meta" style="margin-top:10px;">Shipped — delivery confirmation is handled by the courier or Admin.</p>'
+                  : ''));
         return '<article class="admin-row" style="display:block;margin-bottom:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);">' +
           '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;">' +
             '<strong>Order #' + escapeHtml(String(order.id)) + '</strong>' +
@@ -9524,7 +9531,24 @@ init();
     }
   }
 
+  async function hideSellerCancelledOrder(orderId, button) {
+    if (!authState.user || !orderId) return;
+    if (!window.confirm('Remove this cancelled order from your Seller Centre list? Order history will remain available to Buyer and Admin.')) return;
+    if(button){button.disabled=true;button.textContent='Removing…';}
+    const {error}=await sb.from('seller_hidden_orders').insert({seller_id:authState.user.id,order_id:Number(orderId)});
+    if(error){
+      console.error('Seller order hide failed:',error);
+      toast('Could not remove order: '+error.message);
+      if(button){button.disabled=false;button.textContent='Remove from List';}
+      return;
+    }
+    toast('Cancelled order removed from your list. Order history is preserved.');
+    await renderSellerV4();
+  }
+
   document.addEventListener('click', event => {
+    const hideButton=event.target.closest('[data-seller-hide-order]');
+    if(hideButton){hideSellerCancelledOrder(hideButton.getAttribute('data-seller-hide-order'),hideButton);return;}
     const button = event.target.closest('[data-seller-mark-shipped]');
     if (!button) return;
     markSellerOrderShipped(button.getAttribute('data-seller-mark-shipped'), button);

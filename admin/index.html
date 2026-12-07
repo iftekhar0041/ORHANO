@@ -105,6 +105,7 @@
           <section id="ordersPanel" class="admin-panel" hidden>
             <div class="dash-head"><h2>Recent Orders</h2><button id="refreshOrders" type="button">Refresh</button></div>
             <div class="filter-row">
+              <button id="toggleRemovedOrders" type="button" aria-pressed="false">Show removed from list</button>
               <label for="orderSearch">Search order #, buyer or seller</label><input id="orderSearch" type="search" placeholder="Search order #, buyer or seller">
               <label for="orderYearFilter">Year</label><select id="orderYearFilter"><option value="">All years</option></select>
               <label for="orderMonthFilter">Month</label><select id="orderMonthFilter"><option value="">All months</option><option value="0">January</option><option value="1">February</option><option value="2">March</option><option value="3">April</option><option value="4">May</option><option value="5">June</option><option value="6">July</option><option value="7">August</option><option value="8">September</option><option value="9">October</option><option value="10">November</option><option value="11">December</option></select>
@@ -173,13 +174,13 @@
       else {status.textContent='Staging metrics updated.';status.className='status ok';}
     }
     // Orders/History read-side parity port. Mutations are deliberately not enabled until action parity and RLS checks are completed.
-    let adminOrdersCache=[],adminHiddenOrderIds=new Set(),adminOrderPage=1,deletedAuditVisible=false;
+    let adminOrdersCache=[],adminHiddenOrderIds=new Set(),adminOrderPage=1,deletedAuditVisible=false,showRemovedOrders=false;
     function canArchiveOrder(o){return (o.status==='pending'||o.status==='processing')&&o.stock_held===true;}
     const escOrder=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const orderMoney=v=>'৳'+Number(v||0).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2});
     function renderOrders(){
       const q=$('orderSearch').value.trim().toLowerCase(),status=$('orderStatusFilter').value,year=$('orderYearFilter').value,month=$('orderMonthFilter').value,from=$('orderDateFrom').value,to=$('orderDateTo').value,size=Number($('orderPageSize').value||25);
-      const list=adminOrdersCache.filter(o=>{if(adminHiddenOrderIds.has(String(o.id)))return false;const d=o.created_at?new Date(o.created_at):null,day=d?new Date(d.getFullYear(),d.getMonth(),d.getDate()):null;const text=[o.id,o.profiles?.full_name,o.admin_seller_names,o.status].join(' ').toLowerCase();return(!q||text.includes(q))&&(!status||o.status===status)&&(!year||(d&&d.getFullYear()===Number(year)))&&(month===''||(d&&d.getMonth()===Number(month)))&&(!from||(day&&day>=new Date(from+'T00:00:00')))&&(!to||(day&&day<=new Date(to+'T00:00:00')));}).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+      const list=adminOrdersCache.filter(o=>{if(adminHiddenOrderIds.has(String(o.id))&&!showRemovedOrders)return false;const d=o.created_at?new Date(o.created_at):null,day=d?new Date(d.getFullYear(),d.getMonth(),d.getDate()):null;const text=[o.id,o.profiles?.full_name,o.admin_seller_names,o.status].join(' ').toLowerCase();return(!q||text.includes(q))&&(!status||o.status===status)&&(!year||(d&&d.getFullYear()===Number(year)))&&(month===''||(d&&d.getMonth()===Number(month)))&&(!from||(day&&day>=new Date(from+'T00:00:00')))&&(!to||(day&&day<=new Date(to+'T00:00:00')));}).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
       const pages=Math.max(1,Math.ceil(list.length/size));adminOrderPage=Math.min(adminOrderPage,pages);const page=list.slice((adminOrderPage-1)*size,adminOrderPage*size);
       $('ordersRows').innerHTML=page.length?page.map(o=>{
         const id=escOrder(o.id),st=String(o.status||''),hidden=adminHiddenOrderIds.has(String(o.id));
@@ -210,9 +211,18 @@
     }
     async function loadOrders(){
       $('ordersStatus').textContent='Loading Staging orders…';
-      const {data,error}=await supabase.from('orders').select('*,profiles(full_name),order_items(product_id,seller_id)').order('created_at',{ascending:false}).limit(2000);
-      if(error){$('ordersStatus').textContent='Could not load orders: '+error.message;$('ordersStatus').className='status error';return;}
-      adminOrdersCache=data||[];const years=[...new Set(adminOrdersCache.map(o=>o.created_at?new Date(o.created_at).getFullYear():null).filter(Boolean))].sort((a,b)=>b-a),sel=$('orderYearFilter'),old=sel.value;
+      let allRows=[];
+      for(let offset=0;;offset+=1000){
+        const {data,error}=await supabase.from('orders').select('*,profiles(full_name),order_items(product_id,seller_id)').order('created_at',{ascending:false}).range(offset,offset+999);
+        if(error){$('ordersStatus').textContent='Could not load orders: '+error.message;$('ordersStatus').className='status error';return;}
+        allRows.push(...(data||[]));if(!data||data.length<1000)break;
+      }
+      adminOrdersCache=allRows;
+      const sellerIds=[...new Set(adminOrdersCache.flatMap(o=>(o.order_items||[]).map(i=>i.seller_id).filter(Boolean)))];
+      if(sellerIds.length){
+        const {data:sellers,error:sellerError}=await supabase.from('profiles').select('id,full_name').in('id',sellerIds);
+        if(!sellerError){const names=Object.fromEntries((sellers||[]).map(x=>[x.id,x.full_name||'Unknown seller']));adminOrdersCache.forEach(o=>{o.admin_seller_names=[...new Set((o.order_items||[]).map(i=>names[i.seller_id]).filter(Boolean))].join(', ')||'—';});}
+      }const years=[...new Set(adminOrdersCache.map(o=>o.created_at?new Date(o.created_at).getFullYear():null).filter(Boolean))].sort((a,b)=>b-a),sel=$('orderYearFilter'),old=sel.value;
       sel.innerHTML='<option value="">All years</option>'+years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');if(years.includes(Number(old)))sel.value=old;
       $('ordersStatus').textContent=adminOrdersCache.length+' order(s) loaded from Staging.';$('ordersStatus').className='status ok';renderOrders();await loadOrderHistory();
     }
@@ -283,6 +293,7 @@
     $('ordersRows').addEventListener('click',async e=>{const b=e.target.closest('button[data-order-details],button[data-order-approve],button[data-status-save],button[data-order-delete],button[data-order-protected-delete],button[data-order-unhide],button[data-order-restore],button[data-order-permanent-delete]');if(b)await orderAction(b);});
     $('hiddenOrdersRows').addEventListener('click',async e=>{const b=e.target.closest('button[data-order-unhide],button[data-order-permanent-delete]');if(b)await orderAction(b);});
     $('closeOrderDetails').addEventListener('click',()=>$('orderDetailsDialog').close());
+    $('toggleRemovedOrders').addEventListener('click',()=>{showRemovedOrders=!showRemovedOrders;$('toggleRemovedOrders').textContent=showRemovedOrders?'Hide removed from list':'Show removed from list';$('toggleRemovedOrders').setAttribute('aria-pressed',String(showRemovedOrders));adminOrderPage=1;renderOrders();});
     $('refreshOrders').addEventListener('click',loadOrders);$('refreshOrderHistory').addEventListener('click',loadOrderHistory);
     $('toggleDeletedOrderAudit').addEventListener('click',async()=>{deletedAuditVisible=!deletedAuditVisible;$('toggleDeletedOrderAudit').textContent=deletedAuditVisible?'Hide Audit History':'View Audit History';$('toggleDeletedOrderAudit').setAttribute('aria-expanded',String(deletedAuditVisible));$('deletedOrdersRows').hidden=!deletedAuditVisible;if(deletedAuditVisible)await loadDeletedOrderAudit();else $('deletedOrderAuditStatus').textContent='Audit history is hidden.';});
     $('orderSearch').addEventListener('input',()=>{adminOrderPage=1;renderOrders();});['orderYearFilter','orderMonthFilter','orderDateFrom','orderDateTo','orderStatusFilter','orderPageSize'].forEach(id=>$(id).addEventListener('change',()=>{adminOrderPage=1;renderOrders();}));

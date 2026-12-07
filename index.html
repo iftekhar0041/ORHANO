@@ -3926,7 +3926,8 @@ async function choosePaymentMethod(){
       {id:'rocket',name:'Rocket',sub:cfg.rocket_number?'Merchant: '+cfg.rocket_number:'Payment setup pending',logo:'◉',color:'#8b58a8',enabled:cfg.rocket_enabled===true},
       {id:'cod',name:'Cash on Delivery',sub:'Pay when your order arrives',logo:'💵',color:'#43a6c8',enabled:cfg.cod_enabled===true}
     ];
-    let selected='cod';
+    let selected=(methods.find(m=>m.id==='cod'&&m.enabled)||methods.find(m=>m.enabled)||{}).id||null;
+    if(!selected){toast('No payment methods are currently available. Please contact support.');resolve(null);return;}
     const backdrop=document.createElement('div');
     backdrop.className='payment-picker-backdrop';
     const draw=()=>{

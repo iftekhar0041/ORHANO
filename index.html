@@ -8818,7 +8818,7 @@ async function applyPlatformSettings(){
 }
 
 function getPortalViewFromPath(){
-  const path = (window.location.pathname || '/').replace(/\\/+$/, '') || '/';
+  const path = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
   if (path === '/admin') return 'admin-gate';
   if (path === '/seller') return 'seller';
   if (path === '/buyer' || path === '/customer') return 'home';

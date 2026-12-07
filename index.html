@@ -9268,9 +9268,11 @@ init();
         <div id="v4ManualPaymentBox" style="display:none;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);">
           <strong id="v4ManualPaymentTitle">Manual payment</strong>
           <p id="v4ManualPaymentInstructions" class="v4-note" style="margin:7px 0;"></p>
-          <label for="v4TransactionId" style="display:block;font-size:.82rem;font-weight:700;margin:8px 0 5px;">Transaction ID (after Send Money)</label>
-          <input id="v4TransactionId" type="text" maxlength="120" autocomplete="off" placeholder="Enter bKash/Nagad Transaction ID" style="width:100%;box-sizing:border-box;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);">
-          <small class="v4-note">Order payment will remain pending until Admin verifies this Transaction ID.</small>
+          <div id="v4TransactionEntry" style="display:none;margin-top:10px;">
+            <label for="v4TransactionId" style="display:block;font-size:.82rem;font-weight:700;margin:8px 0 5px;">Transaction ID (after Send Money)</label>
+            <input id="v4TransactionId" type="text" maxlength="120" autocomplete="off" placeholder="Enter bKash/Nagad Transaction ID" style="width:100%;box-sizing:border-box;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);">
+            <small class="v4-note">Order payment will remain pending until Admin verifies this Transaction ID.</small>
+          </div>
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0;font-size:1.05rem"><strong>Items subtotal</strong><strong>${money(total)}</strong></div>
@@ -9304,17 +9306,31 @@ init();
       // Initialize the manual-transfer instructions for the default selection.
       el.querySelector('[data-pay="'+V4.payment+'"]')?.click();
 
+      let quoteReady=false;
+      let quotedDeliveryFee=null;
+      el.querySelectorAll('[data-pay]').forEach(b=>b.addEventListener('click',()=>{
+        quoteReady=false;quotedDeliveryFee=null;
+        const entry=el.querySelector('#v4TransactionEntry');
+        if(entry)entry.style.display='none';
+        const fee=el.querySelector('#v4DeliveryFee');
+        const grand=el.querySelector('#v4GrandTotal');
+        if(fee)fee.textContent='Calculate first';
+        if(grand)grand.textContent='Calculate first';
+        const action=el.querySelector('#v4PlaceOrder');
+        if(action)action.textContent='Calculate total';
+      }));
+
       el.querySelector('#v4PlaceOrder').onclick = async () => {
         const btn = el.querySelector('#v4PlaceOrder');
         const chosen=checkoutMethods.find(m=>m.id===V4.payment);
         const isManual=['bkash','nagad','rocket'].includes(V4.payment);
         const transactionId=String(el.querySelector('#v4TransactionId')?.value||'').trim();
-        if(isManual&&(transactionId.length<4||transactionId.length>120)){
-          toast('Send the exact amount first, then enter a valid Transaction ID (4–120 characters).');
+        if(quoteReady&&isManual&&(transactionId.length<4||transactionId.length>120)){
+          toast('First send the displayed exact amount, then enter a valid Transaction ID (4–120 characters).');
           el.querySelector('#v4TransactionId')?.focus();
           return;
         }
-        btn.disabled = true; btn.textContent = 'Calculating delivery…';
+        btn.disabled = true; btn.textContent = quoteReady?'Placing order…':'Calculating total…';
         const shippingAddress = {
           label: address.label, full_name: address.full_name, phone: address.phone,
           division: address.division, district: address.district, upazila:address.upazila||null,
@@ -9326,17 +9342,39 @@ init();
             p_shipping_address:shippingAddress,
             p_payment_method:V4.payment
           };
-          const {data:feeData,error:feeError}=await sb.rpc('get_delivery_fee_quote',quoteArgs);
-          if(feeError) throw feeError;
-          const deliveryFee=Number(feeData||0);
-          if(!Number.isFinite(deliveryFee)||deliveryFee<0) throw new Error('Delivery charge quote is invalid.');
+          let deliveryFee=quotedDeliveryFee;
+          if(!quoteReady){
+            const {data:feeData,error:feeError}=await sb.rpc('get_delivery_fee_quote',quoteArgs);
+            if(feeError) throw feeError;
+            deliveryFee=Number(feeData||0);
+            if(!Number.isFinite(deliveryFee)||deliveryFee<0) throw new Error('Delivery charge quote is invalid.');
+            quotedDeliveryFee=deliveryFee;
+            quoteReady=true;
+            const grandTotal=total+deliveryFee;
+            const feeLabel=el.querySelector('#v4DeliveryFee');
+            const totalLabel=el.querySelector('#v4GrandTotal');
+            if(feeLabel)feeLabel.textContent=money(deliveryFee);
+            if(totalLabel)totalLabel.textContent=money(grandTotal);
+            const entry=el.querySelector('#v4TransactionEntry');
+            if(isManual&&entry)entry.style.display='block';
+            const instructions=el.querySelector('#v4ManualPaymentInstructions');
+            if(isManual&&instructions){
+              const number=String(paymentConfig[V4.payment+'_number']||'').trim();
+              instructions.textContent='Now send exactly '+money(grandTotal)+' to '+number+' using Send Money. Then enter the Transaction ID below. '+String(paymentConfig.instructions||'');
+            }
+            btn.disabled=false;
+            btn.textContent=isManual?'Confirm & Place Order':'Confirm & Place Order';
+            toast('Total calculated. Complete payment if using bKash/Nagad, then enter Transaction ID.');
+            return;
+          }
+          deliveryFee=Number(quotedDeliveryFee);
           const grandTotal=total+deliveryFee;
           const feeLabel=el.querySelector('#v4DeliveryFee');
           const totalLabel=el.querySelector('#v4GrandTotal');
-          if(feeLabel) feeLabel.textContent=money(deliveryFee);
-          if(totalLabel) totalLabel.textContent=money(grandTotal);
+          if(feeLabel)feeLabel.textContent=money(deliveryFee);
+          if(totalLabel)totalLabel.textContent=money(grandTotal);
           const confirmText='Items: '+money(total)+'\\nDelivery: '+money(deliveryFee)+'\\nTotal payable: '+money(grandTotal)+'\\nPayment: '+(chosen?.label||V4.payment)+'\\n\\nConfirm order?';
-          if(!window.confirm(confirmText)){btn.disabled=false;btn.textContent='Place order';return;}
+          if(!window.confirm(confirmText)){btn.disabled=false;btn.textContent='Confirm & Place Order';return;}
           btn.textContent='Placing order…';
           const {data:rpcResult,error:rpcErr}=await sb.rpc('place_order_with_delivery',{
             p_items:items.map(x=>({product_id:x.p.id,quantity:x.qty})),

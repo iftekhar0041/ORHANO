@@ -292,11 +292,24 @@ button{font-family:inherit;cursor:pointer;}
 }
 .remove-btn{background:none; border:none; color:var(--brick); font-size:0.75rem; font-weight:700;}
 .cart-summary{
-  margin:6px 16px 16px; background:var(--ink); color:#fff; border-radius:var(--radius);
-  padding:16px; display:flex; align-items:center; justify-content:space-between;
+  margin:10px 16px 18px; background:var(--card); color:var(--ink); border:1px solid var(--line);
+  border-radius:var(--radius); padding:14px; display:flex; flex-direction:column; align-items:stretch;
+  gap:12px; box-shadow:0 4px 18px rgba(20,25,35,.06);
 }
-.cart-summary strong{font-size:1.1rem;}
-.checkout-btn{background:var(--mango); color:var(--ink); border:none; border-radius:999px; padding:10px 18px; font-weight:800;}
+.cart-summary-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line);}
+.cart-order-summary{display:flex;flex-direction:column;gap:10px;}
+.cart-summary-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.86rem;color:var(--ink-soft);}
+.cart-summary-row strong{color:var(--ink);font-size:.9rem;font-weight:750;white-space:nowrap;}
+.cart-summary-row.delivery-row{align-items:flex-start;}
+.delivery-label-wrap{display:flex;align-items:center;gap:6px;min-width:0;}
+.delivery-info{position:relative;display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border:1px solid var(--line);border-radius:50%;font-size:11px;font-weight:800;color:var(--teal);cursor:help;flex-shrink:0;}
+.delivery-explain{font-size:.72rem;line-height:1.5;color:var(--ink-soft);background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:9px 10px;}
+.cart-summary-total{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px dashed var(--line);padding-top:12px;margin-top:2px;font-weight:800;}
+.cart-summary-total span{font-size:.92rem;color:var(--ink);}
+.cart-summary-total strong{font-size:1.25rem;color:var(--teal);white-space:nowrap;}
+.cart-summary-action{display:flex;justify-content:flex-end;padding-top:2px;}
+.checkout-btn{background:var(--mango); color:var(--ink); border:none; border-radius:999px; padding:11px 22px; font-weight:800;min-width:150px;}
+@media (max-width:480px){.cart-summary{margin:8px 12px 16px;padding:13px}.cart-summary-action .checkout-btn{width:100%}.cart-summary-action{display:block}}
 
 /* ---------- messages ---------- */
 .tab-row{display:flex; gap:8px; padding:14px 16px 4px;}
@@ -3569,14 +3582,25 @@ function renderCart(){
   const selCount = state.cartSelected.size;
   const allSelected = validIds.length > 0 && selCount === validIds.length;
   $('#cartSummary').innerHTML = `
-    <label style="display:flex;align-items:center;gap:6px;font-size:0.8rem;font-weight:600;">
-      <input type="checkbox" id="cartSelectAll" ${allSelected ? 'checked' : ''} style="width:16px;height:16px;">
-      All
-    </label>
-    ${selCount > 0 ? `<button class="mini-btn danger" id="cartDeleteSelectedBtn">Delete (${selCount})</button>` : ''}
-    <span style="margin-left:auto;">Items subtotal · ${money(total)}</span>
-    <button class="checkout-btn" id="checkoutBtn">Checkout</button>
-    <div id="cartDeliveryPreview" style="flex-basis:100%;width:100%;font-size:.8rem;color:var(--ink-soft);padding-top:4px;">Delivery charge: choose a delivery address to calculate</div>`;
+    <div class="cart-summary-controls">
+      <label style="display:flex;align-items:center;gap:6px;font-size:0.8rem;font-weight:600;">
+        <input type="checkbox" id="cartSelectAll" ${allSelected ? 'checked' : ''} style="width:16px;height:16px;">
+        Select all
+      </label>
+      ${selCount > 0 ? `<button class="mini-btn danger" id="cartDeleteSelectedBtn">Delete (${selCount})</button>` : ''}
+    </div>
+    <div class="cart-order-summary">
+      <div class="cart-summary-row"><span>Items subtotal</span><strong>${money(total)}</strong></div>
+      <div id="cartDeliveryPreview">
+        <div class="cart-summary-row delivery-row">
+          <span class="delivery-label-wrap">Delivery charge <span class="delivery-info" title="Calculated by pickup location, destination and parcel weight">i</span></span>
+          <strong>Calculating…</strong>
+        </div>
+      </div>
+      <div class="delivery-explain">Delivery charge is calculated using the seller's pickup location, your delivery area and the total parcel weight. Any applicable COD charge is included in this amount.</div>
+      <div class="cart-summary-total"><span>Total payable</span><strong id="cartGrandTotal">—</strong></div>
+    </div>
+    <div class="cart-summary-action"><button class="checkout-btn" id="checkoutBtn">Proceed to Checkout</button></div>`;
   refreshCartDeliveryQuote();
 }
 let cartDeliveryQuoteRequest = 0;
@@ -3596,11 +3620,21 @@ async function refreshCartDeliveryQuote(){
   if (requestId !== cartDeliveryQuoteRequest) return;
   const current = document.getElementById('cartDeliveryPreview');
   if (!current) return;
-  if (error) { current.textContent = 'Delivery charge unavailable: ' + error.message; return; }
+  if (error) {
+    current.innerHTML = '<div class="cart-summary-row delivery-row"><span>Delivery charge</span><strong style="color:var(--brick);font-size:.78rem;white-space:normal;text-align:right;">Unavailable</strong></div><div class="delivery-explain">Please check your delivery address or try again. ' + escapeHtml(error.message) + '</div>';
+    const grand = document.getElementById('cartGrandTotal'); if (grand) grand.textContent = '—';
+    return;
+  }
   const fee = Number(data);
-  if (!Number.isFinite(fee) || fee < 0) { current.textContent = 'Delivery charge could not be calculated'; return; }
+  if (!Number.isFinite(fee) || fee < 0) {
+    current.innerHTML = '<div class="cart-summary-row delivery-row"><span>Delivery charge</span><strong>Could not calculate</strong></div>';
+    const grand = document.getElementById('cartGrandTotal'); if (grand) grand.textContent = '—';
+    return;
+  }
   const subtotal = items.reduce((sum, item) => { const product = PRODUCTS.find(p => String(p.id) === String(item.product_id)); return sum + (product ? Number(product.price) * item.quantity : 0); }, 0);
-  current.innerHTML = 'Delivery charge (COD): <strong>' + money(fee) + '</strong> · Estimated total: <strong>' + money(subtotal + fee) + '</strong>';
+  current.innerHTML = '<div class="cart-summary-row delivery-row"><span class="delivery-label-wrap">Delivery charge <span class="delivery-info" title="Pickup location, destination and parcel weight determine this charge">i</span></span><strong>' + money(fee) + '</strong></div>';
+  const grand = document.getElementById('cartGrandTotal');
+  if (grand) grand.textContent = money(subtotal + fee);
 }
 async function deleteSelectedFromCart(){
   const ids = Array.from(state.cartSelected);

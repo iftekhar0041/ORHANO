@@ -5669,7 +5669,7 @@ function adminOrderRowHtml(o, productMap){
           ${ADMIN_ORDER_STATUSES.map(s => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}
         </select>
         <button class="mini-btn" data-status-save="${o.id}">Save</button>
-        ${canArchiveOrder(o) ? `<button class="mini-btn danger" data-order-delete="${o.id}">Delete</button>` : ''}
+        ${o.status === 'cancelled' ? `<button class="mini-btn danger" data-order-permanent-delete="${o.id}">Delete</button>` : canArchiveOrder(o) ? `<button class="mini-btn danger" data-order-delete="${o.id}">Delete</button>` : `<button class="mini-btn danger" type="button" disabled title="This order is protected by its current status or records">Delete</button>`}
         `}
       </div>`;
 }

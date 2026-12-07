@@ -3897,11 +3897,11 @@ async function renderOrders(){
 function choosePaymentMethod(){
   return new Promise(resolve=>{
     const methods=[
-      {id:'bkash',name:'bKash',sub:'Mobile financial service',logo:'৳',color:'#d51d53'},
-      {id:'nagad',name:'Nagad',sub:'Mobile financial service',logo:'ন',color:'#ef6b22'},
-      {id:'card',name:'Credit / Debit Card',sub:'Visa · Mastercard · Amex',logo:'💳',color:'#2775ca'},
-      {id:'rocket',name:'Rocket',sub:'Dutch-Bangla Bank mobile banking',logo:'◉',color:'#8b58a8'},
-      {id:'cod',name:'Cash on Delivery',sub:'Pay when your order arrives',logo:'💵',color:'#43a6c8'}
+      {id:'bkash',name:'bKash',sub:'Setup pending',logo:'৳',color:'#d51d53',enabled:false},
+      {id:'nagad',name:'Nagad',sub:'Setup pending',logo:'ন',color:'#ef6b22',enabled:false},
+      {id:'card',name:'Credit / Debit Card',sub:'Gateway setup pending',logo:'💳',color:'#2775ca',enabled:false},
+      {id:'rocket',name:'Rocket',sub:'Setup pending',logo:'◉',color:'#8b58a8',enabled:false},
+      {id:'cod',name:'Cash on Delivery',sub:'Pay when your order arrives',logo:'💵',color:'#43a6c8',enabled:true}
     ];
     let selected='cod';
     const backdrop=document.createElement('div');
@@ -3918,7 +3918,7 @@ function choosePaymentMethod(){
           <button type="button" class="payment-picker-confirm" data-payment-confirm>Confirm Selection</button>
         </section>`;
     };
-    const option=m=>`<button type="button" class="payment-method-option ${selected===m.id?'selected':''}" data-payment-method="${m.id}">
+    const option=m=>`<button type="button" class="payment-method-option ${selected===m.id?'selected':''}" data-payment-method="${m.id}" ${m.enabled?'':'disabled'}>
       <span class="payment-method-logo" style="color:${m.color}">${m.logo}</span>
       <span class="payment-method-copy"><strong>${m.name}</strong><small>${m.sub}</small></span>
       <span class="payment-method-radio" aria-hidden="true"></span></button>`;

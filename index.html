@@ -7181,8 +7181,8 @@ async function showAddressBook(){
   };
   const bind=()=>{
     $('#addAddressBtn')?.addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); addressForm(); });
-    $('[data-edit-address]').forEach(b=>b.addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); addressForm(b.dataset.editAddress); }));
-    $('[data-delete-address]').forEach(b=>b.addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); deleteAddress(b.dataset.deleteAddress, false); }));
+    $$('[data-edit-address]').forEach(b=>b.addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); addressForm(b.dataset.editAddress); }));
+    $$('[data-delete-address]').forEach(b=>b.addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); deleteAddress(b.dataset.deleteAddress, false); }));
   };
   openSettingsModal('Address Book',render(),bind);
 }

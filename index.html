@@ -8242,11 +8242,29 @@ document.addEventListener('click', async e => {
   if (unhideOrderBtn) {
     const id = Number(unhideOrderBtn.dataset.orderUnhide);
     if (!Number.isSafeInteger(id) || id <= 0) { toast('Invalid order ID'); return; }
-    const { error } = await sb.from('admin_hidden_orders').delete().eq('order_id', id);
+
+    // Confirm the DELETE actually removed a row. Supabase can return no error
+    // for an RLS-filtered DELETE that matched zero rows.
+    const { data: removedRows, error } = await sb.from('admin_hidden_orders')
+      .delete().eq('order_id', id).select('order_id');
     if (error) { toast('Restore to List failed: ' + error.message); return; }
-    if (window.adminHiddenOrderIds instanceof Set) window.adminHiddenOrderIds.delete(String(id));
-    toast(`Order #${id} আবার Admin Order List-এ ফিরিয়ে আনা হয়েছে। Order history অপরিবর্তিত আছে।`);
+    if (!removedRows || removedRows.length === 0) {
+      toast('Restore হয়নি: hidden-order record মুছতে পারেনি। Admin permission/RLS পরীক্ষা করুন।');
+      return;
+    }
+
+    // Re-read the source of truth so the main list and history panel cannot
+    // keep a stale hidden-ID cache after restoring.
+    const { data: hiddenRows, error: reloadError } = await sb.from('admin_hidden_orders').select('order_id');
+    if (reloadError) {
+      toast('Restore হয়েছে, কিন্তু তালিকা refresh হয়নি: ' + reloadError.message);
+      return;
+    }
+    window.adminHiddenOrderIds = new Set((hiddenRows || []).map(row => String(row.order_id)));
+    adminOrderCurrentPage = 1;
     renderAdminOrders();
+    await loadAdminOrderHistory();
+    toast(`Order #${id} Restore হয়েছে এবং Admin Order List refresh করা হয়েছে। Order history অপরিবর্তিত আছে।`);
     return;
   }
 

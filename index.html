@@ -9567,7 +9567,6 @@ init();
     }else if(pathaoStatus){pathaoStatus.textContent='Pathao courier is not active. Activate it before editing rates.';}
     const districtZones=zones.filter(x=>x.zone_type==='district'&&x.is_active).length;
     const activeCouriers=couriers.filter(x=>x.is_active).length;
-    const activeRates=null;
     $d('deliveryAdminSummary').innerHTML=[
       ['Active districts',districtZones+' / 64'],
       ['Active couriers',activeCouriers],

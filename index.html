@@ -7306,19 +7306,25 @@ function showAddressPicker(){
     </div>`).join(''):'<p class="muted">No saved addresses yet.</p>'}</div>
     <button class="settings-primary" id="addAddressFromCheckout">+ Add new address</button>`;
   const bind=()=>{
-    $('[data-pick-address]').forEach(b=>b.addEventListener('click',e=>{
-      e.preventDefault();
-      state.selectedAddressId=b.dataset.pickAddress;
-      closeSettingsModal();
-      if (state.view==='cart') renderCart();
-    }));
-    $('[data-edit-address]').forEach(b=>b.addEventListener('click',e=>{
-      e.preventDefault();
-      e.stopPropagation();
-      addressForm(b.dataset.editAddress, true);
-    }));
+    $('[data-pick-address]').forEach(b=>{
+      b.onclick=e=>{
+        e.preventDefault();
+        state.selectedAddressId=b.dataset.pickAddress;
+        closeSettingsModal();
+        if (state.view==='cart') renderCart();
+      };
+    });
+    $('[data-edit-address]').forEach(b=>{
+      b.onclick=e=>{
+        e.preventDefault();
+        e.stopPropagation();
+        const addressId=b.getAttribute('data-edit-address');
+        if(!addressId){toast('Address ID missing');return;}
+        addressForm(addressId, true);
+      };
+    });
     const addButton=$('#addAddressFromCheckout');
-    if(addButton) addButton.addEventListener('click',()=>addressForm(null, true));
+    if(addButton) addButton.onclick=()=>addressForm(null, true);
   };
   openSettingsModal('Choose shipping address',render(),bind);
 }

@@ -1298,6 +1298,28 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       <button class="mini-btn" data-goto="account">Exit</button>
     </div>
     <div class="role-banner">Access here is controlled by the "role" column on your profile in the database — only rows you set to <code>admin</code> in Supabase can see this page. There's no separate password to leak.</div>
+    <section id="adminPaymentSettings" style="margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);">
+      <div class="section-head" style="padding:0 0 8px;"><h2 style="font-size:1.05rem;">💳 Payment Settings</h2><button type="button" class="mini-btn" id="paymentSettingsRefreshBtn">Refresh</button></div>
+      <p class="muted" style="font-size:.78rem;margin:0 0 12px;">Configure which payment options buyers can see, merchant numbers and payment instructions. Online gateway settlement remains disabled until separately integrated and verified.</p>
+      <div id="paymentSettingsNotice" class="muted" role="status" aria-live="polite" style="font-size:.8rem;margin:8px 0;"></div>
+      <form id="adminPaymentSettingsForm" style="display:grid;gap:10px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
+          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="bkash_enabled"> Show bKash</label>
+          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="nagad_enabled"> Show Nagad</label>
+          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="card_enabled"> Show Credit / Debit Card</label>
+          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="rocket_enabled"> Show Rocket</label>
+          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="cod_enabled"> Show Cash on Delivery</label>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+          <label class="pcard-meta">bKash Merchant Number<input name="bkash_number" type="tel" maxlength="32" autocomplete="off" placeholder="Enter merchant number" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
+          <label class="pcard-meta">Nagad Merchant Number<input name="nagad_number" type="tel" maxlength="32" autocomplete="off" placeholder="Enter merchant number" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
+          <label class="pcard-meta">Rocket Merchant Number<input name="rocket_number" type="tel" maxlength="32" autocomplete="off" placeholder="Enter merchant number" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
+          <label class="pcard-meta">Card payment note<input name="card_note" type="text" maxlength="160" autocomplete="off" placeholder="Gateway setup pending" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
+        </div>
+        <label class="pcard-meta">Buyer payment instructions<textarea name="instructions" rows="3" maxlength="1000" placeholder="Payment instructions shown to buyers when configured" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></textarea></label>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><button type="submit" class="mini-btn" id="paymentSettingsSaveBtn">Save Payment Settings</button><span class="pcard-meta">Settings are stored in Supabase; never enter API secret keys here.</span></div>
+      </form>
+    </section>
     <section id="adminDeliveryManagement" style="margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);">
       <div class="section-head" style="padding:0 0 8px;"><h2 style="font-size:1.05rem;">🚚 Delivery Management</h2><button type="button" class="mini-btn" id="deliveryRefreshBtn">Refresh</button></div>
       <p class="muted" style="font-size:.78rem;margin:0 0 12px;">Bangladesh-wide courier, delivery-zone and weight-based rate management. No live courier API is enabled until credentials and integration are configured.</p>
@@ -6107,6 +6129,66 @@ async function fetchAllAdminOrdersForRevenue(){
   return { data: rows, error: null };
 }
 
+const ORHANO_PAYMENT_SETTINGS_KEY = 'payment_methods_config';
+const ORHANO_PAYMENT_DEFAULTS = {
+  bkash_enabled:true,nagad_enabled:true,card_enabled:true,rocket_enabled:true,cod_enabled:true,
+  bkash_number:'',nagad_number:'',rocket_number:'',card_note:'Gateway setup pending',instructions:''
+};
+async function readPublicPaymentSettings(){
+  const {data,error}=await sb.from('platform_settings').select('value').eq('key',ORHANO_PAYMENT_SETTINGS_KEY).maybeSingle();
+  if(error||!data?.value) return {...ORHANO_PAYMENT_DEFAULTS};
+  try { return {...ORHANO_PAYMENT_DEFAULTS,...JSON.parse(data.value)}; }
+  catch(e){ console.warn('Payment settings format invalid'); return {...ORHANO_PAYMENT_DEFAULTS}; }
+}
+async function loadAdminPaymentSettings(){
+  const form=$('#adminPaymentSettingsForm');
+  const notice=$('#paymentSettingsNotice');
+  if(!form) return;
+  if(notice) notice.textContent='Loading payment settings…';
+  const {data,error}=await sb.from('platform_settings').select('value').eq('key',ORHANO_PAYMENT_SETTINGS_KEY).maybeSingle();
+  let cfg={...ORHANO_PAYMENT_DEFAULTS};
+  if(!error && data?.value){try{cfg={...cfg,...JSON.parse(data.value)};}catch(e){}}
+  Object.entries(cfg).forEach(([key,value])=>{
+    const field=form.elements.namedItem(key);
+    if(!field) return;
+    if(field.type==='checkbox') field.checked=value===true;
+    else field.value=String(value??'');
+  });
+  if(notice) notice.textContent=error?'Could not load saved settings. Check Admin permission.':'Payment settings loaded.';
+}
+async function saveAdminPaymentSettings(event){
+  event.preventDefault();
+  const form=$('#adminPaymentSettingsForm');
+  const notice=$('#paymentSettingsNotice');
+  if(!form||!authState.user) return;
+  const cfg={};
+  Object.keys(ORHANO_PAYMENT_DEFAULTS).forEach(key=>{
+    const field=form.elements.namedItem(key);
+    cfg[key]=field ? (field.type==='checkbox'?field.checked:String(field.value||'').trim()) : ORHANO_PAYMENT_DEFAULTS[key];
+  });
+  const button=$('#paymentSettingsSaveBtn');
+  if(button){button.disabled=true;button.textContent='Saving…';}
+  if(notice) notice.textContent='Saving…';
+  try{
+    const {error}=await sb.from('platform_settings').upsert({key:ORHANO_PAYMENT_SETTINGS_KEY,value:JSON.stringify(cfg),updated_at:new Date().toISOString()},{onConflict:'key'});
+    if(error) throw error;
+    if(notice) notice.textContent='Payment settings saved successfully. Buyer checkout options will use these settings.';
+    toast('Payment settings saved');
+  }catch(error){
+    console.error('Payment settings save failed:',error);
+    if(notice) notice.textContent='Save failed: '+(error.message||'Please try again');
+    toast('Could not save payment settings');
+  }finally{
+    if(button){button.disabled=false;button.textContent='Save Payment Settings';}
+  }
+}
+document.addEventListener('submit',event=>{
+  if(event.target?.id==='adminPaymentSettingsForm') saveAdminPaymentSettings(event);
+});
+document.addEventListener('click',event=>{
+  if(event.target?.closest('#paymentSettingsRefreshBtn')) loadAdminPaymentSettings();
+});
+
 async function renderAdmin(){
   // Defense-in-depth: renderAdmin() no longer trusts that its caller already
   // verified admin access (checkAdminAccess does, but someone could call
@@ -6119,6 +6201,7 @@ async function renderAdmin(){
   if (!authState.user) return;
   const { data: selfProfile, error: selfErr } = await sb.from('profiles').select('role').eq('id', authState.user.id).single();
   if (selfErr || selfProfile?.role !== 'admin') return;
+  await loadAdminPaymentSettings();
 
   $('#adminUsers').textContent = '…';
   $('#adminSellers').textContent = '…';

@@ -9594,27 +9594,48 @@ init();
     $d('deliveryRateCourier').innerHTML=courierOptions;
     $d('deliveryRateOrigin').innerHTML=zoneOptions;
     $d('deliveryRateDestination').innerHTML=zoneOptions;
-    const rateRow=x=>'<div class="admin-row"><div style="flex:1"><strong>'+safe(x.courier_partners?.name||'Courier')+': '+safe(x.origin?.name||'Pickup')+' → '+safe(x.destination?.name||'Destination')+'</strong><div class="pcard-meta">'+money(x.base_fee)+' base · '+money(x.extra_per_kg_fee)+'/kg · '+Number(x.min_weight_kg)+'–'+(x.max_weight_kg==null?'∞':Number(x.max_weight_kg))+' kg · COD '+Number(x.cod_fee_percent)+'% + '+money(x.cod_fee_fixed)+' · Return '+money(x.return_fee)+' · '+(x.is_active?'Active':'Inactive')+'</div></div><button type="button" class="mini-btn" data-delivery-edit-rate="'+safe(x.id)+'">Edit fees</button><button type="button" class="mini-btn" data-delivery-toggle="rate" data-id="'+safe(x.id)+'" data-active="'+x.is_active+'">'+(x.is_active?'Disable':'Enable')+'</button></div>';
+    const rateRow=x=>'<div class="admin-row"><div style="flex:1"><strong>'+safe(x.courier_partners?.name||'Courier')+': '+safe(x.destination?.name||'Destination')+'</strong><div class="pcard-meta">'+money(x.base_fee)+' base · '+money(x.extra_per_kg_fee)+'/kg · '+Number(x.min_weight_kg)+'–'+(x.max_weight_kg==null?'∞':Number(x.max_weight_kg))+' kg · COD '+Number(x.cod_fee_percent)+'% + '+money(x.cod_fee_fixed)+' · Return '+money(x.return_fee)+' · '+(x.is_active?'Active':'Inactive')+'</div></div><button type="button" class="mini-btn" data-delivery-edit-rate="'+safe(x.id)+'">Edit fees</button><button type="button" class="mini-btn" data-delivery-toggle="rate" data-id="'+safe(x.id)+'" data-active="'+x.is_active+'">'+(x.is_active?'Disable':'Enable')+'</button></div>';
     const rateDistrictGroups=new Map();
     rates.forEach(x=>{
       const d=x.destination||{};
-      const key=d.id||d.district||'unassigned';
+      const key=d.district||d.name||'unassigned';
       if(!rateDistrictGroups.has(key))rateDistrictGroups.set(key,{name:d.district||d.name||'Unassigned district',division:d.division||'',rows:[]});
       rateDistrictGroups.get(key).rows.push(x);
     });
     const sortedRateGroups=[...rateDistrictGroups.entries()].sort((a,b)=>(a[1].division||'').localeCompare(b[1].division||'')||a[1].name.localeCompare(b[1].name));
     const previouslyOpenRateFolders=new Set(Array.from($d('deliveryRateList').querySelectorAll('details.delivery-rate-district-folder[open]')).map(el=>el.dataset.districtKey));
+    const previouslyOpenOriginFolders=new Set(Array.from($d('deliveryRateList').querySelectorAll('details.delivery-rate-origin-folder[open]')).map(el=>el.dataset.originKey));
     $d('deliveryRateList').innerHTML=sortedRateGroups.length?sortedRateGroups.map(([key,g])=>{
       const folderKey=String(key);
-      const rows=g.rows.slice().sort((a,b)=>(a.origin?.name||'').localeCompare(b.origin?.name||'')||Number(a.min_weight_kg)-Number(b.min_weight_kg));
-      const activeCount=rows.filter(x=>x.is_active).length;
+      const originGroups=new Map();
+      g.rows.forEach(x=>{
+        const o=x.origin||{};
+        const originKey=o.id||o.code||o.name||'unassigned-origin';
+        const originName=o.upazila||o.name||'Unassigned pickup';
+        if(!originGroups.has(originKey))originGroups.set(originKey,{name:originName,rows:[]});
+        originGroups.get(originKey).rows.push(x);
+      });
+      const sortedOrigins=[...originGroups.entries()].sort((a,b)=>a[1].name.localeCompare(b[1].name));
+      const activeCount=g.rows.filter(x=>x.is_active).length;
+      const originMarkup=sortedOrigins.map(([originKey,originGroup])=>{
+        const safeOriginKey=folderKey+'::'+String(originKey);
+        const originRows=originGroup.rows.slice().sort((a,b)=>(a.destination?.name||'').localeCompare(b.destination?.name||'')||Number(a.min_weight_kg)-Number(b.min_weight_kg));
+        const originActive=originRows.filter(x=>x.is_active).length;
+        return '<details class="delivery-rate-origin-folder" data-origin-key="'+safe(safeOriginKey)+'" style="border:1px solid var(--line);border-radius:9px;padding:9px;margin:6px 0;background:var(--card,#fff);">'+
+          '<summary style="cursor:pointer;font-weight:650;display:flex;align-items:center;gap:8px;list-style:none;">'+safe(originGroup.name)+' ('+originRows.length+' rates) <span class="pcard-meta" style="font-weight:400;">'+originActive+' active</span><span class="delivery-chevron" aria-hidden="true" style="margin-left:auto;font-size:20px;line-height:1;color:var(--muted);transition:transform .18s ease;">⌄</span></summary>'+
+          '<div style="margin-top:8px;">'+originRows.map(rateRow).join('')+'</div></details>';
+      }).join('');
       return '<details class="delivery-rate-district-folder" data-district-key="'+safe(folderKey)+'" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0;">'+
-        '<summary style="cursor:pointer;font-weight:650;display:flex;align-items:center;gap:8px;list-style:none;">'+safe(g.name)+' ('+rows.length+' rates) <span class="pcard-meta" style="font-weight:400;">'+(g.division?safe(g.division)+' · ':'')+activeCount+' active</span><span class="delivery-chevron" aria-hidden="true" style="margin-left:auto;font-size:22px;line-height:1;color:var(--muted);transition:transform .18s ease;">⌄</span></summary>'+
-        '<div style="margin-top:10px;">'+rows.map(rateRow).join('')+'</div></details>';
-    }).join(''):'<p class="muted">No delivery rates configured. Checkout delivery fees must remain unavailable until accurate courier rate cards are entered.</p>';
+        '<summary style="cursor:pointer;font-weight:650;display:flex;align-items:center;gap:8px;list-style:none;">'+safe(g.name)+' ('+g.rows.length+' rates) <span class="pcard-meta" style="font-weight:400;">'+(g.division?safe(g.division)+' · ':'')+activeCount+' active · '+sortedOrigins.length+' pickup zones</span><span class="delivery-chevron" aria-hidden="true" style="margin-left:auto;font-size:22px;line-height:1;color:var(--muted);transition:transform .18s ease;">⌄</span></summary>'+
+        '<div style="margin-top:10px;">'+originMarkup+'</div></details>';
+    }).join(''):'<p class="muted">No delivery rates configured. Checkout delivery fees must remain unavailable until accurate courier rates are entered.</p>';
     $d('deliveryRateList').querySelectorAll('details.delivery-rate-district-folder').forEach(folder=>{
       if(previouslyOpenRateFolders.has(folder.dataset.districtKey))folder.open=true;
-      folder.addEventListener('toggle',()=>{folder.querySelector('.delivery-chevron')?.style.setProperty('transform',folder.open?'rotate(180deg)':'rotate(0deg)');});
+      folder.addEventListener('toggle',()=>{folder.querySelector(':scope > summary .delivery-chevron')?.style.setProperty('transform',folder.open?'rotate(180deg)':'rotate(0deg)');});
+    });
+    $d('deliveryRateList').querySelectorAll('details.delivery-rate-origin-folder').forEach(folder=>{
+      if(previouslyOpenOriginFolders.has(folder.dataset.originKey))folder.open=true;
+      folder.addEventListener('toggle',()=>{folder.querySelector(':scope > summary .delivery-chevron')?.style.setProperty('transform',folder.open?'rotate(180deg)':'rotate(0deg)');});
     });
     say('Loaded '+districtZones+'/64 active district zones, '+activeCouriers+' active couriers and '+activeRates+' active rate cards.'+(activeCouriers&&activeRates?'':' Configure verified courier rates before enabling delivery checkout.'));
   }

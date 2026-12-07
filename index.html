@@ -4021,7 +4021,7 @@ async function checkout(){
   if (paymentMethod === '__edit_shipping__') { showAddressPicker(); return; }
   if (!paymentMethod) return;
   const paymentLabels = { bkash:'bKash', nagad:'Nagad', card:'Credit/Debit Card', rocket:'Rocket', cod:'Cash on Delivery' };
-  let manualPaymentDetails = null;
+  let manualPaymentConfig = null;
   if (paymentMethod !== 'cod') {
     const cfg = await readPublicPaymentSettings();
     const merchantNumber = String(cfg[paymentMethod + '_number'] || '').trim();
@@ -4029,19 +4029,7 @@ async function checkout(){
       toast('This payment method is not configured yet. Please choose Cash on Delivery.');
       return;
     }
-    const instructions = String(cfg.instructions || '').trim();
-    const transactionId = window.prompt(
-      paymentLabels[paymentMethod] + ' payment instructions\\nSend the order amount to: ' + merchantNumber +
-      (instructions ? '\\n' + instructions : '') +
-      '\\n\\nAfter sending the payment, enter your Transaction ID here. Do not proceed until you have completed the transfer.'
-    );
-    if (transactionId === null) return;
-    const cleanTransactionId = transactionId.trim();
-    if (cleanTransactionId.length < 4 || cleanTransactionId.length > 120) {
-      toast('Please enter a valid Transaction ID (4–120 characters).');
-      return;
-    }
-    manualPaymentDetails = { transaction_id: cleanTransactionId };
+    manualPaymentConfig = { merchantNumber, instructions: String(cfg.instructions || '').trim() };
   }
 
   try {
@@ -4064,6 +4052,21 @@ async function checkout(){
       return;
     }
     const grandTotal = total + deliveryFee;
+    let manualPaymentDetails = null;
+    if (manualPaymentConfig) {
+      const transactionId = window.prompt(
+        paymentLabels[paymentMethod] + ' payment instructions\\nSend exactly ' + money(grandTotal) + ' to: ' + manualPaymentConfig.merchantNumber +
+        (manualPaymentConfig.instructions ? '\\n' + manualPaymentConfig.instructions : '') +
+        '\\n\\nAfter completing the transfer, enter your Transaction ID. Your order will remain unpaid until Admin verifies the transaction.'
+      );
+      if (transactionId === null) return;
+      const cleanTransactionId = transactionId.trim();
+      if (cleanTransactionId.length < 4 || cleanTransactionId.length > 120) {
+        toast('Please enter a valid Transaction ID (4–120 characters).');
+        return;
+      }
+      manualPaymentDetails = { transaction_id: cleanTransactionId };
+    }
     const destinationLabel = [shipTo.upazila, shipTo.district, shipTo.division].filter(Boolean).join(', ');
     const summary = [
       'ORDER SUMMARY',

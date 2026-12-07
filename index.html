@@ -9579,8 +9579,8 @@ init();
       const {data:courier,error:ce}=await sb.from('courier_partners').select('id').eq('code','pathao').eq('is_active',true).maybeSingle();
       if(ce||!courier)throw new Error(ce?.message||'Active Pathao courier partner was not found.');
       const specialZones=[
-        {name:'Savar (Pathao Suburb)',code:'pathao-savar-upazila',zone_type:'upazila',division:'Dhaka',district:'Dhaka',upazila:'Savar',priority:20},
-        {name:'Keraniganj (Pathao Suburb)',code:'pathao-keraniganj-upazila',zone_type:'upazila',division:'Dhaka',district:'Dhaka',upazila:'Keraniganj',priority:20}
+        {name:'Savar (Pathao Suburb)',code:'pathao-savar-upazila',zone_type:'upazila',division:'Dhaka',district:'Dhaka',upazila:'Savar',priority:20,is_active:true},
+        {name:'Keraniganj (Pathao Suburb)',code:'pathao-keraniganj-upazila',zone_type:'upazila',division:'Dhaka',district:'Dhaka',upazila:'Keraniganj',priority:20,is_active:true}
       ];
       const {error:ze}=await sb.from('delivery_zones').upsert(specialZones,{onConflict:'code'});
       if(ze)throw new Error('Could not prepare Pathao suburb zones: '+ze.message);
@@ -9591,11 +9591,11 @@ init();
       const isMetro=z=>z.district==='Dhaka'&&!isSub(z);
       const sameCity=(a,b)=>a.id===b.id||(a.district===b.district&&((isMetro(a)&&isMetro(b))||(isSub(a)&&isSub(b)&&((a.upazila||a.district)===(b.upazila||b.district)))||(!isMetro(a)&&!isSub(a)&&!isMetro(b)&&!isSub(b))));
       const routeGroups=[
-        {key:'same',bands:[['same_500',0,.5,0],['same_1k',.500001,1,0],['same_2k',1.000001,2,0],['same_2k',2.000001,null,'same_extra']]},
-        {key:'metro_sub',bands:[['metro_sub_500',0,.5,0],['metro_sub_1k',.500001,1,0],['metro_sub_2k',1.000001,2,0],['metro_sub_2k',2.000001,null,'metro_sub_extra']]},
-        {key:'sub_cross',bands:[['sub_cross_500',0,.5,0],['sub_cross_1k',.500001,1,0],['sub_cross_2k',1.000001,2,0],['sub_cross_2k',2.000001,null,'sub_cross_extra']]},
-        {key:'metro_out',bands:[['metro_out_500',0,.5,0],['metro_out_1k',.500001,1,0],['metro_out_2k',1.000001,2,0],['metro_out_2k',2.000001,null,'metro_out_extra']]},
-        {key:'outside_cross',bands:[['outside_cross_500',0,.5,0],['outside_cross_1k',.500001,1,0],['outside_cross_2k',1.000001,2,0],['outside_cross_2k',2.000001,null,'outside_cross_extra']]}
+        {key:'same',bands:[['same_500',0,.5,0],['same_1k',.5,1,0],['same_2k',1,2,0],['same_2k',2,null,'same_extra']]},
+        {key:'metro_sub',bands:[['metro_sub_500',0,.5,0],['metro_sub_1k',.5,1,0],['metro_sub_2k',1,2,0],['metro_sub_2k',2,null,'metro_sub_extra']]},
+        {key:'sub_cross',bands:[['sub_cross_500',0,.5,0],['sub_cross_1k',.5,1,0],['sub_cross_2k',1,2,0],['sub_cross_2k',2,null,'sub_cross_extra']]},
+        {key:'metro_out',bands:[['metro_out_500',0,.5,0],['metro_out_1k',.5,1,0],['metro_out_2k',1,2,0],['metro_out_2k',2,null,'metro_out_extra']]},
+        {key:'outside_cross',bands:[['outside_cross_500',0,.5,0],['outside_cross_1k',.5,1,0],['outside_cross_2k',1,2,0],['outside_cross_2k',2,null,'outside_cross_extra']]}
       ];
       const rows=[];
       for(const origin of allZones)for(const destination of allZones){

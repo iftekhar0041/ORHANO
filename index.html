@@ -7169,8 +7169,6 @@ async function showAddressBook(){
     return `<div>${a.length?a.map((x)=>`
       <div class="address-card">
         <strong>${escapeHtml(x.label||'Home')}</strong>
-        ${x.is_default_shipping?'<span class="mini-btn primary" style="margin-left:6px;pointer-events:none;">Default Shipping</span>':''}
-        ${x.is_default_billing?'<span class="mini-btn" style="margin-left:6px;pointer-events:none;">Default Billing</span>':''}
         <div>${escapeHtml(x.full_name)} · ${escapeHtml(x.phone||'')}</div>
         <div style="color:var(--ink-soft);">${escapeHtml(addressRegionLine(x))}</div>
         <div>${escapeHtml(x.address)}</div>

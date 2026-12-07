@@ -9656,10 +9656,11 @@ init();
           destinations.get(key).rows.push(x);
         });
         const sorted=[...destinations.entries()].sort((a,b)=>a[1].name.localeCompare(b[1].name));
-        content.innerHTML=sorted.length?sorted.map(([key,g])=>{
+        const destinationMarkup=sorted.length?sorted.map(([key,g])=>{
           const ordered=g.rows.slice().sort((a,b)=>Number(a.min_weight_kg)-Number(b.min_weight_kg));
           return '<details class="delivery-rate-destination-folder" style="border:1px solid var(--line);border-radius:8px;padding:9px;margin:6px 0;"><summary style="cursor:pointer;font-weight:650;display:flex;align-items:center;gap:8px;list-style:none;">'+safe(g.name)+' <span class="pcard-meta" style="font-weight:400;">'+safe(g.meta)+' · '+ordered.length+' weight rates</span><span class="delivery-chevron" aria-hidden="true" style="margin-left:auto;font-size:20px;line-height:1;color:var(--muted);">⌄</span></summary><div style="margin-top:8px;">'+ordered.map(rateRow).join('')+'</div></details>';
         }).join(''):'<p class="muted">No delivery rate cards found for this pickup location.</p>';
+        content.innerHTML='<details class="delivery-rate-destination-list-folder" style="border:1px solid var(--line);border-radius:9px;padding:9px;margin:6px 0;background:#fff;"><summary style="cursor:pointer;font-weight:700;display:flex;align-items:center;gap:8px;list-style:none;">Destination Districts ('+sorted.length+') <span class="pcard-meta" style="font-weight:400;">Open to view destination rates</span><span class="delivery-chevron" aria-hidden="true" style="margin-left:auto;font-size:20px;line-height:1;color:var(--muted);">⌄</span></summary><div style="margin-top:8px;">'+destinationMarkup+'</div></details>';
         const summary=folder.querySelector(':scope > summary'),meta=summary?.querySelector('.pcard-meta');
         if(meta)meta.textContent=sorted.length+' destination districts · '+rows.length+' weight rates';
         folder.dataset.loaded='yes';

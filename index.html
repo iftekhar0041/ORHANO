@@ -9963,7 +9963,7 @@ init();
     if(toggle){const {error}=await sb.from('seller_pickup_addresses').update({is_active:toggle.dataset.active!=='true',is_default:false}).eq('id',toggle.dataset.pickupToggle).eq('seller_id',authState.user.id);if(error){notice('Status update failed: '+error.message,true);return;}await load();}
   });
   document.addEventListener('change',ev=>{
-    if(ev.target===divisionField())refreshPickupDistricts();
+    if(ev.target===divisionField()){const district=districtField();if(district)district.value='';refreshPickupDistricts();}
     if(ev.target===districtField())refreshPickupUpazilas(false);
   });
   let pickupLoadStarted=false;

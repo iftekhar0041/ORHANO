@@ -3897,10 +3897,10 @@ async function renderOrders(){
 function choosePaymentMethod(){
   return new Promise(resolve=>{
     const methods=[
-      {id:'bkash',name:'bKash',sub:'Setup pending',logo:'৳',color:'#d51d53',enabled:false},
-      {id:'nagad',name:'Nagad',sub:'Setup pending',logo:'ন',color:'#ef6b22',enabled:false},
-      {id:'card',name:'Credit / Debit Card',sub:'Gateway setup pending',logo:'💳',color:'#2775ca',enabled:false},
-      {id:'rocket',name:'Rocket',sub:'Setup pending',logo:'◉',color:'#8b58a8',enabled:false},
+      {id:'bkash',name:'bKash',sub:'Payment setup pending',logo:'৳',color:'#d51d53',enabled:true},
+      {id:'nagad',name:'Nagad',sub:'Payment setup pending',logo:'ন',color:'#ef6b22',enabled:true},
+      {id:'card',name:'Credit / Debit Card',sub:'Gateway setup pending',logo:'💳',color:'#2775ca',enabled:true},
+      {id:'rocket',name:'Rocket',sub:'Payment setup pending',logo:'◉',color:'#8b58a8',enabled:true},
       {id:'cod',name:'Cash on Delivery',sub:'Pay when your order arrives',logo:'💵',color:'#43a6c8',enabled:true}
     ];
     let selected='cod';
@@ -3910,7 +3910,7 @@ function choosePaymentMethod(){
       backdrop.innerHTML=`
         <section class="payment-picker" role="dialog" aria-modal="true" aria-label="Select payment method">
           <div class="payment-picker-head"><h2>Select Payment Method</h2><button type="button" class="payment-picker-close" data-payment-close aria-label="Close">×</button></div>
-          <div class="payment-picker-note">Choose how you want to pay. Payment gateway and merchant details can be configured later.</div>
+          <div class="payment-picker-note">Select your preferred payment method. Online payment instructions and gateway connection will be configured before accepting real payments.</div>
           <div class="payment-picker-section">Recommended method(s)</div>
           ${methods.slice(0,1).map(m=>option(m)).join('')}
           <div class="payment-picker-section">Other Payment Methods</div>

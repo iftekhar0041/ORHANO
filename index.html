@@ -9605,7 +9605,11 @@ init();
     const sortedRateGroups=[...rateDistrictGroups.entries()].sort((a,b)=>(a[1].division||'').localeCompare(b[1].division||'')||a[1].name.localeCompare(b[1].name));
     const previouslyOpenRateFolders=new Set(Array.from($d('deliveryRateList').querySelectorAll('details.delivery-rate-district-folder[open]')).map(el=>el.dataset.districtKey));
     const previouslyOpenOriginFolders=new Set(Array.from($d('deliveryRateList').querySelectorAll('details.delivery-rate-origin-folder[open]')).map(el=>el.dataset.originKey));
-    $d('deliveryRateList').innerHTML=sortedRateGroups.length?sortedRateGroups.map(([key,g])=>{
+    const wasAllRatesOpen=!!$d('deliveryRateList').querySelector('details.delivery-rate-all-folder[open]');
+    const totalRateCount=sortedRateGroups.reduce((sum,item)=>sum+item[1].rows.length,0);
+    $d('deliveryRateList').innerHTML=sortedRateGroups.length?'<details class="delivery-rate-all-folder" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0;background:var(--card,#fff);">'+
+      '<summary style="cursor:pointer;font-weight:700;display:flex;align-items:center;gap:8px;list-style:none;">All District Rates ('+sortedRateGroups.length+' districts, '+totalRateCount+' rates) <span class="pcard-meta" style="font-weight:400;">Open to view district and pickup folders</span><span class="delivery-chevron" aria-hidden="true" style="margin-left:auto;font-size:22px;line-height:1;color:var(--muted);transition:transform .18s ease;">⌄</span></summary>'+
+      '<div style="margin-top:10px;">'+sortedRateGroups.map(([key,g])=>{
       const folderKey=String(key);
       const originGroups=new Map();
       g.rows.forEach(x=>{
@@ -9628,7 +9632,10 @@ init();
       return '<details class="delivery-rate-district-folder" data-district-key="'+safe(folderKey)+'" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0;">'+
         '<summary style="cursor:pointer;font-weight:650;display:flex;align-items:center;gap:8px;list-style:none;">'+safe(g.name)+' ('+g.rows.length+' rates) <span class="pcard-meta" style="font-weight:400;">'+(g.division?safe(g.division)+' · ':'')+activeCount+' active · '+sortedOrigins.length+' pickup zones</span><span class="delivery-chevron" aria-hidden="true" style="margin-left:auto;font-size:22px;line-height:1;color:var(--muted);transition:transform .18s ease;">⌄</span></summary>'+
         '<div style="margin-top:10px;">'+originMarkup+'</div></details>';
-    }).join(''):'<p class="muted">No delivery rates configured. Checkout delivery fees must remain unavailable until accurate courier rates are entered.</p>';
+    }).join('')+'</div></details>':'<p class="muted">No delivery rates configured. Checkout delivery fees must remain unavailable until accurate courier rates are entered.</p>';
+    const allRatesFolder=$d('deliveryRateList').querySelector('details.delivery-rate-all-folder');
+    if(allRatesFolder&&wasAllRatesOpen)allRatesFolder.open=true;
+    if(allRatesFolder)allRatesFolder.addEventListener('toggle',()=>{allRatesFolder.querySelector(':scope > summary .delivery-chevron')?.style.setProperty('transform',allRatesFolder.open?'rotate(180deg)':'rotate(0deg)');});
     $d('deliveryRateList').querySelectorAll('details.delivery-rate-district-folder').forEach(folder=>{
       if(previouslyOpenRateFolders.has(folder.dataset.districtKey))folder.open=true;
       folder.addEventListener('toggle',()=>{folder.querySelector(':scope > summary .delivery-chevron')?.style.setProperty('transform',folder.open?'rotate(180deg)':'rotate(0deg)');});

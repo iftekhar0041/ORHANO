@@ -9295,15 +9295,7 @@ init();
           ${checkoutMethods.map(m=>`<button type="button" class="${V4.payment===m.id?'active':''}" data-pay="${m.id}">${m.logoUrl?`<img src="${m.logoUrl}" alt="${m.label} logo" loading="lazy" style="width:42px;height:28px;object-fit:contain;vertical-align:middle;margin-right:6px;">`:m.id==='card'?'<span class="card-network-logos"><b>VISA</b><b>MC</b></span>':m.id==='cod'?'💵':m.icon} ${esc(m.label)}</button>`).join('')}
         </div>
         <div class="v4-note" id="v4PaymentDetail" style="margin-top:7px;">${esc(checkoutMethods.find(m=>m.id===V4.payment)?.detail||'')}</div>
-        <div id="v4ManualPaymentBox" style="display:none;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);">
-          <strong id="v4ManualPaymentTitle">Manual payment</strong>
-          <p id="v4ManualPaymentInstructions" class="v4-note" style="margin:7px 0;"></p>
-          <div id="v4TransactionEntry" style="margin-top:10px;">
-            <label for="v4TransactionId" style="display:block;font-size:.82rem;font-weight:700;margin:8px 0 5px;">Transaction ID (after Send Money)</label>
-            <input id="v4TransactionId" type="text" maxlength="120" autocomplete="off" placeholder="Enter bKash/Nagad Transaction ID" style="width:100%;box-sizing:border-box;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);">
-            <small class="v4-note">Order payment will remain pending until Admin verifies this Transaction ID.</small>
-          </div>
-        </div>
+
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0;font-size:1.05rem"><strong>Items subtotal</strong><strong>${money(total)}</strong></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0;font-size:.9rem"><span>Delivery charge</span><strong id="v4DeliveryFee">Calculated at checkout</strong></div>
@@ -9383,11 +9375,6 @@ init();
         const isManual=['bkash','nagad','rocket'].includes(V4.payment);
         const transactionId=String(el.querySelector('#v4TransactionId')?.value||'').trim();
         if(!quoteReady||quoteBusy){toast('Please wait while the delivery charge is calculated.');return;}
-        if(isManual&&(transactionId.length<4||transactionId.length>120)){
-          toast('Send the exact total using Send Money, then enter the Transaction ID before placing the order.');
-          el.querySelector('#v4TransactionId')?.focus();
-          return;
-        }
         btn.disabled = true; btn.textContent='Placing order…';
         const shippingAddress = {
           label: address.label, full_name: address.full_name, phone: address.phone,
@@ -9405,18 +9392,6 @@ init();
           if(rpcErr) throw rpcErr;
           const orderId=Array.isArray(rpcResult)?rpcResult[0]?.order_id:rpcResult?.order_id;
           if(!orderId) throw new Error('Order response was incomplete. Check My Orders before retrying.');
-          if(isManual){
-            const {error:submissionError}=await sb.from('payment_submissions').insert({
-              order_id:orderId,user_id:authState.user.id,payment_method:V4.payment,transaction_id:transactionId
-            });
-            if(submissionError){
-              console.error('Payment submission save failed:',submissionError);
-              closeModal();
-              toast('Order #'+orderId+' was created, but Transaction ID was not saved. Contact Admin; do not place the order again.');
-              goto('orders');
-              return;
-            }
-          }
           for(const x of items){
             delete state.cart[x.p.id];
             if(authState.user) await removeCartItemFromDB(x.p.id);

@@ -1505,20 +1505,18 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       <h2 style="font-size:1rem;">Recent orders</h2>
       <button class="link-btn" id="toggleArchivedBtn">Show archived</button>
     </div>
-    <div style="padding:8px 16px 0;display:flex;gap:8px;">
-      <input id="adminOrderSearch" type="text" placeholder="Search by order #, buyer name or status"
-        style="flex:1;min-width:0;box-sizing:border-box;padding:8px 14px;border:1px solid var(--line);border-radius:999px;font-size:0.8rem;">
-      <select id="adminOrderStatusFilter" style="box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:999px;font-size:0.8rem;max-width:38%;">
-        <option value="">All statuses</option>
-        <option value="pending">Pending</option>
-        <option value="processing">Processing</option>
-        <option value="shipped">Shipped</option>
-        <option value="delivered">Delivered</option>
-        <option value="cancelled">Cancelled</option>
-        <option value="returned">Returned</option>
-      </select>
+    <div style="padding:8px 16px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+      <input id="adminOrderSearch" type="text" placeholder="Search order #, buyer or seller" style="grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font-size:0.8rem;">
+      <select id="adminOrderYearFilter" aria-label="Filter by year" style="min-width:0;padding:9px;border:1px solid var(--line);border-radius:10px;"><option value="">All years</option></select>
+      <select id="adminOrderMonthFilter" aria-label="Filter by month" style="min-width:0;padding:9px;border:1px solid var(--line);border-radius:10px;"><option value="">All months</option><option value="0">January</option><option value="1">February</option><option value="2">March</option><option value="3">April</option><option value="4">May</option><option value="5">June</option><option value="6">July</option><option value="7">August</option><option value="8">September</option><option value="9">October</option><option value="10">November</option><option value="11">December</option></select>
+      <input id="adminOrderDateFrom" type="date" aria-label="From date" style="min-width:0;width:100%;box-sizing:border-box;padding:9px;border:1px solid var(--line);border-radius:10px;">
+      <input id="adminOrderDateTo" type="date" aria-label="To date" style="min-width:0;width:100%;box-sizing:border-box;padding:9px;border:1px solid var(--line);border-radius:10px;">
+      <select id="adminOrderStatusFilter" style="grid-column:1/-1;min-width:0;padding:9px;border:1px solid var(--line);border-radius:10px;"><option value="">All statuses</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option><option value="returned">Returned</option><option value="archived">Archived</option></select>
+      <select id="adminOrderPageSize" aria-label="Orders per page" style="min-width:0;padding:9px;border:1px solid var(--line);border-radius:10px;"><option value="25">25 per page</option><option value="50">50 per page</option></select>
+      <button type="button" class="mini-btn" id="adminOrderClearFilters">Clear filters</button>
     </div>
     <div class="admin-list" id="adminApprovals"></div>
+    <div id="adminOrderPagination" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;flex-wrap:wrap;"></div>
     <div class="section-head" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Payments</h2>
     </div>
@@ -5680,28 +5678,26 @@ function adminOrderRowHtml(o, productMap){
 // 20-most-recent view (unchanged behavior). Typing OR picking a status
 // filter searches across ALL orders (adminRevenueOrdersCache), not just
 // those 20 — reusing data already fetched, no new query.
+let adminOrderCurrentPage=1;
+function populateAdminOrderYearFilter(){
+ const el=$('#adminOrderYearFilter');if(!el)return;
+ const old=el.value,years=[...new Set(adminRevenueOrdersCache.map(o=>o.created_at?new Date(o.created_at).getFullYear():null).filter(Boolean))].sort((a,b)=>b-a);
+ el.innerHTML='<option value="">All years</option>'+years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');
+ if(years.includes(Number(old)))el.value=old;
+}
 function renderAdminOrders(){
-  const container = $('#adminApprovals');
-  if (!container) return;
-  const q = ($('#adminOrderSearch')?.value || '').trim().toLowerCase();
-  const statusFilter = $('#adminOrderStatusFilter')?.value || '';
-
-  const productMap = {};
-  adminProductsCache.forEach(p => { productMap[p.id] = p.profiles?.full_name || 'Unknown seller'; });
-
-  const list = (q || statusFilter)
-    ? adminRevenueOrdersCache.filter(o => {
-        const matchesQuery = !q || String(o.id).includes(q) ||
-          (o.profiles?.full_name || '').toLowerCase().includes(q) ||
-          (o.status || '').toLowerCase().includes(q);
-        const matchesStatus = !statusFilter || o.status === statusFilter;
-        return matchesQuery && matchesStatus;
-      })
-    : adminVisibleOrdersCache;
-
-  container.innerHTML = (list && list.length)
-    ? list.map(o => adminOrderRowHtml(o, productMap)).join('')
-    : `<p class="muted">${q || statusFilter ? 'No matching orders.' : 'No orders yet.'}</p>`;
+ const container=$('#adminApprovals');if(!container)return;
+ const q=($('#adminOrderSearch')?.value||'').trim().toLowerCase(),status=$('#adminOrderStatusFilter')?.value||'',year=$('#adminOrderYearFilter')?.value||'',month=$('#adminOrderMonthFilter')?.value??'',from=$('#adminOrderDateFrom')?.value||'',to=$('#adminOrderDateTo')?.value||'',size=Math.max(1,Number($('#adminOrderPageSize')?.value||25));
+ const productMap={};adminProductsCache.forEach(p=>{productMap[p.id]=p.profiles?.full_name||'Unknown seller';});
+ const list=adminRevenueOrdersCache.filter(o=>{
+  const d=o.created_at?new Date(o.created_at):null,day=d?new Date(d.getFullYear(),d.getMonth(),d.getDate()):null;
+  const queryOk=!q||String(o.id).includes(q)||(o.profiles?.full_name||'').toLowerCase().includes(q)||(o.status||'').toLowerCase().includes(q)||adminSellerNamesForOrder(o,productMap).toLowerCase().includes(q);
+  return queryOk&&(!status||o.status===status)&&(!year||(d&&d.getFullYear()===Number(year)))&&(month===''||(d&&d.getMonth()===Number(month)))&&(!from||(day&&day>=new Date(from+'T00:00:00')))&&(!to||(day&&day<=new Date(to+'T00:00:00')));
+ }).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+ const total=list.length,pages=Math.max(1,Math.ceil(total/size));adminOrderCurrentPage=Math.min(adminOrderCurrentPage,pages);
+ const rows=list.slice((adminOrderCurrentPage-1)*size,adminOrderCurrentPage*size);
+ container.innerHTML=rows.length?rows.map(o=>adminOrderRowHtml(o,productMap)).join():'<p class="muted">'+(q||status||year||month!==''||from||to?'No matching orders.':'No orders yet.')+'</p>';
+ const pager=$('#adminOrderPagination');if(pager)pager.innerHTML='<span class="pcard-meta">Showing '+(total?(adminOrderCurrentPage-1)*size+1:0)+'–'+Math.min(adminOrderCurrentPage*size,total)+' of '+total+' orders</span><div style="display:flex;gap:8px;"><button type="button" class="mini-btn" id="adminOrderPrev" '+(adminOrderCurrentPage<=1?'disabled':'')+'>Previous</button><span class="pcard-meta" style="align-self:center;">Page '+adminOrderCurrentPage+' / '+pages+'</span><button type="button" class="mini-btn" id="adminOrderNext" '+(adminOrderCurrentPage>=pages?'disabled':'')+'>Next</button></div>';
 }
 
 // Task 13F-2: Payments — same underlying data as Order Management
@@ -6606,6 +6602,7 @@ async function renderAdmin(){
   // 20-most-recent default view; adminRevenueOrdersCache (set earlier,
   // above) = every order, searched only when the box has text in it.
   adminVisibleOrdersCache = visibleOrders;
+  populateAdminOrderYearFilter();
   renderAdminOrders();
 
   // Task 13F-2: Payments — reuses the same caches, populated above.
@@ -8370,8 +8367,10 @@ document.addEventListener('click', async e => {
 
 const toggleArchivedEl = $('#toggleArchivedBtn');
 $('#adminUserSearch')?.addEventListener('input', () => renderAdminUsers());
-$('#adminOrderSearch')?.addEventListener('input', () => renderAdminOrders());
-$('#adminOrderStatusFilter')?.addEventListener('change', () => renderAdminOrders());
+$('#adminOrderSearch')?.addEventListener('input',()=>{adminOrderCurrentPage=1;renderAdminOrders();});
+['adminOrderStatusFilter','adminOrderYearFilter','adminOrderMonthFilter','adminOrderDateFrom','adminOrderDateTo','adminOrderPageSize'].forEach(id=>$('#'+id)?.addEventListener('change',()=>{adminOrderCurrentPage=1;renderAdminOrders();}));
+$('#adminOrderClearFilters')?.addEventListener('click',()=>{['adminOrderSearch','adminOrderYearFilter','adminOrderMonthFilter','adminOrderDateFrom','adminOrderDateTo','adminOrderStatusFilter'].forEach(id=>{const el=$('#'+id);if(el)el.value='';});adminOrderCurrentPage=1;renderAdminOrders();});
+$('#adminOrderPagination')?.addEventListener('click',e=>{if(e.target?.closest('#adminOrderPrev'))adminOrderCurrentPage=Math.max(1,adminOrderCurrentPage-1);else if(e.target?.closest('#adminOrderNext'))adminOrderCurrentPage++;else return;renderAdminOrders();});
 $('#adminPaymentSearch')?.addEventListener('input', () => renderAdminPayments());
 $('#adminPaymentStatusFilter')?.addEventListener('change', () => renderAdminPayments());
 $('#adminRefundSearch')?.addEventListener('input', () => { renderAdminRefunds(); if (typeof loadAdminFinance === 'function') loadAdminFinance(); });

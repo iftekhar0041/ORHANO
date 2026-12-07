@@ -9608,7 +9608,7 @@ init();
     // fetches only zones/couriers; a district's rate cards are fetched on first open
     // and cached in memory for subsequent visits during this session.
     const rateRow=x=>'<div class="admin-row"><div style="flex:1"><strong>'+safe(x.courier_partners?.name||'Courier')+': '+safe(x.destination?.name||'Destination')+'</strong><div class="pcard-meta">'+money(x.base_fee)+' base · '+money(x.extra_per_kg_fee)+'/kg · '+Number(x.min_weight_kg)+'–'+(x.max_weight_kg==null?'∞':Number(x.max_weight_kg))+' kg · COD '+Number(x.cod_fee_percent)+'% + '+money(x.cod_fee_fixed)+' · Return '+money(x.return_fee)+' · '+(x.is_active?'Active':'Inactive')+'</div></div><button type="button" class="mini-btn" data-delivery-edit-rate="'+safe(x.id)+'">Edit fees</button><button type="button" class="mini-btn" data-delivery-toggle="rate" data-id="'+safe(x.id)+'" data-active="'+x.is_active+'">'+(x.is_active?'Disable':'Enable')+'</button></div>';
-    const rateSelect='id,base_fee,extra_per_kg_fee,min_weight_kg,max_weight_kg,cod_fee_percent,cod_fee_fixed,return_fee,is_active,courier_partners(name),origin:delivery_zones!delivery_rate_cards_origin_zone_id_fkey(id,name,code,division,district,upazila),destination:delivery_zones!delivery_rate_cards_destination_zone_id_fkey(id,name,code,division,district,upazila)';
+    const rateSelect='id,base_fee,extra_per_kg_fee,min_weight_kg,max_weight_kg,cod_fee_percent,cod_fee_fixed,return_fee,is_active,courier_partners(name),origin:delivery_zones!delivery_rate_cards_origin_zone_id_fkey(id,name,code,zone_type,division,district,upazila),destination:delivery_zones!delivery_rate_cards_destination_zone_id_fkey(id,name,code,zone_type,division,district,upazila)';
     const rateCache=new Map();
     const originZoneCache=new Map();
     const canonicalDistricts=zones.filter(x=>x.zone_type==='district'&&x.is_active&&x.district);
@@ -9649,16 +9649,26 @@ init();
         }
         if(rows.length!==total)throw new Error('Incomplete pickup rate load ('+rows.length+' / '+total+').');
         originZoneCache.set(originId,rows);
+        // Group destination zones by their parent district so each district appears once.
+        // District-level and upazila-level destinations remain nested beneath that district.
         const destinations=new Map();
         rows.forEach(x=>{
-          const d=x.destination||{},key=d.id||d.code||d.name||'unknown-destination';
-          if(!destinations.has(key))destinations.set(key,{name:d.name||'Unassigned destination',meta:[d.division,d.district].filter(Boolean).join(' · '),rows:[]});
-          destinations.get(key).rows.push(x);
+          const d=x.destination||{},districtName=d.district||d.name||'Unassigned district';
+          const districtKey=(d.division||'')+'|'+districtName;
+          if(!destinations.has(districtKey))destinations.set(districtKey,{name:districtName,division:d.division||'',zones:new Map()});
+          const district=destinations.get(districtKey),zoneKey=d.id||d.code||d.name||'unknown-zone';
+          if(!district.zones.has(zoneKey))district.zones.set(zoneKey,{name:d.zone_type==='upazila'?(d.upazila||d.name||'Upazila'):(d.name||districtName),type:d.zone_type||'district',rows:[]});
+          district.zones.get(zoneKey).rows.push(x);
         });
         const sorted=[...destinations.entries()].sort((a,b)=>a[1].name.localeCompare(b[1].name));
         const destinationMarkup=sorted.length?sorted.map(([key,g])=>{
-          const ordered=g.rows.slice().sort((a,b)=>Number(a.min_weight_kg)-Number(b.min_weight_kg));
-          return '<details class="delivery-rate-destination-folder" style="border:1px solid var(--line);border-radius:8px;padding:9px;margin:6px 0;"><summary style="cursor:pointer;font-weight:650;display:flex;align-items:center;gap:8px;list-style:none;">'+safe(g.name)+' <span class="pcard-meta" style="font-weight:400;">'+safe(g.meta)+' · '+ordered.length+' weight rates</span><span class="delivery-chevron" aria-hidden="true" style="margin-left:auto;font-size:20px;line-height:1;color:var(--muted);">⌄</span></summary><div style="margin-top:8px;">'+ordered.map(rateRow).join('')+'</div></details>';
+          const zoneMarkup=[...g.zones.entries()].sort((a,b)=>(a[1].type==='district'?-1:1)-(b[1].type==='district'?-1:1)||a[1].name.localeCompare(b[1].name)).map(([zoneKey,z])=>{
+            const ordered=z.rows.slice().sort((a,b)=>Number(a.min_weight_kg)-Number(b.min_weight_kg));
+            const zoneLabel=z.type==='upazila'?'Upazila: '+z.name:'District delivery zone';
+            return '<details class="delivery-rate-destination-zone-folder" style="border:1px solid var(--line);border-radius:7px;padding:8px;margin:5px 0;"><summary style="cursor:pointer;font-weight:600;display:flex;align-items:center;gap:8px;list-style:none;">'+safe(zoneLabel)+' <span class="pcard-meta" style="font-weight:400;">'+ordered.length+' weight rates</span><span class="delivery-chevron" aria-hidden="true" style="margin-left:auto;font-size:18px;line-height:1;color:var(--muted);">⌄</span></summary><div style="margin-top:8px;">'+ordered.map(rateRow).join('')+'</div></details>';
+          }).join('');
+          const zoneCount=g.zones.size,rateCount=[...g.zones.values()].reduce((n,z)=>n+z.rows.length,0);
+          return '<details class="delivery-rate-destination-folder" style="border:1px solid var(--line);border-radius:8px;padding:9px;margin:6px 0;"><summary style="cursor:pointer;font-weight:650;display:flex;align-items:center;gap:8px;list-style:none;">'+safe(g.name)+' <span class="pcard-meta" style="font-weight:400;">'+safe(g.division)+' · '+zoneCount+' destination zone(s) · '+rateCount+' weight rates</span><span class="delivery-chevron" aria-hidden="true" style="margin-left:auto;font-size:20px;line-height:1;color:var(--muted);">⌄</span></summary><div style="margin-top:8px;">'+zoneMarkup+'</div></details>';
         }).join(''):'<p class="muted">No delivery rate cards found for this pickup location.</p>';
         content.innerHTML='<details class="delivery-rate-destination-list-folder" style="border:1px solid var(--line);border-radius:9px;padding:9px;margin:6px 0;background:#fff;"><summary style="cursor:pointer;font-weight:700;display:flex;align-items:center;gap:8px;list-style:none;">Destination Districts ('+sorted.length+') <span class="pcard-meta" style="font-weight:400;">Open to view destination rates</span><span class="delivery-chevron" aria-hidden="true" style="margin-left:auto;font-size:20px;line-height:1;color:var(--muted);">⌄</span></summary><div style="margin-top:8px;">'+destinationMarkup+'</div></details>';
         const summary=folder.querySelector(':scope > summary'),meta=summary?.querySelector('.pcard-meta');

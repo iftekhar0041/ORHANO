@@ -1314,6 +1314,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       <div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0;background:var(--card,#fff);">
         <div class="section-head" style="padding:0 0 6px;"><strong>Pathao — Bulk rate configuration (all Bangladesh districts)</strong><span class="pcard-meta">Editable official baseline</span></div>
         <p class="muted" style="font-size:.74rem;margin:4px 0 10px;">Edit the route groups, then apply them to every active district pair and the Savar/Keraniganj suburb zones. Existing rate cards are retained and deactivated only after the new set saves successfully. Rates exclude VAT/Tax.</p>
+        <p id="pathaoBulkRateStatus" class="pcard-meta" role="status" style="margin:0 0 8px;">Loading saved Pathao rates…</p>
         <form id="pathaoBulkRateForm" style="display:grid;gap:10px;">
           <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.78rem;min-width:560px;">
             <thead><tr><th style="text-align:left;padding:6px;">Route group</th><th>Up to 500g ৳</th><th>500g–1kg ৳</th><th>1–2kg ৳</th><th>Extra / kg ৳</th></tr></thead>
@@ -9532,6 +9533,39 @@ init();
     ]);
     if(c.error||z.error||r.error){say('Could not load delivery data: '+[c.error,z.error,r.error].filter(Boolean).map(e=>e.message).join(' | '),true);return;}
     const couriers=c.data||[], zones=z.data||[], rates=r.data||[];
+    // Hydrate the bulk editor from the persisted Pathao rate cards; never leave
+    // stale hard-coded defaults in the form after an admin has changed rates.
+    const pathaoCourier=couriers.find(x=>x.code==='pathao');
+    const pathaoStatus=$d('pathaoBulkRateStatus');
+    if(pathaoCourier){
+      const zone=(district,upazila=null)=>zones.find(x=>x.is_active&&x.district===district&&(upazila?x.upazila===upazila:x.zone_type==='district'));
+      const dhaka=zone('Dhaka'),chattogram=zone('Chattogram'),sylhet=zone('Sylhet');
+      const savar=zones.find(x=>x.is_active&&x.upazila==='Savar'&&x.district==='Dhaka');
+      const gazipur=zone('Gazipur');
+      const pairs=[
+        ['same',chattogram,chattogram],
+        ['metro_sub',dhaka,savar],
+        ['sub_cross',savar,gazipur],
+        ['metro_out',dhaka,chattogram],
+        ['outside_cross',chattogram,sylhet]
+      ];
+      const fields={same:['same_500','same_1k','same_2k','same_extra'],metro_sub:['metro_sub_500','metro_sub_1k','metro_sub_2k','metro_sub_extra'],sub_cross:['sub_cross_500','sub_cross_1k','sub_cross_2k','sub_cross_extra'],metro_out:['metro_out_500','metro_out_1k','metro_out_2k','metro_out_extra'],outside_cross:['outside_cross_500','outside_cross_1k','outside_cross_2k','outside_cross_extra']};
+      const samples=await Promise.all(pairs.map(async ([key,origin,destination])=>{
+        if(!origin||!destination)return [key,[]];
+        const q=await sb.from('delivery_rate_cards').select('min_weight_kg,max_weight_kg,base_fee,extra_per_kg_fee,cod_fee_percent').eq('courier_id',pathaoCourier.id).eq('origin_zone_id',origin.id).eq('destination_zone_id',destination.id).eq('is_active',true).order('min_weight_kg');
+        return [key,q.error?[]:(q.data||[])];
+      }));
+      let loaded=0;
+      for(const [key,rows] of samples){
+        if(!rows.length)continue;
+        const names=fields[key],byMin=min=>rows.find(x=>Number(x.min_weight_kg)===min);
+        const a=byMin(0),b=byMin(.5),c=byMin(1),d=byMin(2);
+        [[names[0],a?.base_fee],[names[1],b?.base_fee],[names[2],c?.base_fee],[names[3],d?.extra_per_kg_fee]].forEach(([name,value])=>{if(value!==undefined&&value!==null){const input=$d('pathaoBulkRateForm')?.elements.namedItem(name);if(input)input.value=String(value);}});
+        const cod=a?.cod_fee_percent;if(cod!==undefined&&cod!==null){const input=$d('pathaoBulkRateForm')?.elements.namedItem('cod_percent');if(input)input.value=String(cod);}
+        loaded++;
+      }
+      if(pathaoStatus)pathaoStatus.textContent=loaded===5?'Loaded current saved Pathao rates from all five route groups. You can edit and reapply them.':('Loaded '+loaded+'/5 saved route groups. Check missing district/suburb zones before bulk applying.');
+    }else if(pathaoStatus){pathaoStatus.textContent='Pathao courier is not active. Activate it before editing rates.';}
     const districtZones=zones.filter(x=>x.zone_type==='district'&&x.is_active).length;
     const activeCouriers=couriers.filter(x=>x.is_active).length;
     const activeRates=rates.filter(x=>x.is_active).length;

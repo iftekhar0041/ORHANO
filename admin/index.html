@@ -18,6 +18,9 @@
     .status{min-height:22px;margin:14px 0 0;font-size:13px;color:var(--muted)}.status.error{color:#b42318}.status.ok{color:#067647}
     .notice{margin-top:16px;padding:12px;border-radius:10px;background:#f8fafc;color:#475467;font-size:12px}
     .session{display:none}.session strong{display:block;overflow-wrap:anywhere;margin:14px 0}.session button{background:#344054}
+    .dashboard{margin-top:18px}.dash-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.dash-head h2{font-size:17px;margin:0}.dash-head button{width:auto;margin:0;padding:8px 12px;background:#344054;font-size:13px}
+    .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.metric{border:1px solid var(--line);border-radius:12px;padding:13px;background:#fff;min-width:0}.metric span{display:block;color:var(--muted);font-size:12px}.metric strong{font-size:25px;margin:4px 0 0;display:block}
+    @media(min-width:700px){.panel{width:100%;max-width:760px}.shell{width:min(100%,760px)}.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
     footer{text-align:center;color:#98a2b3;font-size:12px;margin-top:16px}
   </style>
 </head>
@@ -42,7 +45,21 @@
         <h1>Admin identity verified</h1>
         <p class="sub">You are signed in with an authorized administrator account.</p>
         <strong id="adminEmail"></strong>
-        <p class="notice">The separate Admin authentication shell is ready. Admin modules are being migrated and are not available in this staging shell yet.</p>
+        <div class="dashboard">
+          <div class="dash-head"><h2>Overview</h2><button id="refreshDashboard" type="button">Refresh</button></div>
+          <div id="dashStatus" class="status" role="status" aria-live="polite">Loading Staging metrics…</div>
+          <div class="metrics">
+            <article class="metric"><span>Buyers</span><strong id="metricBuyers">—</strong></article>
+            <article class="metric"><span>Sellers</span><strong id="metricSellers">—</strong></article>
+            <article class="metric"><span>Products</span><strong id="metricProducts">—</strong></article>
+            <article class="metric"><span>Orders</span><strong id="metricOrders">—</strong></article>
+            <article class="metric"><span>Pending seller applications</span><strong id="metricApplications">—</strong></article>
+            <article class="metric"><span>Pending payment reviews</span><strong id="metricPayments">—</strong></article>
+            <article class="metric"><span>Open product reports</span><strong id="metricReports">—</strong></article>
+            <article class="metric"><span>Pending refunds</span><strong id="metricRefunds">—</strong></article>
+          </div>
+          <p class="notice">Read-only Staging overview. Detailed Admin management modules are being migrated separately; no production data is shown here.</p>
+        </div>
         <button id="signOutButton" type="button">Sign out</button>
         <p id="sessionStatus" class="status" role="status" aria-live="polite"></p>
       </div>
@@ -69,6 +86,26 @@
       $('sessionView').style.display='none';
       $('password').value='';
     }
+    async function loadDashboard() {
+      const status=$('dashStatus');
+      status.textContent='Loading Staging metrics…'; status.className='status';
+      const jobs=[
+        ['metricBuyers',()=>supabase.from('profiles').select('id',{count:'exact',head:true}).eq('role','buyer')],
+        ['metricSellers',()=>supabase.from('profiles').select('id',{count:'exact',head:true}).eq('role','seller')],
+        ['metricProducts',()=>supabase.from('products').select('id',{count:'exact',head:true})],
+        ['metricOrders',()=>supabase.from('orders').select('id',{count:'exact',head:true})],
+        ['metricApplications',()=>supabase.from('seller_applications').select('id',{count:'exact',head:true}).eq('status','pending')],
+        ['metricPayments',()=>supabase.from('payment_submissions').select('id',{count:'exact',head:true}).eq('status','pending')],
+        ['metricReports',()=>supabase.from('product_reports').select('id',{count:'exact',head:true}).eq('status','open')],
+        ['metricRefunds',()=>supabase.from('refund_requests').select('id',{count:'exact',head:true}).in('status',['pending','requested','under_review'])]
+      ];
+      const results=await Promise.all(jobs.map(async ([id,run])=>({id,...await run()})));
+      const errors=results.filter(x=>x.error);
+      results.forEach(x=>{if(!x.error) $(x.id).textContent=Number(x.count||0).toLocaleString('en-US');else $(x.id).textContent='—';});
+      if(errors.length){status.textContent='Some metrics could not be loaded due to table permissions or query errors. Other available counts are shown.';status.className='status error';}
+      else {status.textContent='Staging metrics updated.';status.className='status ok';}
+    }
+    $('refreshDashboard').addEventListener('click',loadDashboard);
     async function verifyAdmin(session) {
       if (!session?.user) { showLogin(); return false; }
       const {data,error} = await supabase.from('profiles').select('role').eq('id',session.user.id).maybeSingle();
@@ -79,6 +116,7 @@
         return false;
       }
       showAuthorized(session.user.email);
+      await loadDashboard();
       return true;
     }
     $('loginForm').addEventListener('submit', async event => {

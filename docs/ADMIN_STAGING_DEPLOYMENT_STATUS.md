@@ -48,3 +48,29 @@ Updated: 2026-12-08
 - The public `index.html` still contains the old Admin UI and functions. Do not remove them until the separate Admin has feature parity and Buyer/Seller regression tests pass.
 - Orders, payments/refunds, finance, user administration, reporting and delivery settings are not yet migrated.
 - Main/Production and the existing public Vercel project have not been modified.
+
+
+## Mandatory full Admin feature parity requirement (user-confirmed 2026-12-08)
+
+The user explicitly requires every feature, function, menu, setting, filter, button, permission check, data workflow and behavior from the legacy Admin Panel to be reproduced in the separate Admin Panel exactly. Nothing may be omitted. Do not remove, hide, disable or replace the old Admin Panel with a simplified implementation until full parity and regression tests pass.
+
+### Legacy Admin functions inventoried from Staging source
+`checkAdminAccess`, `renderAdminReports`, `renderAdminReviews`, `renderAdminPayouts`, `adminProductRowHtml`, `renderAdminProducts`, `populateAdminProductSellerFilter`, `showAdminProductDetails`, `adminSellerRowHtml`, `renderAdminSellers`, `adminSellerNamesForOrder`, `adminOrderRowHtml`, `populateAdminOrderYearFilter`, `renderAdminOrders`, `loadAdminOrderHistory`, `populateAdminPaymentStatusFilter`, `loadAdminPaymentSubmissions`, `renderAdminPaymentSubmissions`, `renderAdminPayments`, `renderAdminRefunds`, `loadAdminSellerApplications`, `openAdminSellerReview`, `viewAdminSellerDocument`, `decideAdminSellerApplication`, `loadAdminSellerClosureRequests`, `renderAdminSellerClosures`, `renderAdminSellerApps`, `initAdminSellerApplicationHandlers`, `fetchAdminProducts`, `fetchAdminReports`, `fetchAllAdminOrdersForRevenue`, `loadAdminPaymentSettings`, `saveAdminPaymentSettings`, `renderAdmin`, `loadAdminUsers`, `renderAdminUsers`, `openAdminSettings`, `loadAdminFinance`.
+
+### Legacy Admin sections/features that must all be ported
+1. Dashboard metrics: registered users, sellers with listings, total sales/orders, completed/pending/cancelled/refunded orders, AOV, commission rate/platform commission/seller earnings, commission holds, sales trend (Today/7 Days/30 Days/All Time), top sellers and top products.
+2. Products: product list/details, seller filter, review filter, pending approval, reported status, all existing actions, safe removal preserving order history.
+3. Sellers: full seller list/details/search and filters; seller applications list/detail, identity-document audit viewing, approve/reject and notes; seller closure requests and decisions.
+4. Users: all users list/search/details/actions and existing role/status safeguards.
+5. Orders: recent orders, search, status/year/month/date filters, page size/pagination/clear filters, archive visibility, all order actions, order history, removed-from-admin-list and restore, permanently deleted audit view. Preserve the existing rule that only eligible Pending/Processing orders with active stock hold may be archived; only Cancelled/Archived orders may be permanently deleted.
+6. Payments: payment submissions and reviews; bKash/Nagad/Rocket/Card/COD enable/disable settings, merchant numbers and buyer instructions; manual payment verification/reference workflow. Never falsely mark a payout/payment transferred without actual proof.
+7. Refunds/returns: request queue, search, status filters, review/approve/reject/process actions and notes; consistency with stock/order/payment history.
+8. Finance: editable commission rate/policy, delivered-order eligibility, hold duration, commission ledger, early hold release with reason, seller earnings, payout requests/history, processing/paid/reject actions and notes, reversal/failure reconciliation. Paid only after real transfer proof.
+9. Reviews/reports: recent reviews, rating/search filters and moderation; product reports with Open/Resolved/All filters, details and resolution.
+10. Delivery management: courier partners and connection checks; Bangladesh delivery zones (Division/District/Upazila/Custom/National); weight-based rates, courier/pickup/destination selection, COD percentage, editable baseline/Pathao rate, apply rates to all districts, >2kg bands.
+11. Settings/utilities: all Admin settings and persistence, refresh controls, confirmations, messages, loading/error/empty states, maintenance/admin shortcuts.
+
+### Parity completion protocol
+For each module, map the old UI, event handlers, functions, RPCs, RLS dependencies and messages; port all behavior; deploy only to separate Admin Staging; perform syntax and real browser tests with Admin and non-admin accounts; run Buyer/Seller regression tests; mark complete only after the full workflow passes. Preserve the old Admin code until every module is PASS and user accepts parity.
+
+This inventory is a migration acceptance checklist, not a claim that these modules are already implemented. Main/Production and existing database schema/RLS remain unchanged.

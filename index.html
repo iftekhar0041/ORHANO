@@ -7308,7 +7308,7 @@ function showAddressPicker(){
     </div>`).join(''):'<p class="muted">No saved addresses yet.</p>'}</div>
     <button class="settings-primary" id="addAddressFromCheckout">+ Add new address</button>`;
   const bind=()=>{
-    $('[data-pick-address]').forEach(b=>{
+    $$('[data-pick-address]').forEach(b=>{
       b.onclick=e=>{
         e.preventDefault();
         state.selectedAddressId=b.dataset.pickAddress;
@@ -7316,7 +7316,7 @@ function showAddressPicker(){
         if (state.view==='cart') renderCart();
       };
     });
-    $('[data-edit-address]').forEach(b=>{
+    $$('[data-edit-address]').forEach(b=>{
       b.onclick=e=>{
         e.preventDefault();
         e.stopPropagation();

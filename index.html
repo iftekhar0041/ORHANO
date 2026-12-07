@@ -9946,8 +9946,10 @@ init();
       const actions = p.status==='pending'
         ? '<button class="mini-btn" data-payout-action="'+p.id+'" data-next-status="approve">Approve & process</button><button class="mini-btn danger" data-payout-action="'+p.id+'" data-next-status="reject">Reject</button>'
         : p.status==='processing'
-          ? '<button class="mini-btn" data-payout-action="'+p.id+'" data-next-status="paid">Mark paid</button>'
-          : '';
+          ? '<button class="mini-btn" data-payout-action="'+p.id+'" data-next-status="paid">Mark paid (Transaction ID)</button>'
+          : p.status==='paid'
+            ? '<button class="mini-btn danger" data-payout-action="'+p.id+'" data-next-status="reverse">Reverse false payment</button>'
+            : '';
       const acct=p.payout_account_snapshot||{};
       const accountInfo=acct.account_identifier
         ? '<br><span class="pcard-meta">Pay to: '+esc(acct.account_name||'')+' · '+esc(acct.account_identifier)+' · '+esc(acct.bank_name||acct.method||p.method)+(acct.branch_name?' · '+esc(acct.branch_name):'')+(acct.routing_number?' · Routing '+esc(acct.routing_number):'')+'</span>'
@@ -10012,11 +10014,18 @@ init();
     let result;
     if (isPayout) {
       if (status==='paid') {
-        const ref=prompt('Enter completed bank/mobile-money transfer reference (required):');
-        if(!ref || !ref.trim()) return;
-        if(!confirm('Confirm payout #'+id+' was transferred and mark it paid?')) return;
+        const ref=prompt('Enter the actual completed bKash/Nagad/bank Transaction ID (minimum 8 characters). Do not enter a name, phone number, or note:');
+        if(!ref || ref.trim().length<8 || /^(iftekhar|abu naim|test|paid|done|success|none|na|n\/a)$/i.test(ref.trim())) { toast('Valid completed transfer Transaction ID is required.'); return; }
+        if(!confirm('Confirm that payout #'+id+' has actually reached the seller and mark it paid?')) return;
         btn.disabled=true;
         result=await sb.rpc('admin_mark_seller_payout_paid',{p_payout_id:id,p_payment_reference:ref.trim(),p_admin_note:null});
+      } else if (status==='reverse') {
+        const reason=prompt('Why is this payout being reversed? (Required, 8–500 characters):');
+        if(reason===null) return;
+        if(reason.trim().length<8 || reason.trim().length>500){toast('Reason must be 8–500 characters.');return;}
+        if(!confirm('Reverse payout #'+id+'? Its ledger amount will return to the seller Available Balance. Use only when transfer did not complete.')) return;
+        btn.disabled=true;
+        result=await sb.rpc('admin_reverse_seller_payout',{p_payout_id:id,p_reason:reason.trim()});
       } else {
         const action=status==='approve'?'approve':'reject';
         if(!confirm((action==='approve'?'Approve and move payout to processing?':'Reject payout and release its reserved balance?')+' #'+id)) return;

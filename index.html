@@ -3574,7 +3574,7 @@ function renderCart(){
       All
     </label>
     ${selCount > 0 ? `<button class="mini-btn danger" id="cartDeleteSelectedBtn">Delete (${selCount})</button>` : ''}
-    <span style="margin-left:auto;">Total · ${money(total)}</span>
+    <span style="margin-left:auto;">Items subtotal · ${money(total)}</span>
     <button class="checkout-btn" id="checkoutBtn">Checkout</button>`;
 }
 async function deleteSelectedFromCart(){
@@ -3869,8 +3869,22 @@ async function checkout(){
     });
     if (quoteErr) { toast('Delivery charge unavailable: ' + quoteErr.message); return; }
     const deliveryFee = Number(deliveryFeeData || 0);
+    if (!Number.isFinite(deliveryFee) || deliveryFee < 0) {
+      toast('Delivery charge quote is invalid. Please try again.');
+      return;
+    }
     const grandTotal = total + deliveryFee;
-    const summary = 'Order summary\\nItems: ' + money(total) + '\\nDelivery: ' + money(deliveryFee) + '\\nTotal COD: ' + money(grandTotal) + '\\n\\nConfirm your order?';
+    const destinationLabel = [shipTo.upazila, shipTo.district, shipTo.division].filter(Boolean).join(', ');
+    const summary = [
+      'ORDER SUMMARY',
+      'Items subtotal: ' + money(total),
+      'Delivery charge: ' + money(deliveryFee),
+      'COD total: ' + money(grandTotal),
+      'Deliver to: ' + destinationLabel,
+      '',
+      'Delivery charge is calculated from each seller pickup location and the combined package weight.',
+      'Confirm your order?'
+    ].join('\\n');
     if (!window.confirm(summary)) return;
 
     const { data: rpcResult, error: rpcErr } = await sb.rpc('place_order_with_delivery', {
@@ -3880,12 +3894,28 @@ async function checkout(){
     });
     if (rpcErr) { toast('Order failed: ' + rpcErr.message); return; }
     const orderId = Array.isArray(rpcResult) ? rpcResult[0]?.order_id : rpcResult?.order_id;
+    if (!orderId) { toast('Order response was incomplete. Please check My Orders before retrying.'); return; }
+
+    // Read the persisted totals back so the buyer sees the server-saved amount,
+    // not only the earlier preview quote.
+    const { data: savedOrder, error: savedOrderErr } = await sb
+      .from('orders')
+      .select('delivery_fee,total')
+      .eq('id', orderId)
+      .eq('user_id', authState.user.id)
+      .maybeSingle();
 
     await sb.from('cart_items').delete().eq('user_id', authState.user.id);
     state.cart = {};
     renderCartBadge();
     renderCart();
-    toast(`Order #${orderId} placed! Items ${money(total)} + Delivery ${money(deliveryFee)} = Total ${money(grandTotal)}`);
+    if (savedOrderErr || !savedOrder) {
+      toast(`Order #${orderId} placed. Saved delivery total could not be reloaded; check My Orders.`);
+    } else {
+      const savedFee = Number(savedOrder.delivery_fee || 0);
+      const savedTotal = Number(savedOrder.total || 0);
+      toast(`Order #${orderId} placed! Items ${money(savedTotal - savedFee)} + Delivery ${money(savedFee)} = Total ${money(savedTotal)}`);
+    }
   } catch (err) {
     console.error('Checkout error:', err);
     toast('Checkout failed: ' + (err && err.message ? err.message : 'unknown error'));

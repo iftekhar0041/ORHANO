@@ -20,7 +20,7 @@
     .session{display:none}.session strong{display:block;overflow-wrap:anywhere;margin:14px 0}.session button{background:#344054}
     .dashboard{margin-top:18px}.dash-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.dash-head h2{font-size:17px;margin:0}.dash-head button{width:auto;margin:0;padding:8px 12px;background:#344054;font-size:13px}
     .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.metric{border:1px solid var(--line);border-radius:12px;padding:13px;background:#fff;min-width:0}.metric span{display:block;color:var(--muted);font-size:12px}.metric strong{font-size:25px;margin:4px 0 0;display:block}
-    .admin-nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.admin-nav .nav-btn{width:auto;margin:0;padding:9px 13px;background:#eef2f7;color:#344054}.admin-nav .nav-btn.active{background:var(--brand);color:#fff}.admin-panel[hidden]{display:none}.table-wrap{overflow:auto;margin-top:12px;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;min-width:620px;background:#fff;font-size:13px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}th{background:#f8fafc;color:#475467;font-size:12px}tbody tr:last-child td{border-bottom:0}.state-pill{display:inline-block;padding:3px 8px;border-radius:999px;background:#eef2f7;color:#344054;font-size:11px}
+    .admin-nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.admin-nav .nav-btn{width:auto;margin:0;padding:9px 13px;background:#eef2f7;color:#344054}.admin-nav .nav-btn.active{background:var(--brand);color:#fff}.admin-panel[hidden]{display:none}.table-wrap{overflow:auto;margin-top:12px;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;min-width:620px;background:#fff;font-size:13px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}th{background:#f8fafc;color:#475467;font-size:12px}tbody tr:last-child td{border-bottom:0}.state-pill{display:inline-block;padding:3px 8px;border-radius:999px;background:#eef2f7;color:#344054;font-size:11px}.action-btn{width:auto;margin:0 4px 0 0;padding:6px 9px;font-size:12px}.action-btn.danger{background:#b42318}.application-detail{margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:12px;background:#fff}.application-detail h3{margin:0 0 12px}.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.detail-item{padding:9px;background:#f8fafc;border-radius:8px;overflow-wrap:anywhere}.detail-item small{display:block;color:var(--muted)}.doc-preview{display:block;max-width:100%;max-height:420px;object-fit:contain;margin-top:10px;border:1px solid var(--line);border-radius:10px}
     @media(min-width:700px){.panel{width:100%;max-width:1000px}.shell{width:min(100%,1000px)}.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
     footer{text-align:center;color:#98a2b3;font-size:12px;margin-top:16px}
   </style>
@@ -71,13 +71,17 @@
             <div class="dash-head"><h2>Product Management</h2><button id="refreshProducts" type="button">Refresh</button></div>
             <label for="productSearch">Search products</label><input id="productSearch" type="search" placeholder="Product name, category or status">
             <div id="productsStatus" class="status" role="status" aria-live="polite">Products have not been loaded.</div>
-            <div class="table-wrap"><table><thead><tr><th>ID</th><th>Product</th><th>Category</th><th>Price</th><th>Review</th><th>Active</th><th>Stock</th></tr></thead><tbody id="productsRows"></tbody></table></div>
+            <div class="table-wrap"><table><thead><tr><th>ID</th><th>Product</th><th>Category</th><th>Price</th><th>Review</th><th>Active</th><th>Stock</th><th>Actions</th></tr></thead><tbody id="productsRows"></tbody></table></div>
           </section>
           <section id="sellersPanel" class="admin-panel" hidden>
             <div class="dash-head"><h2>Seller Management</h2><button id="refreshSellers" type="button">Refresh</button></div>
             <label for="sellerSearch">Search sellers</label><input id="sellerSearch" type="search" placeholder="Seller name or status">
             <div id="sellersStatus" class="status" role="status" aria-live="polite">Sellers have not been loaded.</div>
             <div class="table-wrap"><table><thead><tr><th>Seller</th><th>Seller status</th><th>Account role</th><th>Joined</th></tr></thead><tbody id="sellersRows"></tbody></table></div>
+            <div class="dash-head" style="margin-top:24px"><h2>Seller Applications</h2><button id="refreshApplications" type="button">Refresh</button></div>
+            <div id="applicationsStatus" class="status" role="status" aria-live="polite">Applications have not been loaded.</div>
+            <div class="table-wrap"><table><thead><tr><th>Application</th><th>Applicant</th><th>Shop</th><th>Category</th><th>Submitted</th><th>Documents</th><th>Action</th></tr></thead><tbody id="applicationsRows"></tbody></table></div>
+            <div id="applicationDetail" class="application-detail" hidden></div>
           </section>
         </div>
         <button id="signOutButton" type="button">Sign out</button>
@@ -139,6 +143,12 @@
         safeCell(tr,p.price==null?'—':'৳'+Number(p.price).toLocaleString('en-BD'));
         safeCell(tr,p.review_status||p.status);
         safeCell(tr,p.is_active?'Yes':'No'); safeCell(tr,p.stock_quantity);
+        const action=document.createElement('td');
+        const addAction=(label,fn,kind='')=>{const b=document.createElement('button');b.type='button';b.className='action-btn '+kind;b.textContent=label;b.addEventListener('click',fn);action.appendChild(b);};
+        if(p.review_status==='pending_review') addAction('Approve',()=>approveProduct(p.id));
+        else if(p.admin_suspended===true || p.is_active===false) addAction('Reactivate',()=>reactivateProduct(p.id));
+        addAction('Remove',()=>removeProduct(p.id),'danger');
+        tr.appendChild(action);
         rows.appendChild(tr);
       });
       $('productsStatus').textContent=filtered.length+' of '+productCache.length+' products shown (latest 100). Read-only.';
@@ -171,8 +181,107 @@
       if(error){status.textContent='Could not load sellers: '+error.message;status.className='status error';return;}
       sellerCache.splice(0,sellerCache.length,...(data||[])); renderSellers();
     }
+    async function approveProduct(id) {
+      if(!confirm('Approve this product and allow it to be listed?')) return;
+      const {data,error}=await supabase.from('products').update({review_status:'approved'}).eq('id',id).eq('review_status','pending_review').select('id');
+      if(error){$('productsStatus').textContent='Approval failed: '+error.message;$('productsStatus').className='status error';return;}
+      if(!data?.length){$('productsStatus').textContent='Product was not approved; it may no longer be pending review or access was denied.';$('productsStatus').className='status error';return;}
+      $('productsStatus').textContent='Product approved.';$('productsStatus').className='status ok';await loadProducts();await loadDashboard();
+    }
+    async function reactivateProduct(id) {
+      if(!confirm('Reactivate this product?')) return;
+      const {data,error}=await supabase.from('products').update({is_active:true,admin_suspended:false}).eq('id',id).select('id');
+      if(error){$('productsStatus').textContent='Reactivation failed: '+error.message;$('productsStatus').className='status error';return;}
+      if(!data?.length){$('productsStatus').textContent='Product was not reactivated; access may be denied.';$('productsStatus').className='status error';return;}
+      $('productsStatus').textContent='Product reactivated.';$('productsStatus').className='status ok';await loadProducts();await loadDashboard();
+    }
+    async function removeProduct(id) {
+      const {count,error:historyError}=await supabase.from('order_items').select('id',{count:'exact',head:true}).eq('product_id',id);
+      if(historyError||count===null){$('productsStatus').textContent='Could not verify order history. Product was not removed.';$('productsStatus').className='status error';return;}
+      if(count>0){
+        if(!confirm('This product has order history. It will be deactivated instead of deleted. Continue?')) return;
+        const {data,error}=await supabase.from('products').update({is_active:false}).eq('id',id).select('id');
+        if(error||!data?.length){$('productsStatus').textContent='Could not deactivate product: '+(error?.message||'no row updated');$('productsStatus').className='status error';return;}
+        $('productsStatus').textContent='Product deactivated; order history preserved.';
+      } else {
+        if(!confirm('Permanently delete this product? This cannot be undone.')) return;
+        const {data,error}=await supabase.from('products').delete().eq('id',id).select('id');
+        if(error||!data?.length){$('productsStatus').textContent='Could not delete product: '+(error?.message||'no row deleted');$('productsStatus').className='status error';return;}
+        $('productsStatus').textContent='Product deleted.';
+      }
+      $('productsStatus').className='status ok';await loadProducts();await loadDashboard();
+    }
+    const applicationCache=[];
+    function renderApplications(){
+      const qRows=$('applicationsRows');qRows.replaceChildren();
+      applicationCache.forEach(app=>{
+        const tr=document.createElement('tr');
+        safeCell(tr,'#'+app.application_id);safeCell(tr,app.applicant_name||'Unnamed applicant');safeCell(tr,app.shop_name||'—');safeCell(tr,app.shop_category||'—');
+        safeCell(tr,app.submitted_on?new Date(app.submitted_on).toLocaleString('en-GB'):'—');
+        safeCell(tr,(app.has_front_image?'Front ':'')+(app.has_back_image?'Back':'')||'No documents');
+        const td=document.createElement('td');const btn=document.createElement('button');btn.type='button';btn.className='action-btn';btn.textContent='Review';btn.addEventListener('click',()=>openApplication(app.application_id));td.appendChild(btn);tr.appendChild(td);qRows.appendChild(tr);
+      });
+      if(!applicationCache.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=7;td.textContent='No submitted seller applications.';tr.appendChild(td);qRows.appendChild(tr);}
+    }
+    async function loadApplications(){
+      const status=$('applicationsStatus');status.textContent='Loading submitted applications…';status.className='status';
+      const {data,error}=await supabase.rpc('seller_admin_list_applications',{p_status:'submitted'});
+      if(error){status.textContent='Could not load applications: '+error.message;status.className='status error';return;}
+      applicationCache.splice(0,applicationCache.length,...(data||[]));renderApplications();
+      status.textContent=applicationCache.length+' submitted application(s).';status.className='status ok';
+    }
+    async function openApplication(id){
+      const panel=$('applicationDetail');panel.hidden=false;panel.textContent='Loading application…';
+      const {data,error}=await supabase.rpc('seller_admin_get_application',{p_application:id});
+      if(error||!data){panel.textContent='Could not load application: '+(error?.message||'No data');return;}
+      panel.replaceChildren();
+      const heading=document.createElement('h3');heading.textContent='Seller Application #'+id;panel.appendChild(heading);
+      const grid=document.createElement('div');grid.className='detail-grid';panel.appendChild(grid);
+      const details=data.details||{};
+      const fields=[['Applicant email',data.applicant_email],['Full name',details.full_name],['Mobile',details.mobile],['Residential address',details.residential_address],['ID type',details.id_type],['ID number','****'+(details.id_number_last4||'')],['Shop name',details.shop_name],['Shop address',details.shop_address],['Category',details.category],['Shop description',details.shop_description],['Submitted',data.submitted_at?new Date(data.submitted_at).toLocaleString('en-GB'):'—'],['Status',data.status]];
+      fields.forEach(([label,value])=>{const item=document.createElement('div');item.className='detail-item';const small=document.createElement('small');small.textContent=label;const val=document.createElement('div');val.textContent=value||'—';item.append(small,val);grid.appendChild(item);});
+      const docsTitle=document.createElement('h3');docsTitle.textContent='Identity documents';docsTitle.style.marginTop='16px';panel.appendChild(docsTitle);
+      for(const doc of (data.documents||[])){
+        const row=document.createElement('div');row.className='detail-item';row.style.marginTop='8px';
+        const title=document.createElement('strong');title.textContent=(doc.doc_kind==='id_front'?'ID front':'ID back')+' · '+doc.mime_type+' · '+Math.round((Number(doc.size_bytes)||0)/1024)+' KB';
+        const button=document.createElement('button');button.type='button';button.className='action-btn';button.textContent='View securely (audit logged)';
+        const preview=document.createElement('div');row.append(title,button,preview);panel.appendChild(row);
+        button.addEventListener('click',async()=>{
+          button.disabled=true;button.textContent='Recording access…';
+          try{
+            const {data:path,error:auditError}=await supabase.rpc('seller_admin_log_document_view',{p_document_id:doc.doc_id});
+            if(auditError||typeof path!=='string'||!path)throw new Error(auditError?.message||'Audit log failed');
+            const {data:signed,error:signedError}=await supabase.storage.from('seller-documents').createSignedUrl(path,120);
+            if(signedError||!signed?.signedUrl)throw new Error(signedError?.message||'Could not create signed URL');
+            const img=document.createElement('img');img.className='doc-preview';img.alt='Seller identity document';img.src=signed.signedUrl;preview.replaceChildren(img);button.textContent='Access logged · expires in 2 minutes';
+          }catch(err){button.textContent='Retry secure view';const msg=document.createElement('p');msg.className='status error';msg.textContent=err.message||'Document access failed';preview.replaceChildren(msg);}
+          finally{button.disabled=false;}
+        });
+      }
+      if(data.status==='submitted'){
+        const noteLabel=document.createElement('label');noteLabel.textContent='Review note (optional)';
+        const note=document.createElement('textarea');note.maxLength=500;note.rows=3;note.placeholder='Add a note for the record';note.style.width='100%';
+        const actions=document.createElement('div');actions.style.display='flex';actions.style.gap='8px';actions.style.marginTop='12px';
+        const approve=document.createElement('button');approve.type='button';approve.className='action-btn';approve.textContent='Approve seller';
+        const reject=document.createElement('button');reject.type='button';reject.className='action-btn danger';reject.textContent='Reject application';
+        approve.addEventListener('click',()=>decideApplication(id,'approved',note.value));
+        reject.addEventListener('click',()=>decideApplication(id,'rejected',note.value));
+        actions.append(approve,reject);panel.append(noteLabel,note,actions);
+      } else {
+        const decision=document.createElement('p');decision.textContent='Decision: '+data.status;panel.appendChild(decision);
+      }
+      const close=document.createElement('button');close.type='button';close.className='action-btn';close.textContent='Close';close.style.marginTop='12px';close.addEventListener('click',()=>{panel.hidden=true;});panel.appendChild(close);
+    }
+    async function decideApplication(id,decision,note){
+      if(!confirm((decision==='approved'?'Approve':'Reject')+' this seller application?'))return;
+      const {data,error}=await supabase.rpc('seller_admin_decide_application',{p_application:id,p_decision:decision,p_note:note.trim()||null});
+      if(error){$('applicationsStatus').textContent='Decision failed: '+error.message;$('applicationsStatus').className='status error';return;}
+      $('applicationsStatus').textContent='Application '+decision+'.';$('applicationsStatus').className='status ok';$('applicationDetail').hidden=true;
+      await loadApplications();await loadSellers();await loadDashboard();
+    }
     $('refreshProducts').addEventListener('click',loadProducts);
     $('refreshSellers').addEventListener('click',loadSellers);
+    $('refreshApplications').addEventListener('click',loadApplications);
     $('productSearch').addEventListener('input',renderProducts);
     $('sellerSearch').addEventListener('input',renderSellers);
     document.querySelectorAll('.admin-nav [data-panel]').forEach(button=>{
@@ -181,6 +290,7 @@
         document.querySelectorAll('.admin-panel').forEach(panel=>{panel.hidden=panel.id!==button.dataset.panel;});
         if(button.dataset.panel==='productsPanel'&&!productCache.length) loadProducts();
         if(button.dataset.panel==='sellersPanel'&&!sellerCache.length) loadSellers();
+        if(button.dataset.panel==='sellersPanel'&&!applicationCache.length) loadApplications();
       });
     });
     async function verifyAdmin(session) {

@@ -3833,7 +3833,7 @@ async function renderOrders(){
   $('#ordersList').innerHTML = `<p style="padding:16px;color:var(--ink-soft);font-size:0.85rem;">Loading…</p>`;
   if (!authState.user) { $('#ordersList').innerHTML = ''; goto('account'); return; }
 
-  let q = sb.from('orders').select('id, total, status, created_at, order_items(quantity, price_at_purchase, product_id)')
+  let q = sb.from('orders').select('id, total, status, payment_method, payment_status, created_at, order_items(quantity, price_at_purchase, product_id)')
     .eq('user_id', authState.user.id).order('created_at', { ascending: false });
   if (state.orderFilter === 'returns') q = q.in('status', ['cancelled', 'returned']);
   else if (state.orderFilter !== 'all') q = q.eq('status', state.orderFilter);
@@ -3858,6 +3858,7 @@ async function renderOrders(){
         <span class="pcard-meta">${new Date(o.created_at).toLocaleDateString()}</span>
         <strong>${money(Number(o.total))}</strong>
       </div>
+      ${['bkash','nagad','rocket'].includes(String(o.payment_method||'').toLowerCase()) && o.payment_status!=='paid' ? `<div data-order-payment="${o.id}" style="padding:12px;margin:8px 0;background:var(--paper);border:1px solid var(--line);border-radius:12px;"><strong>${escapeHtml(String(o.payment_method).toUpperCase())} payment · Pending</strong><p class="pcard-meta" style="margin:6px 0;">অর্ডার তৈরি হয়েছে। এখন Send Money করে Transaction ID জমা দিন।</p><div data-payment-instructions style="font-size:.86rem;margin:6px 0;">Loading payment details…</div><form data-payment-submit="${o.id}" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"><input name="transaction_id" required minlength="4" maxlength="120" placeholder="Transaction ID" style="flex:1;min-width:150px;padding:10px;border:1px solid var(--line);border-radius:8px;"><button class="mini-btn primary" type="submit">Submit Transaction ID</button></form></div>` : ''}
       ${['pending', 'processing'].includes(o.status) ? `
       <div class="order-card-head">
         <button class="mini-btn danger" data-order-cancel="${o.id}">Cancel order</button>
@@ -3865,6 +3866,35 @@ async function renderOrders(){
       ${o.status === 'delivered' ? `
       <div class="order-card-head"><button class="mini-btn" data-refund-request="${o.id}" data-refund-amount="${Number(o.total)}">Request refund / return</button></div>` : ''}
     </div>`).join('');
+
+  const manualOrders=data.filter(o=>['bkash','nagad','rocket'].includes(String(o.payment_method||'').toLowerCase()) && o.payment_status!=='paid');
+  if(manualOrders.length){
+    const cfg=await readPublicPaymentSettings();
+    const ids=manualOrders.map(o=>o.id);
+    const {data:subs,error:subsErr}=await sb.from('payment_submissions').select('order_id,status').in('order_id',ids);
+    if(subsErr)console.warn('Payment submissions lookup failed:',subsErr);
+    const submitted=new Set((subs||[]).map(x=>String(x.order_id)));
+    manualOrders.forEach(o=>{
+      const card=document.querySelector('#ordersList [data-order-payment="'+Number(o.id)+'"]');
+      if(!card)return;
+      const method=String(o.payment_method).toLowerCase();
+      const info=card.querySelector('[data-payment-instructions]');
+      if(info)info.textContent='Send '+money(Number(o.total||0))+' to '+String(cfg[method+'_number']||'')+' using Send Money. Account holder: MD IFTEKHARUL ALAM. Use Send Money, not Merchant Payment.';
+      const form=card.querySelector('[data-payment-submit]');
+      if(form&&submitted.has(String(o.id)))form.innerHTML='<span class="pcard-meta">Transaction ID submitted · Awaiting Admin verification</span>';
+    });
+    document.querySelectorAll('#ordersList form[data-payment-submit]').forEach(form=>form.addEventListener('submit',async event=>{
+      event.preventDefault();
+      const orderId=Number(form.dataset.paymentSubmit);
+      const txn=String(new FormData(form).get('transaction_id')||'').trim();
+      if(txn.length<4||txn.length>120){toast('Enter a valid Transaction ID.');return;}
+      const button=form.querySelector('button');button.disabled=true;button.textContent='Submitting…';
+      const order=manualOrders.find(o=>Number(o.id)===orderId);
+      const {error}=await sb.from('payment_submissions').insert({order_id:orderId,user_id:authState.user.id,payment_method:order.payment_method,transaction_id:txn});
+      if(error){console.error('Transaction ID submit failed:',error);toast('Could not submit Transaction ID: '+error.message);button.disabled=false;button.textContent='Submit Transaction ID';return;}
+      toast('Transaction ID submitted. Awaiting Admin verification.');await renderOrders();
+    }));
+  }
 
   // Keep refund status visible after an order becomes returned, not only while it is delivered.
   const orderIds = data.map(o => o.id);
@@ -9353,11 +9383,6 @@ init();
         const isManual=['bkash','nagad','rocket'].includes(V4.payment);
         const transactionId=String(el.querySelector('#v4TransactionId')?.value||'').trim();
         if(!quoteReady||quoteBusy){toast('Please wait while the delivery charge is calculated.');return;}
-        if(isManual&&(transactionId.length<4||transactionId.length>120)){
-          toast('Send the displayed total, then enter your Transaction ID.');
-          el.querySelector('#v4TransactionId')?.focus();
-          return;
-        }
         btn.disabled = true; btn.textContent='Placing order…';
         const shippingAddress = {
           label: address.label, full_name: address.full_name, phone: address.phone,
@@ -9375,18 +9400,6 @@ init();
           if(rpcErr) throw rpcErr;
           const orderId=Array.isArray(rpcResult)?rpcResult[0]?.order_id:rpcResult?.order_id;
           if(!orderId) throw new Error('Order response was incomplete. Check My Orders before retrying.');
-          if(isManual){
-            const {error:submissionError}=await sb.from('payment_submissions').insert({
-              order_id:orderId,user_id:authState.user.id,payment_method:V4.payment,transaction_id:transactionId
-            });
-            if(submissionError){
-              console.error('Payment submission save failed:',submissionError);
-              closeModal();
-              toast('Order #'+orderId+' was created, but Transaction ID could not be saved. Contact Admin and do not place this order again.');
-              goto('orders');
-              return;
-            }
-          }
           for(const x of items){
             delete state.cart[x.p.id];
             if(authState.user) await removeCartItemFromDB(x.p.id);
@@ -9396,7 +9409,7 @@ init();
           await loadProductsFromDB();
           if(state.view==='search')runSearch();
           closeModal();
-          toast(isManual?'Order #'+orderId+' placed. Payment is pending Admin verification.':'Order #'+orderId+' placed successfully');
+          toast(isManual?'Order #'+orderId+' placed. Pay now and submit Transaction ID from My Orders.':'Order #'+orderId+' placed successfully');
           goto('orders');
         }catch(err){
           console.error('V4 checkout failed:',err);

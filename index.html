@@ -9913,7 +9913,7 @@ init();
     const {data,error}=await sb.from('seller_pickup_addresses').select('*').eq('seller_id',authState.user.id).order('is_default',{ascending:false}).order('created_at',{ascending: false});
     if(error){notice('Could not load pickup addresses: '+error.message,true);return;}
     const rows=data||[];pickupAddressRows=rows;
-    byId('sellerPickupList').innerHTML=rows.length?rows.map(x=>'<div class="admin-row"><div style="flex:1;min-width:0"><strong>'+safe(x.label||'Pickup address')+(x.is_default?' · Default':'')+'</strong><div class="pcard-meta">'+safe([x.contact_name,x.phone,x.area,x.upazila,x.district,x.division].filter(Boolean).join(' · '))+'</div><div class="pcard-meta">'+safe(x.address)+'</div></div><div style="display:flex;gap:5px;flex-wrap:wrap"><button type="button" class="mini-btn" data-pickup-edit="'+safe(x.id)+'">Edit</button><button type="button" class="mini-btn" data-pickup-default="'+safe(x.id)+'" '+(x.is_default?'disabled':'')+'>Make default</button><button type="button" class="mini-btn" data-pickup-toggle="'+safe(x.id)+'" data-active="'+x.is_active+'">'+(x.is_active?'Deactivate':'Reactivate')+'</button></div></div>').join(''):'<p class="muted">No pickup address saved. Add the address where your courier collects parcels.</p>';
+    byId('sellerPickupList').innerHTML=rows.length?rows.map(x=>'<div class="admin-row"><div style="flex:1;min-width:0"><strong>'+safe(x.label||'Pickup address')+(x.is_default?' · Default':'')+'</strong><div class="pcard-meta">'+safe([x.contact_name,x.phone,x.area,x.upazila,x.district,x.division].filter(Boolean).join(' · '))+'</div><div class="pcard-meta">'+safe(x.address)+'</div></div><div style="display:flex;gap:5px;flex-wrap:wrap"><button type="button" class="mini-btn" data-pickup-edit="'+safe(x.id)+'">Edit</button><button type="button" class="mini-btn" data-pickup-default="'+safe(x.id)+'" '+(x.is_default?'disabled':'')+'>Make default</button><button type="button" class="mini-btn" data-pickup-toggle="'+safe(x.id)+'" data-active="'+x.is_active+'">'+(x.is_active?'Deactivate':'Reactivate')+'</button><button type="button" class="mini-btn" data-pickup-delete="'+safe(x.id)+'" style="border-color:#dc6b6b;color:#b42318">Delete</button></div></div>').join(''):'<p class="muted">No pickup address saved. Add the address where your courier collects parcels.</p>';
     notice(rows.length+' pickup address(es) loaded.');
   }
   document.addEventListener('submit',async ev=>{
@@ -9937,6 +9937,28 @@ init();
     if(ev.target.closest('[data-pickup-cancel-edit]')){const f=byId('sellerPickupForm');editingPickupId=null;f.reset();f.querySelector('[name="is_default"]').checked=true;refreshPickupDistricts();const submit=f.querySelector('button[type="submit"]');if(submit)submit.textContent='Save pickup address';f.querySelector('[data-pickup-cancel-edit]')?.remove();notice('Edit cancelled.');return;}
     const def=ev.target.closest('[data-pickup-default]');
     if(def){const id=def.dataset.pickupDefault;const {error:e1}=await sb.from('seller_pickup_addresses').update({is_default:false}).eq('seller_id',authState.user.id);if(e1){notice('Could not clear previous default: '+e1.message,true);return;}const {error:e2}=await sb.from('seller_pickup_addresses').update({is_default:true}).eq('id',id).eq('seller_id',authState.user.id);if(e2){notice('Could not set default: '+e2.message,true);return;}await load();return;}
+    const del=ev.target.closest('[data-pickup-delete]');
+    if(del){
+      if(!authState.user){notice('Please sign in again.',true);return;}
+      const id=del.dataset.pickupDelete;
+      const row=pickupAddressRows.find(x=>String(x.id)===String(id));
+      if(!row){notice('Pickup address not found. Refresh and try again.',true);return;}
+      if(row.is_default){notice('Set another pickup address as Default before deleting this one.',true);return;}
+      if(!confirm('Delete this pickup address? If it is linked to shipment history, it will be archived instead so shipment records remain safe.'))return;
+      const {count,error:checkError}=await sb.from('shipments').select('id',{count:'exact',head:true}).eq('pickup_address_id',id);
+      if(checkError){notice('Could not verify shipment history. Nothing was deleted: '+checkError.message,true);return;}
+      if((count||0)>0){
+        const {error}=await sb.from('seller_pickup_addresses').update({is_active:false,is_default:false}).eq('id',id).eq('seller_id',authState.user.id);
+        if(error){notice('Could not archive pickup address: '+error.message,true);return;}
+        notice('This address is linked to shipment history, so it was archived instead of deleted.');
+      }else{
+        const {error}=await sb.from('seller_pickup_addresses').delete().eq('id',id).eq('seller_id',authState.user.id);
+        if(error){notice('Delete failed: '+error.message,true);return;}
+        notice('Pickup address deleted.');
+      }
+      if(editingPickupId===String(id)){editingPickupId=null;const f=byId('sellerPickupForm');f?.reset();if(f){f.querySelector('[name="is_default"]').checked=true;const submit=f.querySelector('button[type="submit"]');if(submit)submit.textContent='Save pickup address';f.querySelector('[data-pickup-cancel-edit]')?.remove();refreshPickupDistricts();}}
+      await load();return;
+    }
     const toggle=ev.target.closest('[data-pickup-toggle]');
     if(toggle){const {error}=await sb.from('seller_pickup_addresses').update({is_active:toggle.dataset.active!=='true',is_default:false}).eq('id',toggle.dataset.pickupToggle).eq('seller_id',authState.user.id);if(error){notice('Status update failed: '+error.message,true);return;}await load();}
   });

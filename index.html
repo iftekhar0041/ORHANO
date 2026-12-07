@@ -7175,14 +7175,14 @@ async function showAddressBook(){
         <div style="color:var(--ink-soft);">${escapeHtml(addressRegionLine(x))}</div>
         <div>${escapeHtml(x.address)}</div>
         ${x.landmark?`<div style="color:var(--ink-soft);">Landmark: ${escapeHtml(x.landmark)}</div>`:''}
-        <div class="address-actions"><button data-edit-address="${x.id}">Edit</button><button class="danger" data-delete-address="${x.id}">Delete</button></div>
+        <div class="address-actions"><button type="button" data-edit-address="${x.id}">Edit</button><button type="button" class="danger" data-delete-address="${x.id}">Delete</button></div>
       </div>`).join(''):'<p class="muted">No saved addresses yet.</p>'}</div>
-      <button class="settings-primary" id="addAddressBtn">+ Add address</button>`;
+      <button type="button" class="settings-primary" id="addAddressBtn">+ Add address</button>`;
   };
   const bind=()=>{
-    $('#addAddressBtn').onclick=()=>addressForm();
-    $$('[data-edit-address]').forEach(b=>b.onclick=()=>addressForm(b.dataset.editAddress));
-    $$('[data-delete-address]').forEach(b=>b.onclick=()=>deleteAddress(b.dataset.deleteAddress, false));
+    $('#addAddressBtn')?.addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); addressForm(); });
+    $('[data-edit-address]').forEach(b=>b.addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); addressForm(b.dataset.editAddress); }));
+    $('[data-delete-address]').forEach(b=>b.addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); deleteAddress(b.dataset.deleteAddress, false); }));
   };
   openSettingsModal('Address Book',render(),bind);
 }
@@ -7231,7 +7231,7 @@ function addressForm(id=null, fromCheckout=false){
       <button type="button" class="switch ${x.is_default_billing?'on':''}" id="addrDefaultBilling" aria-pressed="${!!x.is_default_billing}"><span></span></button>
     </div>
     ${id!==null?`<button type="button" id="deleteAddressBtn" style="width:100%;margin-top:14px;border:1px solid #f0c5bc;color:#d9482b;background:#fff;border-radius:12px;padding:12px;font-weight:700;">🗑 Delete Address</button>`:''}
-    <button class="settings-primary" id="saveAddressBtn" style="width:100%;margin-top:10px;">Save</button>
+    <button type="button" class="settings-primary" id="saveAddressBtn" style="width:100%;margin-top:10px;">Save</button>
   `,()=>{
     let category = x.label==='Office' ? 'Office' : 'Home';
     $('#addrDivision').onchange=()=>{
@@ -7246,7 +7246,13 @@ function addressForm(id=null, fromCheckout=false){
     bindSwitch('#addrDefaultShipping');
     bindSwitch('#addrDefaultBilling');
     if (id!==null) $('#deleteAddressBtn').onclick=()=>deleteAddress(id, fromCheckout);
-    $('#saveAddressBtn').onclick=async()=>{
+    $('#saveAddressBtn').onclick=async(e)=>{
+      e?.preventDefault();
+      e?.stopPropagation();
+      const saveButton=$('#saveAddressBtn');
+      if(saveButton?.disabled) return;
+      if(saveButton) saveButton.disabled=true;
+      try {
       const item={
         division:$('#addrDivision').value,
         district:$('#addrDistrict').value,
@@ -7281,6 +7287,13 @@ function addressForm(id=null, fromCheckout=false){
       await loadAddressesFromDB();
       toast('Address saved');
       if (fromCheckout) showAddressPicker(); else showAddressBook();
+      } catch(err) {
+        console.error('Address save failed:', err);
+        toast('Could not save address. Please try again.');
+      } finally {
+        const currentSaveButton=$('#saveAddressBtn');
+        if(currentSaveButton) currentSaveButton.disabled=false;
+      }
     };
   });
 }

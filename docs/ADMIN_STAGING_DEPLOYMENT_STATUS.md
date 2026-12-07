@@ -11,31 +11,39 @@ Date: 2026-12-08
 - Root directory: `admin`
 - Deployment protection: Vercel Authentication / SSO enabled for `all` deployment targets.
 - Public custom domain: none attached.
-- Latest deployment: `dpl_A3yoHGZuMNZkZjgekEE3JeG2LR8f`
+- Latest deployment: `dpl_3AwgTdw6f6GVVHjvZZHsLpRTQ1TF`
 - Deployment state: `READY`
-- Deployment URL: `https://orhano-admin-staging-oao99d27k-orhano-e295.vercel.app/`
-- Aliases: `orhano-admin-staging.vercel.app`, `orhano-admin-staging-orhano-e295.vercel.app`, `orhano-admin-staging-git-staging-orhano-e295.vercel.app`
-- Source commit: `41965fe0a1e82548b91a7da3d81b5ad46b0dbc00`
-
-## Important deployment detail
-
-Vercel reported this deployment's target as `production` within the newly created, isolated `orhano-admin-staging` project, even though its Git source ref is `staging`. This does not modify the existing public `orhano` project or the repository's Main branch. The new project's SSO protection applies to every deployment target, and no public custom domain is attached.
+- Deployment target: `staging`
+- Staging URL: `https://orhano-admin-staging-qrupl7bz1-orhano-e295.vercel.app/`
+- Git branch: `staging`
+- Source commit: `6a9260fecbd117cbd8558b61b25aa05be84ec42b`
 
 ## Current application capability
 
-The deployment currently serves the standalone Admin authentication gateway only. It verifies `profiles.role = 'admin'` in the ORHANO Staging Supabase project. The Admin dashboard and management workflows have not yet been migrated; the gateway is not a completed Admin Panel.
+The separate Admin app currently includes:
+- Supabase Staging sign-in using the public anon key only.
+- Independent auth storage key for the separate deployment origin.
+- Server-backed profile role verification; only `profiles.role = 'admin'` is accepted.
+- Non-admin accounts are signed out and denied the Admin view.
+- A read-only Staging overview with counts for buyers, sellers, products, orders, pending seller applications, pending payment submissions, open product reports, and pending refunds.
+- Refresh action for dashboard metrics.
+- No service-role key or privileged credential is included in browser code.
 
-## Verification limits
+## Verification
 
-- Vercel project configuration was read back and confirms SSO protection enabled for all deployment targets.
-- Deployment is READY.
-- Anonymous browser access has not yet been independently exercised; do not claim a browser-level denial test.
-- Admin login and non-admin rejection have not yet been exercised end-to-end.
-- Public app still contains its original Admin UI until module migration and public-bundle cleanup are completed.
+- Vercel project read-back confirms SSO protection enabled for all deployment targets.
+- Latest deployment reports `READY` and `target=staging`.
+- Source SHA and branch match the intended Staging commit.
+- Supabase Staging schema was inspected read-only to verify the dashboard tables and fields exist.
+- No schema, RLS, data, or Main/Production changes were made.
+- Anonymous browser access and real Admin/non-admin sign-in have not yet been independently tested in a browser session. Do not treat this as a completed access-control test.
+- The Admin management workflows are not yet fully migrated.
+- The public app still contains its existing Admin UI until the remaining modules are migrated and verified.
 
-## Next steps
+## Remaining work
 
-1. Migrate Admin features with reviewed shared dependencies, starting with the dashboard.
-2. Test role gating and feature workflows against Staging.
-3. Remove Admin UI and Admin-only client code from the public app only after migration is complete.
-4. Re-test Buyer/Seller flows and anonymous access to all Admin deployment URLs.
+1. Migrate Admin management modules incrementally (products, sellers, orders, payments/refunds, finance, users, reporting, delivery settings).
+2. Preserve existing RLS / guarded RPC / Edge Function authorization.
+3. Run browser tests for anonymous denial, Admin sign-in, non-admin rejection, and each migrated workflow.
+4. Remove Admin UI and Admin-only client code from the public app only after successful module parity tests.
+5. Re-test Buyer and Seller flows on the public Staging deployment.

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="same-origin">
+  <title>ORHANO Seller Centre — Admin</title>
+  <meta name="theme-color" content="#111827">
+  <style>
+    :root{color-scheme:light;--ink:#111827;--muted:#667085;--line:#e5e7eb;--brand:#1d4ed8;--bg:#f4f6fa}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);display:grid;place-items:center;padding:24px}
+    .shell{width:min(100%,440px)}.brand{font-weight:850;letter-spacing:.02em;font-size:20px;margin-bottom:18px}.brand span{color:var(--brand)}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:0 16px 48px #10182812}
+    h1{font-size:24px;line-height:1.2;margin:0 0 8px}.sub{color:var(--muted);margin:0 0 24px}
+    label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}input{width:100%;border:1px solid #d0d5dd;border-radius:10px;padding:12px 13px;font:inherit;outline:none}input:focus{border-color:var(--brand);box-shadow:0 0 0 3px #1d4ed822}
+    button{width:100%;border:0;border-radius:10px;padding:12px 16px;background:var(--brand);color:#fff;font:inherit;font-weight:750;cursor:pointer;margin-top:20px}button:disabled{opacity:.6;cursor:wait}
+    .status{min-height:22px;margin:14px 0 0;font-size:13px;color:var(--muted)}.status.error{color:#b42318}.status.ok{color:#067647}
+    .notice{margin-top:16px;padding:12px;border-radius:10px;background:#f8fafc;color:#475467;font-size:12px}
+    .session{display:none}.session strong{display:block;overflow-wrap:anywhere;margin:14px 0}.session button{background:#344054}
+    footer{text-align:center;color:#98a2b3;font-size:12px;margin-top:16px}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="brand">ORHANO <span>SELLER CENTRE</span></div>
+    <section class="panel" aria-labelledby="title">
+      <div id="loginView">
+        <h1 id="title">Admin sign in</h1>
+        <p class="sub">Restricted administration access</p>
+        <form id="loginForm" autocomplete="on">
+          <label for="email">Admin email</label>
+          <input id="email" name="email" type="email" autocomplete="username" required maxlength="254">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <button id="loginButton" type="submit">Sign in securely</button>
+        </form>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <div class="notice">Access is checked against the signed-in account's role in the ORHANO Staging database. Accounts without the admin role are signed out automatically.</div>
+      </div>
+      <div id="sessionView" class="session">
+        <h1>Admin identity verified</h1>
+        <p class="sub">You are signed in with an authorized administrator account.</p>
+        <strong id="adminEmail"></strong>
+        <p class="notice">The separate Admin authentication shell is ready. Admin modules are being migrated and are not available in this staging shell yet.</p>
+        <button id="signOutButton" type="button">Sign out</button>
+        <p id="sessionStatus" class="status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+    <footer>ORHANO Seller Centre · Staging Admin Gateway</footer>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    'use strict';
+    const SUPABASE_URL = 'https://nddcdquamdqfjmuoflim.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5kZGNkcXVhbWRxZmptdW9mbGltIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE2MTk0MTAsImV4cCI6MjEwNzE5NTQxMH0.bl4Tgb4XNGENaXqtfFzF11RoXt8jI7aiE63nJdqvr5E';
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, storageKey:'orhano-admin-auth-session' }
+    });
+    const $ = id => document.getElementById(id);
+    function message(text, kind='') { $('status').textContent=text; $('status').className='status '+kind; }
+    function showAuthorized(email) {
+      $('loginView').style.display='none';
+      $('sessionView').style.display='block';
+      $('adminEmail').textContent=email || 'Authorized administrator';
+    }
+    function showLogin() {
+      $('loginView').style.display='block';
+      $('sessionView').style.display='none';
+      $('password').value='';
+    }
+    async function verifyAdmin(session) {
+      if (!session?.user) { showLogin(); return false; }
+      const {data,error} = await supabase.from('profiles').select('role').eq('id',session.user.id).maybeSingle();
+      if (error || data?.role !== 'admin') {
+        await supabase.auth.signOut();
+        showLogin();
+        message('Access denied. This account is not an authorized administrator.','error');
+        return false;
+      }
+      showAuthorized(session.user.email);
+      return true;
+    }
+    $('loginForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button=$('loginButton'); button.disabled=true; message('Signing in and verifying administrator role…');
+      try {
+        const {data,error}=await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+        if(error) throw error;
+        const allowed=await verifyAdmin(data.session);
+        if(allowed) message('Administrator access verified.','ok');
+      } catch(error) {
+        message(error?.message || 'Sign-in failed. Please try again.','error');
+      } finally { button.disabled=false; }
+    });
+    $('signOutButton').addEventListener('click', async () => {
+      $('signOutButton').disabled=true;
+      const {error}=await supabase.auth.signOut();
+      $('signOutButton').disabled=false;
+      if(error) $('sessionStatus').textContent='Sign-out error: '+error.message;
+      else { showLogin(); message('Signed out successfully.','ok'); }
+    });
+    (async () => {
+      const {data,error}=await supabase.auth.getSession();
+      if(error) { message('Could not restore session. Please sign in again.','error'); return; }
+      if(data.session) await verifyAdmin(data.session);
+    })();
+    supabase.auth.onAuthStateChange(async (event,session) => {
+      if(event==='SIGNED_OUT') showLogin();
+      else if(event==='SIGNED_IN' && session) await verifyAdmin(session);
+    });
+  </script>
+</body>
+</html>

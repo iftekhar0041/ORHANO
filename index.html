@@ -8806,7 +8806,17 @@ async function applyPlatformSettings(){
   }
 }
 
+function getPortalViewFromPath(){
+  const path = (window.location.pathname || '/').replace(/\\/+$/, '') || '/';
+  if (path === '/admin') return 'admin-gate';
+  if (path === '/seller') return 'seller';
+  if (path === '/buyer' || path === '/customer') return 'home';
+  return 'home';
+}
+
 async function init(){
+  // Deep links open the requested portal while all portals continue to share this single app.
+  state.view = getPortalViewFromPath();
   setupAppHistory();
   renderCategories();
   renderFilterChips();
@@ -8830,6 +8840,7 @@ async function init(){
     if (blocked) return;
     const ok = await loadProductsFromDB();
     if (ok) renderHomeLists();
+    if (state.view !== 'home') showView(state.view);
   } catch (err) {
     console.error('Startup error:', err);
     $('#feedGrid').innerHTML = `<p style="grid-column:1/-1;color:#D63A2E;padding:20px 0;font-size:0.8rem;">Startup error: ${escapeHtml(err.message)}</p>`;

@@ -312,25 +312,26 @@ button{font-family:inherit;cursor:pointer;}
 @media (max-width:480px){.cart-summary{margin:8px 12px 16px;padding:13px}.cart-summary-action .checkout-btn{width:100%}.cart-summary-action{display:block}}
 
 /* ---------- checkout payment method picker ---------- */
-.payment-picker-backdrop{position:fixed;inset:0;z-index:10020;background:rgba(15,20,28,.58);display:flex;align-items:flex-end;justify-content:center;padding:0}
-.payment-picker{width:100%;max-width:560px;max-height:92vh;overflow:auto;background:#f7f7f7;color:#151515;border-radius:18px 18px 0 0;padding:18px 16px 24px;box-shadow:0 -12px 40px rgba(0,0,0,.2)}
-.payment-picker-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
-.payment-picker-head h2{font:800 1.35rem/1.2 'Manrope',system-ui,sans-serif}
-.payment-picker-close{border:0;background:transparent;font-size:1.8rem;color:#777;padding:0 6px}
-.payment-picker-note{background:#e8f1ff;color:#244d91;border-radius:8px;padding:12px;font-size:.82rem;margin-bottom:22px}
-.payment-picker-section{font-weight:800;font-size:1rem;margin:18px 0 10px}
-.payment-method-option{width:100%;display:flex;align-items:center;gap:14px;border:1px solid transparent;background:#fff;padding:14px 13px;margin:0 0 10px;text-align:left;min-height:70px}
-.payment-method-option.selected{border:2px solid #2456ad;padding:13px 12px}
-.payment-method-logo{width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:900;flex-shrink:0}
-.payment-method-copy{flex:1;min-width:0}
-.payment-method-copy strong{display:block;font-size:.98rem}
-.payment-method-copy small{display:block;color:#777;font-size:.75rem;margin-top:3px}
+.payment-picker-backdrop{position:fixed;inset:0;z-index:10020;background:rgba(15,20,28,.58);display:flex;align-items:center;justify-content:center;padding:0}
+.payment-picker{width:100%;max-width:560px;height:min(92dvh,900px);overflow:auto;background:#f6f6f6;color:#151515;border-radius:0;padding:0 16px 94px;box-shadow:0 10px 40px rgba(0,0,0,.2);position:relative}
+.payment-picker-head{height:76px;margin:0 -16px 12px;padding:0 20px;background:#fff;display:flex;align-items:center;justify-content:center;position:relative}
+.payment-picker-head h2{font:800 1.28rem/1.2 'Manrope',system-ui,sans-serif;margin:0;text-align:center}
+.payment-picker-close{position:absolute;right:16px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:2rem;color:#999;padding:0 4px}
+.payment-picker-note{background:#e7f1ff;color:#244d91;padding:14px 16px;font-size:.88rem;line-height:1.35;margin:14px 0 54px}
+.payment-picker-section{font-weight:800;font-size:1.05rem;margin:0 0 28px}
+.payment-method-option{width:100%;display:flex;align-items:center;gap:14px;border:1px solid transparent;background:#fff;padding:14px 15px;margin:0 0 12px;text-align:left;min-height:76px;border-radius:0;color:#151515}
+.payment-method-option.selected{border:2px solid #214eaa;padding:13px 14px}
+.payment-method-logo{width:72px;height:48px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.payment-method-logo img{width:58px!important;height:48px!important;max-width:58px!important;max-height:48px!important;object-fit:contain}
+.payment-method-copy{flex:1;min-width:0}.payment-method-copy strong{display:block;font-size:1.05rem;font-weight:700}
+.payment-method-copy small{display:block;color:#777;font-size:.84rem;margin-top:3px}
 .payment-method-radio{width:22px;height:22px;border:2px solid #aab2bf;border-radius:50%;flex-shrink:0}
 .payment-method-option.selected .payment-method-radio{border:7px solid #2456ad}
-.payment-method-option:disabled{opacity:.42;cursor:not-allowed}
-.payment-picker-confirm{width:100%;border:0;background:#f45b08;color:white;font-size:1.05rem;font-weight:800;padding:15px;border-radius:4px;margin-top:12px}
-@media(min-width:600px){.payment-picker-backdrop{align-items:center;padding:20px}.payment-picker{border-radius:16px}}
-
+.payment-method-option:disabled{opacity:.48;cursor:not-allowed;color:#8e8e8e}
+.payment-method-arrow{font-size:26px;color:#4168a8;font-weight:300;margin-left:4px}
+.payment-picker-trust{display:flex;align-items:center;justify-content:space-around;gap:8px;color:#aeb1b5;font-size:.68rem;text-align:center;margin:34px 4px 0;opacity:.9}
+.payment-picker-confirm{position:sticky;bottom:-94px;margin:28px -16px 0;width:calc(100% + 32px);border:0;background:#f45b08;color:white;font-size:1.12rem;font-weight:800;padding:19px 15px;border-radius:0}
+@media(min-width:600px){.payment-picker-backdrop{padding:20px}.payment-picker{border-radius:0}}
 /* ---------- messages ---------- */
 .tab-row{display:flex; gap:8px; padding:14px 16px 4px;}
 .tab{
@@ -3921,36 +3922,44 @@ async function renderOrders(){
 }
 
  /* ---------- checkout payment selection ---------- */
+function maskPaymentNumber(value){
+  const digits=String(value||'').replace(/\D/g,'');
+  if(digits.length<7) return digits;
+  return digits.slice(0,3)+'*****'+digits.slice(-3);
+}
 async function choosePaymentMethod(){
   const cfg=await readPublicPaymentSettings();
   return new Promise(resolve=>{
     const methods=[
-      {id:'bkash',name:'bKash',sub:cfg.bkash_number?'Merchant: '+cfg.bkash_number:'Payment setup pending',logo:'',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/bkash.png',color:'#d51d53',enabled:cfg.bkash_enabled===true},
-      {id:'nagad',name:'Nagad',sub:cfg.nagad_number?'Merchant: '+cfg.nagad_number:'Payment setup pending',logo:'',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/nagad.png',color:'#ef6b22',enabled:cfg.nagad_enabled===true},
-      {id:'card',name:'Credit / Debit Card',sub:cfg.card_note||'Gateway setup pending',logo:'💳',color:'#2775ca',enabled:cfg.card_enabled===true},
-      {id:'rocket',name:'Rocket',sub:cfg.rocket_number?'Merchant: '+cfg.rocket_number:'Payment setup pending',logo:'',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/rocket.png',color:'#8b58a8',enabled:cfg.rocket_enabled===true},
-      {id:'cod',name:'Cash on Delivery',sub:'Pay when your order arrives',logo:'💵',color:'#43a6c8',enabled:cfg.cod_enabled===true}
+      {id:'bkash',name:'bKash',sub:cfg.bkash_number?maskPaymentNumber(cfg.bkash_number):'Merchant account setup pending',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/bkash.png',enabled:cfg.bkash_enabled===true},
+      {id:'card',name:'Credit/Debit Card',sub:'Credit/Debit Card',logoType:'card',enabled:cfg.card_enabled===true},
+      {id:'nagad',name:'Nagad',sub:cfg.nagad_number?maskPaymentNumber(cfg.nagad_number):' ',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/nagad.png',enabled:cfg.nagad_enabled===true},
+      {id:'rocket',name:'Rocket',sub:cfg.rocket_number?maskPaymentNumber(cfg.rocket_number):'Mobile banking',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/rocket.png',enabled:cfg.rocket_enabled===true},
+      {id:'installments',name:'Installments',sub:'as low as 0% interest',logoType:'installments',enabled:false},
+      {id:'cod',name:'Cash on Delivery',sub:'Cash on Delivery',logoType:'cod',enabled:cfg.cod_enabled===true}
     ];
-    let selected=(methods.find(m=>m.id==='cod'&&m.enabled)||methods.find(m=>m.enabled)||{}).id||null;
+    let selected=(methods.find(m=>m.id==='bkash'&&m.enabled)||methods.find(m=>m.id==='cod'&&m.enabled)||methods.find(m=>m.enabled)||{}).id||null;
     if(!selected){toast('No payment methods are currently available. Please contact support.');resolve(null);return;}
     const backdrop=document.createElement('div');
     backdrop.className='payment-picker-backdrop';
+    const option=m=>`<button type="button" class="payment-method-option ${selected===m.id?'selected':''}" data-payment-method="${m.id}" ${m.enabled?'':'disabled'}>
+      <span class="payment-method-logo">${m.logoUrl?`<img src="${m.logoUrl}" alt="${m.name} logo" loading="lazy">`:m.logoType==='card'?'<span style="font-size:30px;color:#3ba8dc;">▣</span>':m.logoType==='installments'?'<span style="font-size:27px;color:#a8a8a8;">▦</span>':'<span style="font-size:27px;color:#85cce7;">▣</span>'}</span>
+      <span class="payment-method-copy"><strong>${m.name}</strong><small>${m.sub}</small></span>
+      ${m.id==='bkash'&&m.enabled?'<span class="payment-method-radio" aria-hidden="true"></span>':'<span class="payment-method-arrow" aria-hidden="true">›</span>'}
+    </button>`;
     const draw=()=>{
       backdrop.innerHTML=`
         <section class="payment-picker" role="dialog" aria-modal="true" aria-label="Select payment method">
           <div class="payment-picker-head"><h2>Select Payment Method</h2><button type="button" class="payment-picker-close" data-payment-close aria-label="Close">×</button></div>
-          <div class="payment-picker-note">Select your preferred payment method. Online payment is not processed until the relevant gateway is connected and verified.</div>
+          <div class="payment-picker-note">ⓘ &nbsp;Collect payment voucher &amp; get extra savings on your purchase!</div>
           <div class="payment-picker-section">Recommended method(s)</div>
-          ${methods.slice(0,1).map(m=>option(m)).join('')}
-          <div class="payment-picker-section">Other Payment Methods</div>
-          ${methods.slice(1).map(m=>option(m)).join('')}
+          ${option(methods[0])}
+          <div class="payment-picker-section" style="margin-top:32px;">Other Payment Methods</div>
+          ${methods.slice(1).map(option).join('')}
+          <div class="payment-picker-trust"><span>✓ Norton Secured</span><span>PCI Security</span><span>Verified by VISA</span><span>Mastercard SecureCode</span></div>
           <button type="button" class="payment-picker-confirm" data-payment-confirm>Confirm Selection</button>
         </section>`;
     };
-    const option=m=>`<button type="button" class="payment-method-option ${selected===m.id?'selected':''}" data-payment-method="${m.id}" ${m.enabled?'':'disabled'}>
-      <span class="payment-method-logo" style="color:${m.color}">${m.logoUrl?`<img src="${m.logoUrl}" alt="${m.name} logo" loading="lazy" style="width:100%;height:100%;max-width:46px;max-height:42px;object-fit:contain;">`:m.id==='card'?'<span class="card-network-logos"><b>VISA</b><b>MC</b></span>':m.id==='cod'?'<span aria-hidden="true" style="font-size:25px;">💵</span>':m.logo}</span>
-      <span class="payment-method-copy"><strong>${m.name}</strong><small>${m.sub}</small></span>
-      <span class="payment-method-radio" aria-hidden="true"></span></button>`;
     draw();
     const finish=value=>{backdrop.remove();resolve(value);};
     backdrop.addEventListener('click',e=>{

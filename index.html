@@ -1311,6 +1311,23 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
         <button class="mini-btn" type="submit">Save rate</button>
       </form>
       <div id="deliveryRateList" class="admin-list"></div>
+      <div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0;background:var(--card,#fff);">
+        <div class="section-head" style="padding:0 0 6px;"><strong>Pathao — Bulk rate configuration (all Bangladesh districts)</strong><span class="pcard-meta">Editable official baseline</span></div>
+        <p class="muted" style="font-size:.74rem;margin:4px 0 10px;">Edit the route groups, then apply them to every active district pair and the Savar/Keraniganj suburb zones. Existing rate cards are retained and deactivated only after the new set saves successfully. Rates exclude VAT/Tax.</p>
+        <form id="pathaoBulkRateForm" style="display:grid;gap:10px;">
+          <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.78rem;min-width:560px;">
+            <thead><tr><th style="text-align:left;padding:6px;">Route group</th><th>Up to 500g ৳</th><th>500g–1kg ৳</th><th>1–2kg ৳</th><th>Extra / kg ৳</th></tr></thead>
+            <tbody>
+              <tr><td>Same city / district</td><td><input name="same_500" type="number" min="0" step=".01" value="60" required></td><td><input name="same_1k" type="number" min="0" step=".01" value="70" required></td><td><input name="same_2k" type="number" min="0" step=".01" value="90" required></td><td><input name="same_extra" type="number" min="0" step=".01" value="15" required></td></tr>
+              <tr><td>Dhaka metro ↔ suburbs</td><td><input name="metro_sub_500" type="number" min="0" step=".01" value="80" required></td><td><input name="metro_sub_1k" type="number" min="0" step=".01" value="100" required></td><td><input name="metro_sub_2k" type="number" min="0" step=".01" value="130" required></td><td><input name="metro_sub_extra" type="number" min="0" step=".01" value="25" required></td></tr>
+              <tr><td>Suburbs ↔ different suburb city</td><td><input name="sub_cross_500" type="number" min="0" step=".01" value="80" required></td><td><input name="sub_cross_1k" type="number" min="0" step=".01" value="100" required></td><td><input name="sub_cross_2k" type="number" min="0" step=".01" value="130" required></td><td><input name="sub_cross_extra" type="number" min="0" step=".01" value="25" required></td></tr>
+              <tr><td>Dhaka/suburbs ↔ outside Dhaka</td><td><input name="metro_out_500" type="number" min="0" step=".01" value="110" required></td><td><input name="metro_out_1k" type="number" min="0" step=".01" value="130" required></td><td><input name="metro_out_2k" type="number" min="0" step=".01" value="170" required></td><td><input name="metro_out_extra" type="number" min="0" step=".01" value="25" required></td></tr>
+              <tr><td>Outside Dhaka ↔ different city</td><td><input name="outside_cross_500" type="number" min="0" step=".01" value="120" required></td><td><input name="outside_cross_1k" type="number" min="0" step=".01" value="145" required></td><td><input name="outside_cross_2k" type="number" min="0" step=".01" value="180" required></td><td><input name="outside_cross_extra" type="number" min="0" step=".01" value="25" required></td></tr>
+            </tbody></table></div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><label style="font-size:.78rem;">COD charge (%) <input name="cod_percent" type="number" min="0" max="100" step=".01" value="1" required style="width:90px;"></label><button class="mini-btn" type="submit">Apply Pathao rates to all districts</button><span class="pcard-meta">Includes weight bands above 2kg.</span></div>
+        </form>
+        <p class="muted" style="font-size:.7rem;margin:8px 0 0;">Pathao Help Center publishes 1% COD for all routes; its main Courier FAQ separately states 0.5% for Dhaka metro and 1% outside. The editable default follows the Help Center rate card. Confirm the merchant agreement before production.</p>
+      </div>
     </section>
     <div class="stat-row">
       <div class="stat-card"><strong id="adminUsers">—</strong><span>Registered users</span></div>
@@ -9546,6 +9563,73 @@ init();
     $d('deliveryRateList').innerHTML=rates.length?rates.map(x=>'<div class="admin-row"><div style="flex:1"><strong>'+safe(x.courier_partners?.name||'Courier')+': '+safe(x.origin?.name||'Pickup')+' → '+safe(x.destination?.name||'Destination')+'</strong><div class="pcard-meta">'+money(x.base_fee)+' base · '+money(x.extra_per_kg_fee)+'/kg · '+Number(x.min_weight_kg)+'–'+(x.max_weight_kg==null?'∞':Number(x.max_weight_kg))+' kg · COD '+Number(x.cod_fee_percent)+'% + '+money(x.cod_fee_fixed)+' · Return '+money(x.return_fee)+' · '+(x.is_active?'Active':'Inactive')+'</div></div><button type="button" class="mini-btn" data-delivery-edit-rate="'+safe(x.id)+'">Edit fees</button><button type="button" class="mini-btn" data-delivery-toggle="rate" data-id="'+safe(x.id)+'" data-active="'+x.is_active+'">'+(x.is_active?'Disable':'Enable')+'</button></div>').join(''):'<p class="muted">No delivery rates configured. Checkout delivery fees must remain unavailable until accurate courier rate cards are entered.</p>';
     say('Loaded '+districtZones+'/64 active district zones, '+activeCouriers+' active couriers and '+activeRates+' active rate cards.'+(activeCouriers&&activeRates?'':' Configure verified courier rates before enabling delivery checkout.'));
   }
+  // Bulk Pathao rate generator: applies editable rates to all active route zones.
+  document.addEventListener('submit',async ev=>{
+    const form=ev.target;
+    if(form.id!=='pathaoBulkRateForm')return;
+    ev.preventDefault();
+    if(!authState?.user){say('Admin session is required.',true);return;}
+    const data=Object.fromEntries(new FormData(form).entries()), nums={};
+    for(const key of Object.keys(data)){const value=Number(data[key]);if(!Number.isFinite(value)||value<0){say('All bulk rates must be valid non-negative numbers.',true);return;}nums[key]=value;}
+    if(nums.cod_percent>100){say('COD percentage cannot exceed 100%.',true);return;}
+    if(!window.confirm('Apply these Pathao rates to every active district route and replace the active Pathao rate set? Existing cards will be retained as inactive.'))return;
+    const submit=form.querySelector('button[type="submit"]');if(submit){submit.disabled=true;submit.textContent='Preparing rates…';}
+    const insertedIds=[];
+    try{
+      const {data:courier,error:ce}=await sb.from('courier_partners').select('id').eq('code','pathao').eq('is_active',true).maybeSingle();
+      if(ce||!courier)throw new Error(ce?.message||'Active Pathao courier partner was not found.');
+      const specialZones=[
+        {name:'Savar (Pathao Suburb)',code:'pathao-savar-upazila',zone_type:'upazila',division:'Dhaka',district:'Dhaka',upazila:'Savar',priority:20},
+        {name:'Keraniganj (Pathao Suburb)',code:'pathao-keraniganj-upazila',zone_type:'upazila',division:'Dhaka',district:'Dhaka',upazila:'Keraniganj',priority:20}
+      ];
+      const {error:ze}=await sb.from('delivery_zones').upsert(specialZones,{onConflict:'code'});
+      if(ze)throw new Error('Could not prepare Pathao suburb zones: '+ze.message);
+      const {data:zones,error:zoe}=await sb.from('delivery_zones').select('id,name,code,zone_type,division,district,upazila').eq('is_active',true);
+      if(zoe||!zones)throw new Error(zoe?.message||'Could not load active delivery zones.');
+      const allZones=zones.filter(z=>z.district);
+      const isSub=z=>z.district==='Gazipur'||z.district==='Narayanganj'||z.upazila==='Savar'||z.upazila==='Keraniganj';
+      const isMetro=z=>z.district==='Dhaka'&&!isSub(z);
+      const sameCity=(a,b)=>a.id===b.id||(a.district===b.district&&((isMetro(a)&&isMetro(b))||(isSub(a)&&isSub(b))||(!isMetro(a)&&!isSub(a)&&!isMetro(b)&&!isSub(b))));
+      const routeGroups=[
+        {key:'same',bands:[['same_500',0,.5,0],['same_1k',.500001,1,0],['same_2k',1.000001,2,0],['same_2k',2.000001,null,'same_extra']]},
+        {key:'metro_sub',bands:[['metro_sub_500',0,.5,0],['metro_sub_1k',.500001,1,0],['metro_sub_2k',1.000001,2,0],['metro_sub_2k',2.000001,null,'metro_sub_extra']]},
+        {key:'sub_cross',bands:[['sub_cross_500',0,.5,0],['sub_cross_1k',.500001,1,0],['sub_cross_2k',1.000001,2,0],['sub_cross_2k',2.000001,null,'sub_cross_extra']]},
+        {key:'metro_out',bands:[['metro_out_500',0,.5,0],['metro_out_1k',.500001,1,0],['metro_out_2k',1.000001,2,0],['metro_out_2k',2.000001,null,'metro_out_extra']]},
+        {key:'outside_cross',bands:[['outside_cross_500',0,.5,0],['outside_cross_1k',.500001,1,0],['outside_cross_2k',1.000001,2,0],['outside_cross_2k',2.000001,null,'outside_cross_extra']]}
+      ];
+      const rows=[];
+      for(const origin of allZones)for(const destination of allZones){
+        let group;
+        if(sameCity(origin,destination))group='same';
+        else if(isSub(origin)&&isSub(destination))group='sub_cross';
+        else if((isMetro(origin)&&isSub(destination))||(isSub(origin)&&isMetro(destination)))group='metro_sub';
+        else if(isMetro(origin)||isSub(origin)||isMetro(destination)||isSub(destination))group='metro_out';
+        else group='outside_cross';
+        const config=routeGroups.find(g=>g.key===group);
+        for(const [baseKey,min,max,extraKey] of config.bands){
+          const base=nums[baseKey],extra=extraKey?nums[extraKey]:0;
+          const returnFee=(group==='same'&&isMetro(origin)&&isMetro(destination))?0:Math.round(base*.5*100)/100;
+          rows.push({courier_id:courier.id,origin_zone_id:origin.id,destination_zone_id:destination.id,min_weight_kg:min,max_weight_kg:max,base_fee:base,extra_per_kg_fee:extra,cod_fee_percent:nums.cod_percent,cod_fee_fixed:0,return_fee:returnFee,is_active:true});
+        }
+      }
+      if(!rows.length)throw new Error('No active district zones found.');
+      const {data:oldCards,error:oldErr}=await sb.from('delivery_rate_cards').select('id').eq('courier_id',courier.id).eq('is_active',true);
+      if(oldErr)throw new Error('Could not inspect existing Pathao rates: '+oldErr.message);
+      for(let i=0;i<rows.length;i+=400){
+        const {data:batch,error}=await sb.from('delivery_rate_cards').insert(rows.slice(i,i+400)).select('id');
+        if(error)throw new Error('Bulk insert stopped at '+Math.min(i+400,rows.length)+' of '+rows.length+': '+error.message);
+        (batch||[]).forEach(x=>insertedIds.push(x.id));
+        if(submit)submit.textContent='Saving '+insertedIds.length+'/'+rows.length+'…';
+      }
+      if(oldCards?.length){const oldIds=oldCards.map(x=>x.id);for(let i=0;i<oldIds.length;i+=400){const {error}=await sb.from('delivery_rate_cards').update({is_active:false}).in('id',oldIds.slice(i,i+400));if(error)throw new Error('New rates saved, but old rate deactivation failed: '+error.message);}}
+      say('Pathao bulk rates saved: '+insertedIds.length+' rate cards across '+allZones.length+' active pickup/delivery zones. Previous cards retained as inactive.');
+      await load();
+    }catch(error){
+      if(insertedIds.length)for(let i=0;i<insertedIds.length;i+=400)await sb.from('delivery_rate_cards').update({is_active:false}).in('id',insertedIds.slice(i,i+400));
+      say('Bulk rate setup failed: '+(error?.message||String(error))+'. Previously active rates were kept where possible.',true);
+    }finally{if(submit){submit.disabled=false;submit.textContent='Apply Pathao rates to all districts';}}
+  },true);
+
   document.addEventListener('submit',async ev=>{
     const form=ev.target;
     if(!['deliveryCourierForm','deliveryZoneForm','deliveryRateForm'].includes(form.id))return;

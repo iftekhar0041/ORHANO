@@ -311,6 +311,26 @@ button{font-family:inherit;cursor:pointer;}
 .checkout-btn{background:var(--mango); color:var(--ink); border:none; border-radius:999px; padding:11px 22px; font-weight:800;min-width:150px;}
 @media (max-width:480px){.cart-summary{margin:8px 12px 16px;padding:13px}.cart-summary-action .checkout-btn{width:100%}.cart-summary-action{display:block}}
 
+/* ---------- checkout payment method picker ---------- */
+.payment-picker-backdrop{position:fixed;inset:0;z-index:10020;background:rgba(15,20,28,.58);display:flex;align-items:flex-end;justify-content:center;padding:0}
+.payment-picker{width:100%;max-width:560px;max-height:92vh;overflow:auto;background:#f7f7f7;color:#151515;border-radius:18px 18px 0 0;padding:18px 16px 24px;box-shadow:0 -12px 40px rgba(0,0,0,.2)}
+.payment-picker-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.payment-picker-head h2{font:800 1.35rem/1.2 'Manrope',system-ui,sans-serif}
+.payment-picker-close{border:0;background:transparent;font-size:1.8rem;color:#777;padding:0 6px}
+.payment-picker-note{background:#e8f1ff;color:#244d91;border-radius:8px;padding:12px;font-size:.82rem;margin-bottom:22px}
+.payment-picker-section{font-weight:800;font-size:1rem;margin:18px 0 10px}
+.payment-method-option{width:100%;display:flex;align-items:center;gap:14px;border:1px solid transparent;background:#fff;padding:14px 13px;margin:0 0 10px;text-align:left;min-height:70px}
+.payment-method-option.selected{border:2px solid #2456ad;padding:13px 12px}
+.payment-method-logo{width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:900;flex-shrink:0}
+.payment-method-copy{flex:1;min-width:0}
+.payment-method-copy strong{display:block;font-size:.98rem}
+.payment-method-copy small{display:block;color:#777;font-size:.75rem;margin-top:3px}
+.payment-method-radio{width:22px;height:22px;border:2px solid #aab2bf;border-radius:50%;flex-shrink:0}
+.payment-method-option.selected .payment-method-radio{border:7px solid #2456ad}
+.payment-method-option:disabled{opacity:.42;cursor:not-allowed}
+.payment-picker-confirm{width:100%;border:0;background:#f45b08;color:white;font-size:1.05rem;font-weight:800;padding:15px;border-radius:4px;margin-top:12px}
+@media(min-width:600px){.payment-picker-backdrop{align-items:center;padding:20px}.payment-picker{border-radius:16px}}
+
 /* ---------- messages ---------- */
 .tab-row{display:flex; gap:8px; padding:14px 16px 4px;}
 .tab{
@@ -3873,7 +3893,48 @@ async function renderOrders(){
   }
 }
 
- /* ---------- checkout ---------- */
+ /* ---------- checkout payment selection ---------- */
+function choosePaymentMethod(){
+  return new Promise(resolve=>{
+    const methods=[
+      {id:'bkash',name:'bKash',sub:'Mobile financial service',logo:'৳',color:'#d51d53'},
+      {id:'nagad',name:'Nagad',sub:'Mobile financial service',logo:'ন',color:'#ef6b22'},
+      {id:'card',name:'Credit / Debit Card',sub:'Visa · Mastercard · Amex',logo:'💳',color:'#2775ca'},
+      {id:'rocket',name:'Rocket',sub:'Dutch-Bangla Bank mobile banking',logo:'◉',color:'#8b58a8'},
+      {id:'cod',name:'Cash on Delivery',sub:'Pay when your order arrives',logo:'💵',color:'#43a6c8'}
+    ];
+    let selected='cod';
+    const backdrop=document.createElement('div');
+    backdrop.className='payment-picker-backdrop';
+    const draw=()=>{
+      backdrop.innerHTML=`
+        <section class="payment-picker" role="dialog" aria-modal="true" aria-label="Select payment method">
+          <div class="payment-picker-head"><h2>Select Payment Method</h2><button type="button" class="payment-picker-close" data-payment-close aria-label="Close">×</button></div>
+          <div class="payment-picker-note">Choose how you want to pay. Payment gateway and merchant details can be configured later.</div>
+          <div class="payment-picker-section">Recommended method(s)</div>
+          ${methods.slice(0,1).map(m=>option(m)).join('')}
+          <div class="payment-picker-section">Other Payment Methods</div>
+          ${methods.slice(1).map(m=>option(m)).join('')}
+          <button type="button" class="payment-picker-confirm" data-payment-confirm>Confirm Selection</button>
+        </section>`;
+    };
+    const option=m=>`<button type="button" class="payment-method-option ${selected===m.id?'selected':''}" data-payment-method="${m.id}">
+      <span class="payment-method-logo" style="color:${m.color}">${m.logo}</span>
+      <span class="payment-method-copy"><strong>${m.name}</strong><small>${m.sub}</small></span>
+      <span class="payment-method-radio" aria-hidden="true"></span></button>`;
+    draw();
+    const finish=value=>{backdrop.remove();resolve(value);};
+    backdrop.addEventListener('click',e=>{
+      if(e.target===backdrop||e.target.closest('[data-payment-close]')){finish(null);return;}
+      const opt=e.target.closest('[data-payment-method]');
+      if(opt){selected=opt.dataset.paymentMethod;draw();return;}
+      if(e.target.closest('[data-payment-confirm]'))finish(selected);
+    });
+    document.body.appendChild(backdrop);
+  });
+}
+
+/* ---------- checkout ---------- */
 async function checkout(){
   const ids = Object.keys(state.cart);
   if (ids.length === 0) return;
@@ -3913,6 +3974,10 @@ async function checkout(){
   }
   if (items.length === 0) return;
 
+  const paymentMethod = await choosePaymentMethod();
+  if (!paymentMethod) return;
+  const paymentLabels = { bkash:'bKash', nagad:'Nagad', card:'Credit/Debit Card', rocket:'Rocket', cod:'Cash on Delivery' };
+
   try {
     // Quote first for a clear delivery-fee error, then place the order through
     // the server-side transaction which recalculates and snapshots the final fee.
@@ -3924,7 +3989,7 @@ async function checkout(){
     const { data: deliveryFeeData, error: quoteErr } = await sb.rpc('get_delivery_fee_quote', {
       p_items: items.map(it => ({ product_id: it.product_id, quantity: it.quantity })),
       p_shipping_address: shippingAddress,
-      p_payment_method: 'cod'
+      p_payment_method: paymentMethod
     });
     if (quoteErr) { toast('Delivery charge unavailable: ' + quoteErr.message); return; }
     const deliveryFee = Number(deliveryFeeData || 0);
@@ -3938,7 +4003,7 @@ async function checkout(){
       'ORDER SUMMARY',
       'Items subtotal: ' + money(total),
       'Delivery charge: ' + money(deliveryFee),
-      'COD total: ' + money(grandTotal),
+      paymentLabels[paymentMethod] + ' total: ' + money(grandTotal),
       'Deliver to: ' + destinationLabel,
       '',
       'Delivery charge is calculated from each seller pickup location and the combined package weight.',
@@ -3949,7 +4014,7 @@ async function checkout(){
     const { data: rpcResult, error: rpcErr } = await sb.rpc('place_order_with_delivery', {
       p_items: items.map(it => ({ product_id: it.product_id, quantity: it.quantity })),
       p_shipping_address: shippingAddress,
-      p_payment_method: 'cod'
+      p_payment_method: paymentMethod
     });
     if (rpcErr) { toast('Order failed: ' + rpcErr.message); return; }
     const orderId = Array.isArray(rpcResult) ? rpcResult[0]?.order_id : rpcResult?.order_id;

@@ -9087,7 +9087,16 @@ init();
     if (!address) { showAddressPicker(); return; }
 
     const total = items.reduce((s,x) => s + x.p.price*x.qty, 0);
-    V4.payment = 'cod';
+    const paymentConfig = await readPublicPaymentSettings();
+    const checkoutMethods = [
+      {id:'bkash',label:'bKash',icon:'৳',enabled:paymentConfig.bkash_enabled===true,detail:paymentConfig.bkash_number?'Merchant: '+paymentConfig.bkash_number:'Setup pending'},
+      {id:'nagad',label:'Nagad',icon:'ন',enabled:paymentConfig.nagad_enabled===true,detail:paymentConfig.nagad_number?'Merchant: '+paymentConfig.nagad_number:'Setup pending'},
+      {id:'card',label:'Credit / Debit Card',icon:'💳',enabled:paymentConfig.card_enabled===true,detail:paymentConfig.card_note||'Gateway setup pending'},
+      {id:'rocket',label:'Rocket',icon:'◉',enabled:paymentConfig.rocket_enabled===true,detail:paymentConfig.rocket_number?'Merchant: '+paymentConfig.rocket_number:'Setup pending'},
+      {id:'cod',label:'Cash on Delivery',icon:'💵',enabled:paymentConfig.cod_enabled===true,detail:'Pay when your order arrives'}
+    ].filter(m=>m.enabled);
+    if(!checkoutMethods.length){toast('No payment methods are currently available. Please contact support.');return;}
+    V4.payment = (checkoutMethods.find(m=>m.id==='cod')||checkoutMethods[0]).id;
 
     modal('Checkout', `
       <div style="background:#fff7f0;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px">
@@ -9099,22 +9108,28 @@ init();
         </div>`).join('')}
       </div>
       <div class="v4-field"><label>Payment method</label>
-        <div class="v4-pay">
-          <button class="active" data-pay="cod">💵 Cash on Delivery</button>
-          <button data-pay="card">💳 Card / Online</button>
-          <button data-pay="wallet">📱 Wallet</button>
+        <div class="v4-pay" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">
+          ${checkoutMethods.map(m=>`<button type="button" class="${V4.payment===m.id?'active':''}" data-pay="${m.id}">${m.icon} ${esc(m.label)}</button>`).join('')}
         </div>
+        <div class="v4-note" id="v4PaymentDetail" style="margin-top:7px;">${esc(checkoutMethods.find(m=>m.id===V4.payment)?.detail||'')}</div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0;font-size:1.05rem"><strong>Total</strong><strong>${money(total)}</strong></div>
-      <p class="v4-note">Online payment requires a payment gateway/backend webhook before real money can be captured. COD can be recorded immediately.</p>
+      <p class="v4-note">Online payment is not processed until its secure gateway is connected and verified. COD can be recorded immediately.</p>
       <button class="v4-primary" id="v4PlaceOrder">Place order</button>
     `, el => {
       el.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => {
         V4.payment = b.dataset.pay;
         el.querySelectorAll('[data-pay]').forEach(x=>x.classList.toggle('active',x===b));
+        const chosen=checkoutMethods.find(m=>m.id===V4.payment);
+        const detail=el.querySelector('#v4PaymentDetail');
+        if(detail) detail.textContent=chosen?.detail||'';
       });
 
       el.querySelector('#v4PlaceOrder').onclick = async () => {
+        if(V4.payment!=='cod'){
+          toast('This payment method is displayed but not activated for real transactions yet.');
+          return;
+        }
         const btn = el.querySelector('#v4PlaceOrder');
         btn.disabled = true; btn.textContent = 'Placing order…';
         const shippingAddress = {

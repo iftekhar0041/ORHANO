@@ -3615,7 +3615,7 @@ function renderCart(){
     addressBar.style.display = 'flex';
     addressBar.style.cssText = 'display:flex;align-items:center;gap:8px;margin:0 16px 10px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);font-size:0.78rem;';
     addressBar.innerHTML = sel
-      ? `<span style="font-size:1rem;">📍</span><span style="flex:1;min-width:0;"><strong>${escapeHtml(sel.label||'Home')}</strong><br><span style="color:var(--ink-soft);">${escapeHtml(sel.full_name)} · ${escapeHtml(addressRegionLine(sel))}, ${escapeHtml(sel.address)}</span></span><button class="mini-btn" id="cartChangeAddressBtn">Change</button>`
+      ? `<span style="font-size:1rem;">📍</span><span style="flex:1;min-width:0;"><strong>${escapeHtml(sel.label||'Home')}</strong><br><span style="color:var(--ink-soft);">${escapeHtml(sel.full_name)} · ${escapeHtml(addressRegionLine(sel))}, ${escapeHtml(sel.address)}</span></span><button class="mini-btn" id="cartChangeAddressBtn" style="transform:translateY(-5px);flex-shrink:0;">Change</button>`
       : `<span style="font-size:1rem;">📍</span><span style="flex:1;color:var(--ink-soft);">No shipping address selected</span><button class="mini-btn" id="cartChangeAddressBtn">Add / choose</button>`;
     $('#cartChangeAddressBtn').onclick = () => showAddressPicker();
   } else if (addressBar) {

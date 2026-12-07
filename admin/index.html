@@ -20,7 +20,8 @@
     .session{display:none}.session strong{display:block;overflow-wrap:anywhere;margin:14px 0}.session button{background:#344054}
     .dashboard{margin-top:18px}.dash-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.dash-head h2{font-size:17px;margin:0}.dash-head button{width:auto;margin:0;padding:8px 12px;background:#344054;font-size:13px}
     .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.metric{border:1px solid var(--line);border-radius:12px;padding:13px;background:#fff;min-width:0}.metric span{display:block;color:var(--muted);font-size:12px}.metric strong{font-size:25px;margin:4px 0 0;display:block}
-    @media(min-width:700px){.panel{width:100%;max-width:760px}.shell{width:min(100%,760px)}.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    .admin-nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.admin-nav .nav-btn{width:auto;margin:0;padding:9px 13px;background:#eef2f7;color:#344054}.admin-nav .nav-btn.active{background:var(--brand);color:#fff}.admin-panel[hidden]{display:none}.table-wrap{overflow:auto;margin-top:12px;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;min-width:620px;background:#fff;font-size:13px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}th{background:#f8fafc;color:#475467;font-size:12px}tbody tr:last-child td{border-bottom:0}.state-pill{display:inline-block;padding:3px 8px;border-radius:999px;background:#eef2f7;color:#344054;font-size:11px}
+    @media(min-width:700px){.panel{width:100%;max-width:1000px}.shell{width:min(100%,1000px)}.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
     footer{text-align:center;color:#98a2b3;font-size:12px;margin-top:16px}
   </style>
 </head>
@@ -46,19 +47,38 @@
         <p class="sub">You are signed in with an authorized administrator account.</p>
         <strong id="adminEmail"></strong>
         <div class="dashboard">
-          <div class="dash-head"><h2>Overview</h2><button id="refreshDashboard" type="button">Refresh</button></div>
-          <div id="dashStatus" class="status" role="status" aria-live="polite">Loading Staging metrics…</div>
-          <div class="metrics">
-            <article class="metric"><span>Buyers</span><strong id="metricBuyers">—</strong></article>
-            <article class="metric"><span>Sellers</span><strong id="metricSellers">—</strong></article>
-            <article class="metric"><span>Products</span><strong id="metricProducts">—</strong></article>
-            <article class="metric"><span>Orders</span><strong id="metricOrders">—</strong></article>
-            <article class="metric"><span>Pending seller applications</span><strong id="metricApplications">—</strong></article>
-            <article class="metric"><span>Pending payment reviews</span><strong id="metricPayments">—</strong></article>
-            <article class="metric"><span>Open product reports</span><strong id="metricReports">—</strong></article>
-            <article class="metric"><span>Pending refunds</span><strong id="metricRefunds">—</strong></article>
-          </div>
-          <p class="notice">Read-only Staging overview. Detailed Admin management modules are being migrated separately; no production data is shown here.</p>
+          <nav class="admin-nav" aria-label="Admin sections">
+            <button type="button" class="nav-btn active" data-panel="overviewPanel">Overview</button>
+            <button type="button" class="nav-btn" data-panel="productsPanel">Products</button>
+            <button type="button" class="nav-btn" data-panel="sellersPanel">Sellers</button>
+          </nav>
+          <section id="overviewPanel" class="admin-panel">
+            <div class="dash-head"><h2>Overview</h2><button id="refreshDashboard" type="button">Refresh</button></div>
+            <div id="dashStatus" class="status" role="status" aria-live="polite">Loading Staging metrics…</div>
+            <div class="metrics">
+              <article class="metric"><span>Buyers</span><strong id="metricBuyers">—</strong></article>
+              <article class="metric"><span>Sellers</span><strong id="metricSellers">—</strong></article>
+              <article class="metric"><span>Products</span><strong id="metricProducts">—</strong></article>
+              <article class="metric"><span>Orders</span><strong id="metricOrders">—</strong></article>
+              <article class="metric"><span>Pending seller applications</span><strong id="metricApplications">—</strong></article>
+              <article class="metric"><span>Pending payment reviews</span><strong id="metricPayments">—</strong></article>
+              <article class="metric"><span>Open product reports</span><strong id="metricReports">—</strong></article>
+              <article class="metric"><span>Pending refunds</span><strong id="metricRefunds">—</strong></article>
+            </div>
+            <p class="notice">ORHANO Staging overview. Management lists below are currently read-only.</p>
+          </section>
+          <section id="productsPanel" class="admin-panel" hidden>
+            <div class="dash-head"><h2>Product Management</h2><button id="refreshProducts" type="button">Refresh</button></div>
+            <label for="productSearch">Search products</label><input id="productSearch" type="search" placeholder="Product name, category or status">
+            <div id="productsStatus" class="status" role="status" aria-live="polite">Products have not been loaded.</div>
+            <div class="table-wrap"><table><thead><tr><th>ID</th><th>Product</th><th>Category</th><th>Price</th><th>Review</th><th>Active</th><th>Stock</th></tr></thead><tbody id="productsRows"></tbody></table></div>
+          </section>
+          <section id="sellersPanel" class="admin-panel" hidden>
+            <div class="dash-head"><h2>Seller Management</h2><button id="refreshSellers" type="button">Refresh</button></div>
+            <label for="sellerSearch">Search sellers</label><input id="sellerSearch" type="search" placeholder="Seller name or status">
+            <div id="sellersStatus" class="status" role="status" aria-live="polite">Sellers have not been loaded.</div>
+            <div class="table-wrap"><table><thead><tr><th>Seller</th><th>Seller status</th><th>Account role</th><th>Joined</th></tr></thead><tbody id="sellersRows"></tbody></table></div>
+          </section>
         </div>
         <button id="signOutButton" type="button">Sign out</button>
         <p id="sessionStatus" class="status" role="status" aria-live="polite"></p>
@@ -106,6 +126,63 @@
       else {status.textContent='Staging metrics updated.';status.className='status ok';}
     }
     $('refreshDashboard').addEventListener('click',loadDashboard);
+    const productCache=[];
+    const sellerCache=[];
+    function safeCell(row,value) { const cell=document.createElement('td'); cell.textContent=value==null?'—':String(value); row.appendChild(cell); }
+    function renderProducts() {
+      const q=$('productSearch').value.trim().toLowerCase();
+      const rows=$('productsRows'); rows.replaceChildren();
+      const filtered=productCache.filter(p=>[p.name,p.category,p.status,p.review_status,p.id].some(v=>String(v??'').toLowerCase().includes(q)));
+      filtered.forEach(p=>{
+        const tr=document.createElement('tr');
+        safeCell(tr,p.id); safeCell(tr,p.name); safeCell(tr,p.category);
+        safeCell(tr,p.price==null?'—':'৳'+Number(p.price).toLocaleString('en-BD'));
+        safeCell(tr,p.review_status||p.status);
+        safeCell(tr,p.is_active?'Yes':'No'); safeCell(tr,p.stock_quantity);
+        rows.appendChild(tr);
+      });
+      $('productsStatus').textContent=filtered.length+' of '+productCache.length+' products shown (latest 100). Read-only.';
+      $('productsStatus').className='status';
+    }
+    async function loadProducts() {
+      const status=$('productsStatus'); status.textContent='Loading products…'; status.className='status';
+      const {data,error}=await supabase.from('products').select('id,name,category,price,status,is_active,stock_quantity,review_status,created_at').order('created_at',{ascending:false}).limit(100);
+      if(error){status.textContent='Could not load products: '+error.message;status.className='status error';return;}
+      productCache.splice(0,productCache.length,...(data||[])); renderProducts();
+    }
+    function renderSellers() {
+      const q=$('sellerSearch').value.trim().toLowerCase();
+      const rows=$('sellersRows'); rows.replaceChildren();
+      const filtered=sellerCache.filter(s=>[s.full_name,s.seller_status,s.role].some(v=>String(v??'').toLowerCase().includes(q)));
+      filtered.forEach(s=>{
+        const tr=document.createElement('tr');
+        safeCell(tr,s.full_name||'Unnamed seller');
+        safeCell(tr,s.seller_status||'none');
+        safeCell(tr,s.role||'—');
+        safeCell(tr,s.created_at?new Date(s.created_at).toLocaleDateString('en-GB'):'—');
+        rows.appendChild(tr);
+      });
+      $('sellersStatus').textContent=filtered.length+' of '+sellerCache.length+' seller accounts shown (latest 100). Read-only.';
+      $('sellersStatus').className='status';
+    }
+    async function loadSellers() {
+      const status=$('sellersStatus'); status.textContent='Loading sellers…'; status.className='status';
+      const {data,error}=await supabase.from('profiles').select('id,full_name,role,seller_status,created_at').eq('role','seller').order('created_at',{ascending:false}).limit(100);
+      if(error){status.textContent='Could not load sellers: '+error.message;status.className='status error';return;}
+      sellerCache.splice(0,sellerCache.length,...(data||[])); renderSellers();
+    }
+    $('refreshProducts').addEventListener('click',loadProducts);
+    $('refreshSellers').addEventListener('click',loadSellers);
+    $('productSearch').addEventListener('input',renderProducts);
+    $('sellerSearch').addEventListener('input',renderSellers);
+    document.querySelectorAll('.admin-nav [data-panel]').forEach(button=>{
+      button.addEventListener('click',()=>{
+        document.querySelectorAll('.admin-nav [data-panel]').forEach(b=>b.classList.toggle('active',b===button));
+        document.querySelectorAll('.admin-panel').forEach(panel=>{panel.hidden=panel.id!==button.dataset.panel;});
+        if(button.dataset.panel==='productsPanel'&&!productCache.length) loadProducts();
+        if(button.dataset.panel==='sellersPanel'&&!sellerCache.length) loadSellers();
+      });
+    });
     async function verifyAdmin(session) {
       if (!session?.user) { showLogin(); return false; }
       const {data,error} = await supabase.from('profiles').select('role').eq('id',session.user.id).maybeSingle();

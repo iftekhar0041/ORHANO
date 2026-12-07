@@ -20,7 +20,7 @@
     .session{display:none}.session strong{display:block;overflow-wrap:anywhere;margin:14px 0}.session button{background:#344054}
     .dashboard{margin-top:18px}.dash-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.dash-head h2{font-size:17px;margin:0}.dash-head button{width:auto;margin:0;padding:8px 12px;background:#344054;font-size:13px}
     .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.metric{border:1px solid var(--line);border-radius:12px;padding:13px;background:#fff;min-width:0}.metric span{display:block;color:var(--muted);font-size:12px}.metric strong{font-size:25px;margin:4px 0 0;display:block}
-    .admin-nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.admin-nav .nav-btn{width:auto;margin:0;padding:9px 13px;background:#eef2f7;color:#344054}.admin-nav .nav-btn.active{background:var(--brand);color:#fff}.admin-panel[hidden]{display:none}.table-wrap{overflow:auto;margin-top:12px;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;min-width:620px;background:#fff;font-size:13px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}th{background:#f8fafc;color:#475467;font-size:12px}tbody tr:last-child td{border-bottom:0}.state-pill{display:inline-block;padding:3px 8px;border-radius:999px;background:#eef2f7;color:#344054;font-size:11px}.action-btn{width:auto;margin:0 4px 0 0;padding:6px 9px;font-size:12px}.action-btn.danger{background:#b42318}.application-detail{margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:12px;background:#fff}.application-detail h3{margin:0 0 12px}.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.detail-item{padding:9px;background:#f8fafc;border-radius:8px;overflow-wrap:anywhere}.detail-item small{display:block;color:var(--muted)}.doc-preview{display:block;max-width:100%;max-height:420px;object-fit:contain;margin-top:10px;border:1px solid var(--line);border-radius:10px}
+    .admin-nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.admin-nav .nav-btn{width:auto;margin:0;padding:9px 13px;background:#eef2f7;color:#344054}.admin-nav .nav-btn.active{background:var(--brand);color:#fff}.admin-panel[hidden]{display:none}.table-wrap{overflow:auto;margin-top:12px;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;min-width:620px;background:#fff;font-size:13px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}th{background:#f8fafc;color:#475467;font-size:12px}tbody tr:last-child td{border-bottom:0}.state-pill{display:inline-block;padding:3px 8px;border-radius:999px;background:#eef2f7;color:#344054;font-size:11px}.action-btn{width:auto;margin:0 4px 0 0;padding:6px 9px;font-size:12px}.action-btn.danger{background:#b42318}.filter-row{display:grid;grid-template-columns:1fr;gap:6px;margin:14px 0}.filter-row input,.filter-row select{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:inherit}.admin-list{display:grid;gap:10px}.admin-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff}.pcard-name{min-width:0;overflow-wrap:anywhere}.pcard-meta{display:block;color:var(--muted);font-size:12px;margin-top:4px;white-space:normal}.application-detail{margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:12px;background:#fff}.application-detail h3{margin:0 0 12px}.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.detail-item{padding:9px;background:#f8fafc;border-radius:8px;overflow-wrap:anywhere}.detail-item small{display:block;color:var(--muted)}.doc-preview{display:block;max-width:100%;max-height:420px;object-fit:contain;margin-top:10px;border:1px solid var(--line);border-radius:10px}
     @media(min-width:700px){.panel{width:100%;max-width:1000px}.shell{width:min(100%,1000px)}.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
     footer{text-align:center;color:#98a2b3;font-size:12px;margin-top:16px}
   </style>
@@ -51,6 +51,8 @@
             <button type="button" class="nav-btn active" data-panel="overviewPanel">Overview</button>
             <button type="button" class="nav-btn" data-panel="productsPanel">Products</button>
             <button type="button" class="nav-btn" data-panel="sellersPanel">Sellers</button>
+            <button type="button" class="nav-btn" data-panel="reviewsPanel">Reviews</button>
+            <button type="button" class="nav-btn" data-panel="reportsPanel">Product Reports</button>
           </nav>
           <section id="overviewPanel" class="admin-panel">
             <div class="dash-head"><h2>Overview</h2><button id="refreshDashboard" type="button">Refresh</button></div>
@@ -82,6 +84,22 @@
             <div id="applicationsStatus" class="status" role="status" aria-live="polite">Applications have not been loaded.</div>
             <div class="table-wrap"><table><thead><tr><th>Application</th><th>Applicant</th><th>Shop</th><th>Category</th><th>Submitted</th><th>Documents</th><th>Action</th></tr></thead><tbody id="applicationsRows"></tbody></table></div>
             <div id="applicationDetail" class="application-detail" hidden></div>
+          </section>
+          <section id="reviewsPanel" class="admin-panel" hidden>
+            <div class="dash-head"><h2>Recent Reviews</h2><button id="refreshReviews" type="button">Refresh</button></div>
+            <div class="filter-row"><label for="reviewSearch">Search by product or buyer</label><input id="reviewSearch" type="search" placeholder="Product name or buyer name">
+              <label for="reviewRatingFilter">Rating</label><select id="reviewRatingFilter"><option value="">All ratings</option><option value="5">★★★★★</option><option value="4">★★★★☆</option><option value="3">★★★☆☆</option><option value="2">★★☆☆☆</option><option value="1">★☆☆☆☆</option></select>
+            </div>
+            <div id="reviewsStatus" class="status" role="status" aria-live="polite">Reviews have not been loaded.</div>
+            <div id="reviewsRows" class="admin-list"></div>
+          </section>
+          <section id="reportsPanel" class="admin-panel" hidden>
+            <div class="dash-head"><h2>Reported Products</h2><button id="refreshReports" type="button">Refresh</button></div>
+            <div class="filter-row"><label for="reportSearch">Search by product or reporter</label><input id="reportSearch" type="search" placeholder="Product name or reporter name">
+              <label for="reportStatusFilter">Status</label><select id="reportStatusFilter"><option value="open">Open</option><option value="resolved">Resolved</option><option value="">All</option></select>
+            </div>
+            <div id="reportsStatus" class="status" role="status" aria-live="polite">Reports have not been loaded.</div>
+            <div id="reportsRows" class="admin-list"></div>
           </section>
         </div>
         <button id="signOutButton" type="button">Sign out</button>
@@ -279,9 +297,90 @@
       $('applicationsStatus').textContent='Application '+decision+'.';$('applicationsStatus').className='status ok';$('applicationDetail').hidden=true;
       await loadApplications();await loadSellers();await loadDashboard();
     }
+    const reviewCache=[];
+    const reportCache=[];
+    function renderReviews(){
+      const q=$('reviewSearch').value.trim().toLowerCase(),rating=$('reviewRatingFilter').value,host=$('reviewsRows');host.replaceChildren();
+      const visible=reviewCache.filter(r=>(!rating||String(r.rating)===rating)&&(!q||[r.products?.name,r.profiles?.full_name].some(v=>String(v||'').toLowerCase().includes(q))));
+      visible.forEach(r=>{
+        const row=document.createElement('div');row.className='admin-row';
+        const info=document.createElement('div');info.className='pcard-name';
+        const stars=document.createElement('strong');stars.textContent='★'.repeat(Number(r.rating))+'☆'.repeat(Math.max(0,5-Number(r.rating)))+' · '+(r.products?.name||'Deleted product');
+        const meta=document.createElement('span');meta.className='pcard-meta';meta.textContent=(r.profiles?.full_name||'Buyer')+' · '+(r.created_at?new Date(r.created_at).toLocaleDateString():'')+(r.review_text?' · '+r.review_text.slice(0,80):'');
+        info.append(stars,meta);
+        const remove=document.createElement('button');remove.type='button';remove.className='action-btn danger';remove.textContent='Remove';remove.addEventListener('click',()=>removeReview(r.id));
+        row.append(info,remove);host.appendChild(row);
+      });
+      if(!visible.length){const empty=document.createElement('p');empty.className='notice';empty.textContent=q||rating?'No matching reviews.':'No reviews yet.';host.appendChild(empty);}
+      $('reviewsStatus').textContent=visible.length+' of '+reviewCache.length+' recent reviews shown (latest 30).';$('reviewsStatus').className='status';
+    }
+    async function loadReviews(){
+      const status=$('reviewsStatus');status.textContent='Loading reviews…';status.className='status';
+      const {data,error}=await supabase.from('reviews').select('id,rating,review_text,created_at,product_id,profiles(full_name),products(name)').order('created_at',{ascending:false}).limit(30);
+      if(error){status.textContent=/relation|does not exist|schema cache/i.test(error.message)?"Reviews aren't set up on this database yet.":'Could not load reviews: '+error.message;status.className='status error';return;}
+      reviewCache.splice(0,reviewCache.length,...(data||[]));renderReviews();
+    }
+    async function removeReview(id){
+      if(!confirm('Remove this review? This action cannot be undone.'))return;
+      const {data,error}=await supabase.from('reviews').delete().eq('id',id).select('id');
+      if(error||!data?.length){$('reviewsStatus').textContent='Could not remove review: '+(error?.message||'Permission denied or review not found');$('reviewsStatus').className='status error';return;}
+      $('reviewsStatus').textContent='Review removed.';$('reviewsStatus').className='status ok';await loadReviews();
+    }
+    function renderReports(){
+      const q=$('reportSearch').value.trim().toLowerCase(),statusFilter=$('reportStatusFilter').value,host=$('reportsRows');host.replaceChildren();
+      const visible=reportCache.filter(r=>(!statusFilter||r.status===statusFilter)&&(!q||[r.products?.name,r.profiles?.full_name].some(v=>String(v||'').toLowerCase().includes(q))));
+      visible.forEach(r=>{
+        const row=document.createElement('div');row.className='admin-row';
+        const info=document.createElement('div');info.className='pcard-name';
+        const name=document.createElement('strong');name.textContent=r.products?.name||'Deleted product';
+        const meta=document.createElement('span');meta.className='pcard-meta';meta.textContent='Reported by '+(r.profiles?.full_name||'Unknown')+' · '+r.reason+(r.details?' — '+r.details:'')+' · Status: '+(r.status||'open')+' · Reported '+(r.created_at?new Date(r.created_at).toLocaleDateString():'—')+(r.resolved_at?' · Resolved '+new Date(r.resolved_at).toLocaleDateString():'');
+        info.append(name,meta);row.appendChild(info);
+        if(r.status!=='resolved'){
+          const actions=document.createElement('div');
+          const resolve=document.createElement('button');resolve.type='button';resolve.className='action-btn';resolve.textContent='Resolve';resolve.addEventListener('click',()=>resolveReport(r.id));
+          const remove=document.createElement('button');remove.type='button';remove.className='action-btn danger';remove.textContent='Remove product';remove.addEventListener('click',()=>removeReportedProduct(r.id,r.product_id));
+          actions.append(resolve,remove);row.appendChild(actions);
+        }
+        host.appendChild(row);
+      });
+      if(!visible.length){const empty=document.createElement('p');empty.className='notice';empty.textContent=q||statusFilter?'No matching reports.':'No reports yet.';host.appendChild(empty);}
+      $('reportsStatus').textContent=visible.length+' of '+reportCache.length+' reports shown.';$('reportsStatus').className='status';
+    }
+    async function loadReports(){
+      const status=$('reportsStatus');status.textContent='Loading reports…';status.className='status';
+      const {data,error}=await supabase.from('product_reports').select('id,reason,details,status,created_at,resolved_at,product_id,products(name),profiles(full_name)').order('created_at',{ascending:false});
+      if(error){status.textContent='Could not load product reports: '+error.message;status.className='status error';return;}
+      reportCache.splice(0,reportCache.length,...(data||[]));renderReports();
+    }
+    async function resolveReport(id){
+      if(!confirm('Mark this product report as resolved?'))return;
+      const {data,error}=await supabase.from('product_reports').update({status:'resolved',resolved_at:new Date().toISOString()}).eq('id',id).neq('status','resolved').select('id');
+      if(error||!data?.length){$('reportsStatus').textContent='Could not resolve report: '+(error?.message||'Report already resolved or permission denied');$('reportsStatus').className='status error';return;}
+      $('reportsStatus').textContent='Report resolved.';$('reportsStatus').className='status ok';await loadReports();await loadDashboard();
+    }
+    async function removeReportedProduct(reportId,productId){
+      const {count,error:historyError}=await supabase.from('order_items').select('id',{count:'exact',head:true}).eq('product_id',productId);
+      if(historyError||count===null){$('reportsStatus').textContent='Could not verify product order history. Product was not removed and report remains open.';$('reportsStatus').className='status error';return;}
+      const hasHistory=count>0;
+      if(!confirm(hasHistory?'এই প্রোডাক্টের অর্ডার হিস্ট্রি আছে। মুছে ফেলার বদলে নিষ্ক্রিয় করা হবে এবং রিপোর্টটি resolved হবে। এগিয়ে যেতে চান?':'এই প্রোডাক্টটি স্থায়ীভাবে মুছে ফেলে রিপোর্টটি resolved করতে চান? এটি ফিরিয়ে আনা যাবে না.'))return;
+      const productResult=hasHistory
+        ? await supabase.from('products').update({is_active:false}).eq('id',productId).select('id')
+        : await supabase.from('products').delete().eq('id',productId).select('id');
+      if(productResult.error||!productResult.data?.length){$('reportsStatus').textContent='Product action failed: '+(productResult.error?.message||'Permission denied or product not found');$('reportsStatus').className='status error';return;}
+      const {data:reportRows,error:reportError}=await supabase.from('product_reports').update({status:'resolved',resolved_at:new Date().toISOString()}).eq('id',reportId).select('id');
+      if(reportError||!reportRows?.length){$('reportsStatus').textContent=hasHistory?'Product deactivated, but report could not be marked resolved.':'Product removed, but report could not be marked resolved.';$('reportsStatus').className='status error';await loadReports();return;}
+      $('reportsStatus').textContent=hasHistory?'Product deactivated (order history preserved), report resolved.':'Product removed, report resolved.';$('reportsStatus').className='status ok';
+      await loadReports();await loadProducts();await loadDashboard();
+    }
     $('refreshProducts').addEventListener('click',loadProducts);
     $('refreshSellers').addEventListener('click',loadSellers);
     $('refreshApplications').addEventListener('click',loadApplications);
+    $('refreshReviews').addEventListener('click',loadReviews);
+    $('refreshReports').addEventListener('click',loadReports);
+    $('reviewSearch').addEventListener('input',renderReviews);
+    $('reviewRatingFilter').addEventListener('change',renderReviews);
+    $('reportSearch').addEventListener('input',renderReports);
+    $('reportStatusFilter').addEventListener('change',renderReports);
     $('productSearch').addEventListener('input',renderProducts);
     $('sellerSearch').addEventListener('input',renderSellers);
     document.querySelectorAll('.admin-nav [data-panel]').forEach(button=>{
@@ -291,6 +390,8 @@
         if(button.dataset.panel==='productsPanel'&&!productCache.length) loadProducts();
         if(button.dataset.panel==='sellersPanel'&&!sellerCache.length) loadSellers();
         if(button.dataset.panel==='sellersPanel'&&!applicationCache.length) loadApplications();
+        if(button.dataset.panel==='reviewsPanel'&&!reviewCache.length) loadReviews();
+        if(button.dataset.panel==='reportsPanel'&&!reportCache.length) loadReports();
       });
     });
     async function verifyAdmin(session) {

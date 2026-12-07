@@ -3524,7 +3524,7 @@ function renderCart(){
       <div class="cart-thumb" data-open-product="${p.id}" style="background:${safeColor(p.bg)};cursor:pointer;">${escapeHtml(p.emoji)}</div>
       <div class="cart-info">
         <div class="pcard-name" data-open-product="${p.id}" style="cursor:pointer;">${escapeHtml(p.name)}</div>
-        <div class="pcard-price">${money(p.price)}</div>
+        <div class="pcard-price">${money(p.price)} × ${qty} = <strong>${money(p.price * qty)}</strong></div>
         ${overStock ? `<div style="color:var(--brick);font-size:0.75rem;font-weight:700;">Only ${stock} left — reduce quantity</div>` : (stock === 0 ? `<div style="color:var(--brick);font-size:0.75rem;font-weight:700;">Out of Stock</div>` : '')}
         <div class="cart-controls">
           <div class="qty">
@@ -3575,7 +3575,32 @@ function renderCart(){
     </label>
     ${selCount > 0 ? `<button class="mini-btn danger" id="cartDeleteSelectedBtn">Delete (${selCount})</button>` : ''}
     <span style="margin-left:auto;">Items subtotal · ${money(total)}</span>
-    <button class="checkout-btn" id="checkoutBtn">Checkout</button>`;
+    <button class="checkout-btn" id="checkoutBtn">Checkout</button>
+    <div id="cartDeliveryPreview" style="flex-basis:100%;width:100%;font-size:.8rem;color:var(--ink-soft);padding-top:4px;">Delivery charge: choose a delivery address to calculate</div>`;
+  refreshCartDeliveryQuote();
+}
+let cartDeliveryQuoteRequest = 0;
+async function refreshCartDeliveryQuote(){
+  const requestId = ++cartDeliveryQuoteRequest;
+  const out = document.getElementById('cartDeliveryPreview');
+  if (!out) return;
+  const ids = Object.keys(state.cart);
+  if (!ids.length) { out.textContent = 'Delivery charge: —'; return; }
+  if (!authState.user) { out.textContent = 'Delivery charge: sign in to calculate'; return; }
+  const shipTo = userAddresses.find(a => String(a.id) === String(state.selectedAddressId));
+  if (!shipTo) { out.textContent = 'Delivery charge: choose a delivery address to calculate'; return; }
+  const items = ids.map(id => ({ product_id: Number(id), quantity: Number(state.cart[id] || 0) })).filter(x => x.quantity > 0);
+  out.textContent = 'Calculating delivery charge…';
+  const shippingAddress = { label: shipTo.label, full_name: shipTo.full_name, phone: shipTo.phone, division: shipTo.division, district: shipTo.district, upazila: shipTo.upazila || null, area: shipTo.area, address: shipTo.address, landmark: shipTo.landmark };
+  const { data, error } = await sb.rpc('get_delivery_fee_quote', { p_items: items, p_shipping_address: shippingAddress, p_payment_method: 'cod' });
+  if (requestId !== cartDeliveryQuoteRequest) return;
+  const current = document.getElementById('cartDeliveryPreview');
+  if (!current) return;
+  if (error) { current.textContent = 'Delivery charge unavailable: ' + error.message; return; }
+  const fee = Number(data);
+  if (!Number.isFinite(fee) || fee < 0) { current.textContent = 'Delivery charge could not be calculated'; return; }
+  const subtotal = items.reduce((sum, item) => { const product = PRODUCTS.find(p => String(p.id) === String(item.product_id)); return sum + (product ? Number(product.price) * item.quantity : 0); }, 0);
+  current.innerHTML = 'Delivery charge (COD): <strong>' + money(fee) + '</strong> · Estimated total: <strong>' + money(subtotal + fee) + '</strong>';
 }
 async function deleteSelectedFromCart(){
   const ids = Array.from(state.cartSelected);

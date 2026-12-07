@@ -5656,10 +5656,13 @@ function adminOrderRowHtml(o, productMap){
   const sellerNames = adminSellerNamesForOrder(o, productMap || {});
   const dateLabel = o.created_at ? new Date(o.created_at).toLocaleDateString() : '—';
   const paymentLabel = o.payment_status || '—';
+  const isHiddenFromAdminList = (window.adminHiddenOrderIds instanceof Set) && window.adminHiddenOrderIds.has(String(o.id));
   return `
       <div class="admin-row">
-        <div class="pcard-name" style="display:block;flex:1;">Order #${o.id} · ${escapeHtml(o.profiles?.full_name || 'Unknown buyer')}<br><span class="pcard-meta">Seller: ${escapeHtml(sellerNames)} · ${dateLabel}<br>${money(Number(o.total))} · ${o.status} · Payment: ${escapeHtml(paymentLabel)}</span></div>
-        ${o.status === 'archived' ? `
+        <div class="pcard-name" style="display:block;flex:1;">Order #${o.id} · ${escapeHtml(o.profiles?.full_name || 'Unknown buyer')}<br><span class="pcard-meta">Seller: ${escapeHtml(sellerNames)} · ${dateLabel}<br>${money(Number(o.total))} · ${o.status} · Payment: ${escapeHtml(paymentLabel)}${isHiddenFromAdminList ? ' · Removed from Admin List' : ''}</span></div>
+        ${isHiddenFromAdminList ? `
+        <button class="mini-btn primary" data-order-unhide="${o.id}">Restore to List</button>
+        ` : o.status === 'archived' ? `
         ${(o.archived_from_status === 'pending' || o.archived_from_status === 'processing') ? `<button class="mini-btn primary" data-order-restore="${o.id}" data-restore-to="${o.archived_from_status}">Restore to ${o.archived_from_status === 'processing' ? 'Processing' : 'Pending'}</button>` : ''}
         <button class="mini-btn danger" data-order-permanent-delete="${o.id}">Delete</button>
         ` : `
@@ -8199,6 +8202,18 @@ document.addEventListener('click', async e => {
     if(!(window.adminHiddenOrderIds instanceof Set))window.adminHiddenOrderIds=new Set();
     window.adminHiddenOrderIds.add(String(id));
     toast(`Order #${id} Admin list থেকে সরানো হয়েছে। Order history অক্ষত আছে।`);
+    renderAdminOrders();
+    return;
+  }
+
+  const unhideOrderBtn = e.target.closest('[data-order-unhide]');
+  if (unhideOrderBtn) {
+    const id = Number(unhideOrderBtn.dataset.orderUnhide);
+    if (!Number.isSafeInteger(id) || id <= 0) { toast('Invalid order ID'); return; }
+    const { error } = await sb.from('admin_hidden_orders').delete().eq('order_id', id);
+    if (error) { toast('Restore to List failed: ' + error.message); return; }
+    if (window.adminHiddenOrderIds instanceof Set) window.adminHiddenOrderIds.delete(String(id));
+    toast(`Order #${id} আবার Admin Order List-এ ফিরিয়ে আনা হয়েছে। Order history অপরিবর্তিত আছে।`);
     renderAdminOrders();
     return;
   }

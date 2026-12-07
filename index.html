@@ -990,6 +990,10 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
         <div class="account-stat"><strong id="statSaved">0</strong><span>Saved items</span></div>
         <div class="account-stat"><strong>0</strong><span>Vouchers</span></div>
       </div>
+      <section id="buyerPaymentMethodsPanel" style="margin:0 16px 18px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);">
+        <h3 style="font-size:1rem;font-weight:800;margin:0 0 10px;">Payment Methods</h3>
+        <div id="buyerPaymentMethodsList"><p class="muted">Loading payment methods…</p></div>
+      </section>
       <div class="account-list">
         <button class="account-row" data-goto="settings">Settings</button>
         <button class="account-row" type="button" id="buyerPaymentMethodsBtn">Payment Methods</button>
@@ -4525,6 +4529,25 @@ async function ensureProfile(user){
   if (error) console.error('Failed to save profile:', error);
 }
 
+async function renderBuyerPaymentMethods(){
+  const list=$('#buyerPaymentMethodsList');
+  if(!list) return;
+  list.innerHTML='<p class="muted">Loading payment methods…</p>';
+  const cfg=await readPublicPaymentSettings();
+  const methods=[
+    {id:'bkash',name:'bKash',number:cfg.bkash_number,enabled:cfg.bkash_enabled===true,logo:'৳',color:'#d51d53'},
+    {id:'nagad',name:'Nagad',number:cfg.nagad_number,enabled:cfg.nagad_enabled===true,logo:'ন',color:'#ef6b22'},
+    {id:'card',name:'Credit / Debit Card',note:cfg.card_note,enabled:cfg.card_enabled===true,logo:'💳',color:'#2775ca'},
+    {id:'rocket',name:'Rocket',number:cfg.rocket_number,enabled:cfg.rocket_enabled===true,logo:'◉',color:'#8b58a8'},
+    {id:'cod',name:'Cash on Delivery',enabled:cfg.cod_enabled===true,logo:'💵',color:'#43a6c8'}
+  ];
+  list.innerHTML=methods.map(m=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 8px;border-top:1px solid var(--line);">
+      <span style="width:32px;text-align:center;font-size:1.3rem;font-weight:800;color:${m.color}">${m.logo}</span>
+      <span style="flex:1;min-width:0;"><strong style="font-size:.88rem;">${m.name}</strong><small style="display:block;color:var(--ink-soft);font-size:.74rem;margin-top:2px;">${m.number?'Merchant: '+escapeHtml(m.number):escapeHtml(m.note||(m.id==='cod'?'Pay when your order arrives':m.id==='card'?'Gateway setup pending':'Merchant details not added yet'))}</small></span>
+      <span style="font-size:.7rem;font-weight:800;color:${m.enabled?'#16834b':'#8a8f98'}">${m.enabled?'Available':'Unavailable'}</span>
+    </div>`).join('')+`<p class="muted" style="font-size:.75rem;line-height:1.45;margin:10px 0 0;">${escapeHtml(cfg.instructions||'Online payments will be accepted only after secure gateway verification is enabled.')}</p>`;
+}
 async function showBuyerPaymentMethods(){
   const cfg=await readPublicPaymentSettings();
   const methods=[
@@ -4564,6 +4587,7 @@ async function renderAccount(){
     const { count } = await sb.from('orders').select('*', { count: 'exact', head: true })
       .eq('user_id', authState.user.id).not('status', 'in', '(delivered,cancelled,returned)');
     $('#statOrders').textContent = count ?? 0;
+    await renderBuyerPaymentMethods();
 
     // Only show the "Admin panel" entry to accounts whose profile role is admin.
     // Customers and sellers never see this button (the backend still enforces

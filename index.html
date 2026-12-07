@@ -9526,13 +9526,26 @@ init();
     if(currentDistrictFolder) window.__orhanoDistrictFolderWasOpen=currentDistrictFolder.open;
     if(!window.sb && typeof sb==='undefined'){say('Database client is not ready.',true);return;}
     say('Loading delivery settings…');
-    const [c,z,r]=await Promise.all([
+    const [c,z]=await Promise.all([
       sb.from('courier_partners').select('*').order('name'),
-      sb.from('delivery_zones').select('*').order('priority').order('name'),
-      sb.from('delivery_rate_cards').select('*, courier_partners(name), origin:delivery_zones!delivery_rate_cards_origin_zone_id_fkey(name,code,division,district,upazila), destination:delivery_zones!delivery_rate_cards_destination_zone_id_fkey(name,code,division,district,upazila)').order('created_at',{ascending:false}).limit(200)
+      sb.from('delivery_zones').select('*').order('priority').order('name')
     ]);
-    if(c.error||z.error||r.error){say('Could not load delivery data: '+[c.error,z.error,r.error].filter(Boolean).map(e=>e.message).join(' | '),true);return;}
-    const couriers=c.data||[], zones=z.data||[], rates=r.data||[];
+    if(c.error||z.error){say('Could not load delivery data: '+[c.error,z.error].filter(Boolean).map(e=>e.message).join(' | '),true);return;}
+    // Supabase returns only a bounded page of rows. Fetch every rate card in
+    // stable 1,000-row pages so all Bangladesh districts appear in the folders.
+    const rates=[];
+    const ratePageSize=1000;
+    for(let offset=0;;offset+=ratePageSize){
+      const page=await sb.from('delivery_rate_cards')
+        .select('*, courier_partners(name), origin:delivery_zones!delivery_rate_cards_origin_zone_id_fkey(name,code,division,district,upazila), destination:delivery_zones!delivery_rate_cards_destination_zone_id_fkey(name,code,division,district,upazila)')
+        .order('created_at',{ascending:false}).order('id',{ascending:true})
+        .range(offset,offset+ratePageSize-1);
+      if(page.error){say('Could not load delivery rates: '+page.error.message,true);return;}
+      rates.push(...(page.data||[]));
+      if(!page.data||page.data.length<ratePageSize)break;
+      if(offset>=49000){say('Delivery rate list exceeded the safe loading limit. Please contact support.',true);return;}
+    }
+    const couriers=c.data||[], zones=z.data||[];
     // Hydrate the bulk editor from the persisted Pathao rate cards; never leave
     // stale hard-coded defaults in the form after an admin has changed rates.
     const pathaoCourier=couriers.find(x=>x.code==='pathao');

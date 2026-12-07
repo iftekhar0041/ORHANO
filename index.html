@@ -9917,8 +9917,21 @@ init();
     if(toggle){const {error}=await sb.from('seller_pickup_addresses').update({is_active:toggle.dataset.active!=='true',is_default:false}).eq('id',toggle.dataset.pickupToggle).eq('seller_id',authState.user.id);if(error){notice('Status update failed: '+error.message,true);return;}await load();}
   });
   document.addEventListener('change',ev=>{if(ev.target===divisionField())refreshPickupDistricts();});
-  const observer=new MutationObserver(()=>{const v=byId('view-seller');if(v&&v.classList.contains('active')&&byId('sellerBody')?.style.display!=='none'&&byId('sellerPickupManagement')?.dataset.loaded!=='yes'){byId('sellerPickupManagement').dataset.loaded='yes';load();}});
-  document.addEventListener('DOMContentLoaded',()=>{const v=byId('view-seller');if(v)observer.observe(v,{attributes:true,attributeFilter:['class']});});
+  let pickupLoadStarted=false;
+  const watchPickup=()=>{
+    const v=byId('view-seller'),body=byId('sellerBody'),section=byId('sellerPickupManagement');
+    if(v&&v.classList.contains('active')&&body&&body.style.display!=='none'&&section&&!pickupLoadStarted){
+      pickupLoadStarted=true;section.dataset.loaded='yes';load().catch(err=>{pickupLoadStarted=false;notice('Could not initialize pickup address form: '+(err?.message||String(err)),true);});
+    }
+  };
+  const observer=new MutationObserver(watchPickup);
+  const attachPickupWatch=()=>{
+    const v=byId('view-seller'),body=byId('sellerBody');
+    if(v)observer.observe(v,{attributes:true,attributeFilter:['class']});
+    if(body)observer.observe(body,{attributes:true,attributeFilter:['style','class']});
+    watchPickup();
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attachPickupWatch,{once:true});else attachPickupWatch();
 })();
 </script>
 

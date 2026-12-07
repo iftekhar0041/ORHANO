@@ -9520,7 +9520,7 @@ init();
       ev.preventDefault();
       ev.stopPropagation();
       folder.open=!folder.open;
-      if(folder.open&&folder.classList.contains('delivery-rate-district-folder')&&typeof window.__orhanoLoadRateDistrict==='function')window.__orhanoLoadRateDistrict(folder);
+      if(folder.open&&folder.classList.contains('delivery-rate-district-folder')&&typeof window.__orhanoLoadRateDistrict==='function')window.__orhanoLoadRateDistrict(folder);if(folder.open&&folder.classList.contains('delivery-rate-origin-folder')&&typeof window.__orhanoLoadRateOrigin==='function')window.__orhanoLoadRateOrigin(folder);
       const chevron=summary.querySelector('.delivery-chevron');
       if(chevron)chevron.style.transform=folder.open?'rotate(180deg)':'rotate(0deg)';
     },true);

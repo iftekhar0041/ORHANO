@@ -3879,7 +3879,8 @@ async function renderOrders(){
         <button class="mini-btn danger" data-order-cancel="${o.id}">Cancel order</button>
       </div>` : ''}
       ${o.status === 'delivered' ? `
-      <div class="order-card-head"><button class="mini-btn" data-refund-request="${o.id}" data-refund-amount="${Number(o.total)}">Request refund / return</button></div>` : ''}
+      ${o.payment_status !== 'paid' ? '<p class="pcard-meta" style="padding:0 12px 8px;margin:0;">Return request করা যাবে। তবে মূল পেমেন্ট/COD টাকা নিশ্চিতভাবে পাওয়া না পর্যন্ত Refund দেওয়া হবে না।</p>' : ''}
+      <div class="order-card-head"><button class="mini-btn" data-refund-request="${o.id}" data-refund-amount="${Number(o.total)}">Request return / refund</button></div>` : ''}
     </div>`).join('');
 
   const manualOrders=data.filter(o=>['bkash','nagad','rocket'].includes(String(o.payment_method||'').toLowerCase()) && o.payment_status!=='paid');

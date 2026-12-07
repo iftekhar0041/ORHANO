@@ -1531,6 +1531,13 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
     </div>
     <div class="admin-list" id="adminPaymentsList"></div>
     <div class="section-head" style="padding:14px 16px 0;">
+      <h2 style="font-size:1rem;">Manual payment verification</h2>
+      <button type="button" class="mini-btn" id="paymentSubmissionsRefreshBtn">Refresh</button>
+    </div>
+    <p class="muted" style="padding:0 16px;font-size:.72rem;">Review buyer Transaction IDs. Approve only after checking the actual merchant account transaction.</p>
+    <div id="paymentSubmissionsNotice" class="muted" role="status" aria-live="polite" style="padding:0 16px;font-size:.78rem;"></div>
+    <div class="admin-list" id="paymentSubmissionsList"></div>
+    <div class="section-head" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Cancelled &amp; returned orders</h2>
     </div>
     <p class="muted" style="padding:0 16px;font-size:0.72rem;">This section shows order-status history only. Actual refund requests and transfer processing are managed separately below.</p>
@@ -5646,6 +5653,85 @@ function populateAdminPaymentStatusFilter(){
   select.value = current;
 }
 
+let adminPaymentSubmissionsCache = [];
+async function loadAdminPaymentSubmissions(){
+  const notice=$('#paymentSubmissionsNotice');
+  const list=$('#paymentSubmissionsList');
+  if(notice) notice.textContent='Loading payment submissions…';
+  const {data,error}=await sb.from('payment_submissions')
+    .select('id,order_id,user_id,payment_method,transaction_id,sender_number,status,admin_note,created_at,profiles(full_name)')
+    .order('created_at',{ascending:false}).limit(200);
+  if(error){
+    console.error('Payment submissions load failed:',error);
+    if(notice) notice.textContent='Could not load payment submissions: '+error.message;
+    if(list) list.innerHTML='';
+    return;
+  }
+  adminPaymentSubmissionsCache=data||[];
+  renderAdminPaymentSubmissions();
+}
+function renderAdminPaymentSubmissions(){
+  const list=$('#paymentSubmissionsList');
+  const notice=$('#paymentSubmissionsNotice');
+  if(!list) return;
+  const pending=adminPaymentSubmissionsCache.filter(x=>x.status==='pending').length;
+  if(notice) notice.textContent=adminPaymentSubmissionsCache.length
+    ? adminPaymentSubmissionsCache.length+' submission(s) · '+pending+' awaiting review'
+    : 'No Transaction IDs submitted yet.';
+  list.innerHTML=adminPaymentSubmissionsCache.length ? adminPaymentSubmissionsCache.map(x=>`
+    <div class="admin-row" style="align-items:flex-start;">
+      <div class="pcard-name" style="display:block;flex:1;min-width:0;">
+        Order #${escapeHtml(String(x.order_id))} · ${escapeHtml(x.profiles?.full_name||'Buyer')}<br>
+        <span class="pcard-meta">${escapeHtml(String(x.payment_method||'').toUpperCase())} · Txn ID: <strong>${escapeHtml(x.transaction_id)}</strong><br>
+        Sender: ${escapeHtml(x.sender_number||'Not provided')} · Submitted: ${x.created_at?new Date(x.created_at).toLocaleString():'—'}<br>
+        Status: ${escapeHtml(x.status)}${x.admin_note?' · Note: '+escapeHtml(x.admin_note):''}</span>
+      </div>
+      ${x.status==='pending'?`
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="mini-btn primary" data-payment-submission-approve="${escapeHtml(x.id)}">Approve</button>
+          <button type="button" class="mini-btn danger" data-payment-submission-reject="${escapeHtml(x.id)}">Reject</button>
+        </div>`:''}
+    </div>`).join(''):'<p class="muted">No manual payment submissions.</p>';
+}
+async function reviewPaymentSubmission(id,approved){
+  const row=adminPaymentSubmissionsCache.find(x=>String(x.id)===String(id));
+  if(!row||row.status!=='pending') return;
+  const note=approved?'':(window.prompt('Reason for rejecting this payment (optional):')||'');
+  if(!approved && note===null) return;
+  const action=approved?'approve':'reject';
+  if(!window.confirm((approved?'Approve':'Reject')+' Transaction ID for Order #'+row.order_id+'?')) return;
+  try{
+    const {data:updated,error:updateError}=await sb.from('payment_submissions')
+      .update({status:approved?'approved':'rejected',admin_note:note||null,reviewed_by:authState.user.id,reviewed_at:new Date().toISOString()})
+      .eq('id',id).eq('status','pending').select('id').maybeSingle();
+    if(updateError) throw updateError;
+    if(!updated) throw new Error('Submission was already reviewed or is no longer available.');
+    if(approved){
+      const {error:orderError}=await sb.from('orders').update({payment_status:'paid'})
+        .eq('id',row.order_id).eq('payment_method',row.payment_method);
+      if(orderError) throw orderError;
+    }
+    toast(approved?'Payment approved. Order marked paid.':'Payment rejected.');
+    await loadAdminPaymentSubmissions();
+    const {data:orders}=await sb.from('orders').select('id,total,status,payment_status,created_at,profiles(full_name),order_items(quantity,price_at_purchase,product_id)').order('created_at',{ascending:false}).limit(20);
+    adminVisibleOrdersCache=orders||[];
+    const {data:allOrders}=await fetchAllAdminOrdersForRevenue();
+    if(allOrders) adminRevenueOrdersCache=allOrders;
+    renderAdminPayments();
+  }catch(error){
+    console.error('Payment review failed:',error);
+    toast('Could not '+action+' payment: '+(error.message||'Please try again'));
+    await loadAdminPaymentSubmissions();
+  }
+}
+document.addEventListener('click',event=>{
+  const approve=event.target?.closest('[data-payment-submission-approve]');
+  const reject=event.target?.closest('[data-payment-submission-reject]');
+  if(approve) reviewPaymentSubmission(approve.dataset.paymentSubmissionApprove,true);
+  else if(reject) reviewPaymentSubmission(reject.dataset.paymentSubmissionReject,false);
+  else if(event.target?.closest('#paymentSubmissionsRefreshBtn')) loadAdminPaymentSubmissions();
+});
+
 function renderAdminPayments(){
   const container = $('#adminPaymentsList');
   if (!container) return;
@@ -6258,6 +6344,7 @@ async function renderAdmin(){
   const { data: selfProfile, error: selfErr } = await sb.from('profiles').select('role').eq('id', authState.user.id).single();
   if (selfErr || selfProfile?.role !== 'admin') return;
   await loadAdminPaymentSettings();
+  await loadAdminPaymentSubmissions();
 
   $('#adminUsers').textContent = '…';
   $('#adminSellers').textContent = '…';

@@ -3941,14 +3941,15 @@ async function choosePaymentMethod(shipTo){
       {id:'installments',name:'Installments',sub:'Not available yet',logoType:'installments',enabled:false},
       {id:'cod',name:'Cash on Delivery',sub:'Cash on Delivery',logoType:'cod',enabled:cfg.cod_enabled===true}
     ];
-    let selected=(methods.find(m=>m.id==='bkash'&&m.enabled)||methods.find(m=>m.id==='cod'&&m.enabled)||methods.find(m=>m.enabled)||{}).id||null;
+    // Require an explicit buyer selection so tapping bKash/Nagad reveals its instructions.
+    let selected=null;
     if(!selected){toast('No payment methods are currently available. Please contact support.');resolve(null);return;}
     const backdrop=document.createElement('div');
     backdrop.className='payment-picker-backdrop';
     const option=m=>`<button type="button" class="payment-method-option ${selected===m.id?'selected':''}" data-payment-method="${m.id}" ${m.enabled?'':'disabled'}>
       <span class="payment-method-logo">${m.logoUrl?`<img src="${m.logoUrl}" alt="${m.name} logo" loading="lazy">`:m.logoType==='card'?'<span style="font-size:30px;color:#3ba8dc;">▣</span>':m.logoType==='installments'?'<span style="font-size:27px;color:#a8a8a8;">▦</span>':'<span style="font-size:27px;color:#85cce7;">▣</span>'}</span>
       <span class="payment-method-copy"><strong>${m.name}</strong><small>${m.sub}</small></span>
-      ${m.id==='bkash'&&m.enabled?'<span class="payment-method-radio" aria-hidden="true"></span>':'<span class="payment-method-arrow" aria-hidden="true">›</span>'}
+      ${m.enabled?'<span class="payment-method-radio" aria-hidden="true"></span>':'<span class="payment-method-arrow" aria-hidden="true">›</span>'}
     </button>${selected===m.id&&['bkash','nagad','rocket'].includes(m.id)?(()=>{const number=String(cfg[m.id+'_number']||'').trim();const instructions=String(cfg.instructions||'').trim();return `<div class="payment-transfer-details" style="background:#fff;border:1px solid #d8e2f2;border-radius:12px;padding:14px 16px;margin:8px 0 14px;color:#202938;"><strong style="display:block;font-size:.95rem;margin-bottom:7px;">${m.name} — Send Money</strong><div style="font-size:.8rem;color:#667085;">Send payment to this personal account number:</div><div style="font-size:1.3rem;font-weight:800;letter-spacing:.04em;color:#172b55;user-select:all;margin:5px 0 9px;">${escapeHtml(number)}</div><div style="font-size:.82rem;line-height:1.55;white-space:pre-line;color:#344054;">${escapeHtml(instructions||'Open '+m.name+', choose Send Money, and send the exact order amount. Keep your Transaction ID.')}</div><div style="font-size:.74rem;color:#8a5a12;background:#fff7e6;padding:9px 10px;border-radius:8px;margin-top:9px;">Use Send Money, not Merchant Payment. Admin will verify your Transaction ID before marking the order paid.</div></div>`})():''}`;
     const draw=()=>{
       backdrop.innerHTML=`
@@ -3961,17 +3962,19 @@ async function choosePaymentMethod(shipTo){
           <div class="payment-picker-section" style="margin-top:32px;">Other Payment Methods</div>
           ${methods.slice(1).filter(m=>m.enabled || m.id==='cod').map(option).join('')}
           <div class="payment-picker-trust"><span>✓ Norton Secured</span><span>PCI Security</span><span>Verified by VISA</span><span>Mastercard SecureCode</span></div>
-          <button type="button" class="payment-picker-confirm" data-payment-confirm>Confirm Selection</button>
+          <button type="button" class="payment-picker-confirm" data-payment-confirm ${selected?'':'disabled style="opacity:.5;cursor:not-allowed"'}>Confirm Selection</button>
         </section>`;
     };
     draw();
     const finish=value=>{backdrop.remove();resolve(value);};
     backdrop.addEventListener('click',e=>{
-      if(e.target===backdrop||e.target.closest('[data-payment-close]')){finish(null);return;}
-      if(e.target.closest('[data-change-shipping]')){finish('__edit_shipping__');return;}
-      const opt=e.target.closest('[data-payment-method]');
-      if(opt){selected=opt.dataset.paymentMethod;draw();return;}
-      if(e.target.closest('[data-payment-confirm]'))finish(selected);
+      const target=e.target instanceof Element?e.target:e.target?.parentElement;
+      if(!target)return;
+      if(target===backdrop||target.closest('[data-payment-close]')){finish(null);return;}
+      if(target.closest('[data-change-shipping]')){finish('__edit_shipping__');return;}
+      const opt=target.closest('[data-payment-method]');
+      if(opt&&!opt.disabled){selected=opt.dataset.paymentMethod;draw();return;}
+      if(target.closest('[data-payment-confirm]')&&selected)finish(selected);
     });
     document.body.appendChild(backdrop);
   });

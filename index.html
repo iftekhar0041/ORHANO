@@ -9535,13 +9535,33 @@ init();
         return;
       }
       const orderIds = visibleOrderRows.map(r => r.id);
-      const [{ data: items, error: itemsError }, { data: orderDetails, error: detailsError }] = await Promise.all([
+      const [{ data: items, error: itemsError }, { data: orderDetails, error: detailsError }, { data: shipments, error: shipmentsError }, { data: couriers, error: couriersError }] = await Promise.all([
         sb.from('order_items').select('id, order_id, product_id, quantity, price_at_purchase, products!inner(id, name, seller_id)')
           .in('order_id', orderIds).eq('products.seller_id', authState.user.id),
-        sb.from('orders').select('id, shipping_address, payment_method, payment_status').in('id', orderIds)
+        sb.from('orders').select('id, shipping_address, payment_method, payment_status').in('id', orderIds),
+        sb.from('shipments').select('id, order_id, courier_id, status, tracking_number, courier_reference, shipped_at, delivered_at').in('order_id', orderIds).eq('seller_id', authState.user.id),
+        sb.from('courier_partners').select('id, name, code').eq('is_active', true).order('name')
       ]);
       if (itemsError) throw itemsError;
       if (detailsError) throw detailsError;
+      if (shipmentsError) throw shipmentsError;
+      if (couriersError) throw couriersError;
+      const shipmentRows = shipments || [];
+      const shipmentIds = shipmentRows.map(row => row.id);
+      let trackingRows = [];
+      if (shipmentIds.length) {
+        const { data, error } = await sb.from('shipment_tracking_events')
+          .select('id, shipment_id, status, description, location, event_time')
+          .in('shipment_id', shipmentIds).order('event_time', { ascending: false });
+        if (error) throw error;
+        trackingRows = data || [];
+      }
+      const shipmentByOrder = new Map(shipmentRows.map(row => [String(row.order_id), row]));
+      const eventsByShipment = new Map();
+      trackingRows.forEach(event => {
+        if (!eventsByShipment.has(String(event.shipment_id))) eventsByShipment.set(String(event.shipment_id), []);
+        eventsByShipment.get(String(event.shipment_id)).push(event);
+      });
       const byOrder = new Map();
       (items || []).forEach(item => {
         const key = String(item.order_id);
@@ -9585,17 +9605,31 @@ init();
         const deliveryHtml = addressHtml || '<div>Delivery details are not available for this order.</div>';
         const paymentHtml = '<div><strong>Payment method:</strong> ' + escapeHtml(paymentLabel(detail.payment_method)) + '</div>' +
           '<div><strong>Payment status:</strong> ' + escapeHtml(String(detail.payment_status || 'Not specified').replace(/_/g, ' ')) + '</div>';
+        const shipment = shipmentByOrder.get(String(order.id));
+        const courierOptions = (couriers || []).map(c => '<option value="' + escapeHtml(c.id) + '"' + (shipment && shipment.courier_id === c.id ? ' selected' : '') + '>' + escapeHtml(c.name) + '</option>').join('');
+        const shipmentEvents = shipment ? (eventsByShipment.get(String(shipment.id)) || []) : [];
+        const trackingHtml = shipment
+          ? '<div style="margin-top:10px;padding:10px;background:var(--paper);border-radius:9px;"><strong>Courier:</strong> ' + escapeHtml((couriers || []).find(c => c.id === shipment.courier_id)?.name || 'Not assigned') +
+            '<div><strong>Shipment:</strong> ' + escapeHtml(String(shipment.status || 'pending').replace(/_/g, ' ')) + '</div>' +
+            (shipment.tracking_number ? '<div><strong>Tracking number:</strong> ' + escapeHtml(shipment.tracking_number) + '</div>' : '') +
+            (shipment.courier_reference ? '<div><strong>Courier reference:</strong> ' + escapeHtml(shipment.courier_reference) + '</div>' : '') +
+            (shipmentEvents.length ? '<div style="margin-top:8px;"><strong>Tracking history</strong>' + shipmentEvents.map(ev => '<div style="border-left:2px solid var(--teal);padding:4px 0 4px 9px;margin:5px 0;"><strong>' + escapeHtml(String(ev.status).replace(/_/g, ' ')) + '</strong> · ' + escapeHtml(new Date(ev.event_time).toLocaleString()) + '<div class="pcard-meta">' + escapeHtml(ev.description) + (ev.location ? ' · ' + escapeHtml(ev.location) : '') + '</div></div>').join('') + '</div>' : '') +
+            '</div>' : '';
         const canShip = String(order.status).toLowerCase() === 'processing';
         const isCancelled = String(order.status).toLowerCase() === 'cancelled';
         const statusAction = canShip
-          ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;border-top:1px solid var(--line);padding-top:10px;">' +
-              '<span class="pcard-meta">Ready to hand over to courier?</span>' +
-              '<button type="button" class="mini-btn" data-seller-mark-shipped="' + escapeHtml(String(order.id)) + '">Mark as Shipped</button></div>'
+          ? (shipment && ['picked_up','in_transit','out_for_delivery','delivered'].includes(shipment.status)
+              ? trackingHtml
+              : '<form data-seller-dispatch-form="' + escapeHtml(String(order.id)) + '" style="display:grid;gap:8px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px;">' +
+                  '<strong>Dispatch to courier</strong><label class="pcard-meta">Courier</label><select name="courier_id" required style="padding:10px;border:1px solid var(--line);border-radius:8px;background:white;"><option value="">Select courier</option>' + courierOptions + '</select>' +
+                  '<label class="pcard-meta">Tracking number</label><input name="tracking_number" required maxlength="160" placeholder="Enter courier tracking number" style="padding:10px;border:1px solid var(--line);border-radius:8px;">' +
+                  '<label class="pcard-meta">Courier reference (optional)</label><input name="courier_reference" maxlength="160" placeholder="Courier booking/reference ID" style="padding:10px;border:1px solid var(--line);border-radius:8px;">' +
+                  '<button type="submit" class="mini-btn">Confirm dispatch & mark Shipped</button></form>')
           : (isCancelled
               ? '<div style="display:flex;justify-content:flex-end;margin-top:10px;"><button type="button" class="mini-btn" data-seller-hide-order="' + escapeHtml(String(order.id)) + '">Remove from List</button></div>'
               : (String(order.status).toLowerCase() === 'shipped'
-                  ? '<p class="pcard-meta" style="margin-top:10px;">Shipped — delivery confirmation is handled by the courier or Admin.</p>'
-                  : ''));
+                  ? trackingHtml + '<p class="pcard-meta" style="margin-top:10px;">Delivery confirmation is handled by the courier or Admin.</p>'
+                  : trackingHtml));
         return '<article class="admin-row" style="display:block;margin-bottom:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);">' +
           '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;">' +
             '<strong>Order #' + escapeHtml(String(order.id)) + '</strong>' +
@@ -9613,23 +9647,31 @@ init();
     }
   }
 
-  async function markSellerOrderShipped(orderId, button) {
-    if (!authState.user || !orderId) return;
-    if (!window.confirm('Confirm that you have packed this order and handed it to the courier?')) return;
-    if (button) { button.disabled = true; button.textContent = 'Updating…'; }
+  async function dispatchSellerOrder(form) {
+    if (!authState.user || !form) return;
+    const orderId = form.getAttribute('data-seller-dispatch-form');
+    const values = new FormData(form);
+    const courierId = String(values.get('courier_id') || '');
+    const trackingNumber = String(values.get('tracking_number') || '').trim();
+    const courierReference = String(values.get('courier_reference') || '').trim();
+    if (!courierId || !trackingNumber) { toast('Courier and tracking number are required.'); return; }
+    if (!window.confirm('Confirm that this parcel has been handed over to the selected courier with this tracking number?')) return;
+    const button = form.querySelector('button[type="submit"]');
+    if (button) { button.disabled = true; button.textContent = 'Dispatching…'; }
     try {
-      const { data, error } = await sb.from('orders')
-        .update({ status: 'shipped' })
-        .eq('id', orderId)
-        .eq('status', 'processing')
-        .select('id,status');
+      const { data, error } = await sb.rpc('seller_dispatch_order', {
+        p_order_id: Number(orderId),
+        p_courier_id: courierId,
+        p_tracking_number: trackingNumber,
+        p_courier_reference: courierReference || null
+      });
       if (error) throw error;
-      if (!data || data.length !== 1) throw new Error('Order is no longer Processing or you are not authorized to update it.');
-      toast('Order marked as Shipped');
+      if (!data || Number(data.order_id) !== Number(orderId) || data.order_status !== 'shipped') throw new Error('Dispatch confirmation was not returned.');
+      toast('Courier dispatch saved. Tracking is now available.');
       await renderSellerV4();
     } catch (err) {
-      toast('Could not update order: ' + (err.message || 'Please try again.'));
-      if (button) { button.disabled = false; button.textContent = 'Mark as Shipped'; }
+      toast('Could not dispatch order: ' + (err.message || 'Please try again.'));
+      if (button) { button.disabled = false; button.textContent = 'Confirm dispatch & mark Shipped'; }
     }
   }
 
@@ -9648,12 +9690,15 @@ init();
     await renderSellerV4();
   }
 
+  document.addEventListener('submit', event => {
+    const form = event.target.closest('form[data-seller-dispatch-form]');
+    if (!form) return;
+    event.preventDefault();
+    dispatchSellerOrder(form);
+  });
   document.addEventListener('click', event => {
     const hideButton=event.target.closest('[data-seller-hide-order]');
-    if(hideButton){hideSellerCancelledOrder(hideButton.getAttribute('data-seller-hide-order'),hideButton);return;}
-    const button = event.target.closest('[data-seller-mark-shipped]');
-    if (!button) return;
-    markSellerOrderShipped(button.getAttribute('data-seller-mark-shipped'), button);
+    if(hideButton) hideSellerCancelledOrder(hideButton.getAttribute('data-seller-hide-order'),hideButton);
   });
 
   async function openAdminSettings() {

@@ -9383,6 +9383,11 @@ init();
         const isManual=['bkash','nagad','rocket'].includes(V4.payment);
         const transactionId=String(el.querySelector('#v4TransactionId')?.value||'').trim();
         if(!quoteReady||quoteBusy){toast('Please wait while the delivery charge is calculated.');return;}
+        if(isManual&&(transactionId.length<4||transactionId.length>120)){
+          toast('Send the exact total using Send Money, then enter the Transaction ID before placing the order.');
+          el.querySelector('#v4TransactionId')?.focus();
+          return;
+        }
         btn.disabled = true; btn.textContent='Placing order…';
         const shippingAddress = {
           label: address.label, full_name: address.full_name, phone: address.phone,
@@ -9400,6 +9405,18 @@ init();
           if(rpcErr) throw rpcErr;
           const orderId=Array.isArray(rpcResult)?rpcResult[0]?.order_id:rpcResult?.order_id;
           if(!orderId) throw new Error('Order response was incomplete. Check My Orders before retrying.');
+          if(isManual){
+            const {error:submissionError}=await sb.from('payment_submissions').insert({
+              order_id:orderId,user_id:authState.user.id,payment_method:V4.payment,transaction_id:transactionId
+            });
+            if(submissionError){
+              console.error('Payment submission save failed:',submissionError);
+              closeModal();
+              toast('Order #'+orderId+' was created, but Transaction ID was not saved. Contact Admin; do not place the order again.');
+              goto('orders');
+              return;
+            }
+          }
           for(const x of items){
             delete state.cart[x.p.id];
             if(authState.user) await removeCartItemFromDB(x.p.id);
@@ -9409,7 +9426,7 @@ init();
           await loadProductsFromDB();
           if(state.view==='search')runSearch();
           closeModal();
-          toast(isManual?'Order #'+orderId+' placed. Pay now and submit Transaction ID from My Orders.':'Order #'+orderId+' placed successfully');
+          toast(isManual?'Order #'+orderId+' placed. Payment is pending Admin verification.':'Order #'+orderId+' placed successfully');
           goto('orders');
         }catch(err){
           console.error('V4 checkout failed:',err);

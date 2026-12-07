@@ -1525,8 +1525,14 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       <p class="muted" style="font-size:.74rem;margin:0 0 10px;">Removed from List অর্ডার এখানে পাওয়া যাবে এবং Restore করা যাবে। Permanently deleted অর্ডারের শুধু audit record থাকবে—সেটি Restore করা যাবে না।</p>
       <h3 style="font:700 .88rem Manrope,sans-serif;margin:12px 0 6px;">Removed from Admin List</h3>
       <div class="admin-list" id="adminHiddenOrderHistory"><p class="muted">Loading…</p></div>
-      <h3 style="font:700 .88rem Manrope,sans-serif;margin:16px 0 6px;">Permanently Deleted Orders (Audit)</h3>
-      <div class="admin-list" id="adminDeletedOrderHistory"><p class="muted">Loading…</p></div>
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line);">
+        <button type="button" class="mini-btn" id="adminDeletedOrderAuditToggle" aria-expanded="false" aria-controls="adminDeletedOrderAuditPanel">View Permanently Deleted Orders (Audit)</button>
+        <span class="pcard-meta" id="adminDeletedOrderAuditCount" style="margin-left:8px;">History hidden</span>
+        <div id="adminDeletedOrderAuditPanel" hidden>
+          <h3 style="font:700 .88rem Manrope,sans-serif;margin:12px 0 6px;">Permanently Deleted Orders (Audit)</h3>
+          <div class="admin-list" id="adminDeletedOrderHistory"><p class="muted">Click “View” to load audit history.</p></div>
+        </div>
+      </div>
     </section>
     <div class="section-head" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Payments</h2>
@@ -5718,7 +5724,7 @@ function renderAdminOrders(){
 
 async function loadAdminOrderHistory(){
  const hiddenBox=$('#adminHiddenOrderHistory'),deletedBox=$('#adminDeletedOrderHistory');
- if(!hiddenBox||!deletedBox)return;
+ if(!hiddenBox)return;
  const hiddenIds=window.adminHiddenOrderIds instanceof Set?window.adminHiddenOrderIds:new Set();
  const productMap={};(adminProductsCache||[]).forEach(p=>{productMap[p.id]=p.profiles?.full_name||'Unknown seller';});
  const hiddenOrders=(adminRevenueOrdersCache||[]).filter(o=>hiddenIds.has(String(o.id)));
@@ -5726,10 +5732,13 @@ async function loadAdminOrderHistory(){
   const sellers=adminSellerNamesForOrder(o,productMap);
   return '<div class="admin-row"><div style="flex:1;min-width:0"><strong>Order #'+escapeHtml(String(o.id))+'</strong><div class="pcard-meta">'+escapeHtml(o.profiles?.full_name||'Unknown buyer')+' · '+escapeHtml(sellers)+' · '+escapeHtml(o.status||'—')+' · '+money(Number(o.total)||0)+'</div></div><button type="button" class="mini-btn primary" data-order-unhide="'+escapeHtml(String(o.id))+'">Restore to List</button></div>';
  }).join(''):'<p class="muted">No orders removed from the Admin List.</p>';
+ if(!deletedBox || $('#adminDeletedOrderAuditPanel')?.hidden)return;
  deletedBox.innerHTML='<p class="muted">Loading deleted-order audit…</p>';
  const {data,error}=await sb.from('order_deletion_audit').select('id,order_id,buyer_id,status,total,payment_method,payment_status,items,deleted_by,deleted_at').order('deleted_at',{ascending:false}).limit(200);
  if(error){deletedBox.innerHTML='<p class="muted" style="color:var(--brick)">Could not load deleted-order history: '+escapeHtml(error.message)+'</p>';return;}
- deletedBox.innerHTML=(data||[]).length?(data||[]).map(a=>{
+ const rows=data||[];
+ const count=$('#adminDeletedOrderAuditCount');if(count)count.textContent=rows.length+' record(s)';
+ deletedBox.innerHTML=rows.length?rows.map(a=>{
   const itemCount=Array.isArray(a.items)?a.items.length:0;
   const itemNames=Array.isArray(a.items)?a.items.map(i=>i.product_name||i.name||'Item').slice(0,3).join(', '):'';
   return '<div class="admin-row"><div style="flex:1;min-width:0"><strong>Order #'+escapeHtml(String(a.order_id))+' · Permanently deleted</strong><div class="pcard-meta">'+escapeHtml(a.status||'—')+' · '+money(Number(a.total)||0)+' · '+escapeHtml(a.payment_method||'—')+' / '+escapeHtml(a.payment_status||'—')+'</div><div class="pcard-meta">'+escapeHtml(itemNames||itemCount+' item(s)')+' · Buyer ID: '+escapeHtml(String(a.buyer_id||'—'))+'</div><div class="pcard-meta">Deleted: '+escapeHtml(a.deleted_at?new Date(a.deleted_at).toLocaleString():'—')+' · Audit #'+escapeHtml(String(a.id))+'</div></div><span class="pcard-meta">Audit only</span></div>';
@@ -8456,6 +8465,15 @@ $('#adminOrderSearch')?.addEventListener('input',()=>{adminOrderCurrentPage=1;re
 $('#adminOrderClearFilters')?.addEventListener('click',()=>{['adminOrderSearch','adminOrderYearFilter','adminOrderMonthFilter','adminOrderDateFrom','adminOrderDateTo','adminOrderStatusFilter'].forEach(id=>{const el=$('#'+id);if(el)el.value='';});adminOrderCurrentPage=1;renderAdminOrders();});
 $('#adminOrderPagination')?.addEventListener('click',e=>{if(e.target?.closest('#adminOrderPrev'))adminOrderCurrentPage=Math.max(1,adminOrderCurrentPage-1);else if(e.target?.closest('#adminOrderNext'))adminOrderCurrentPage++;else return;renderAdminOrders();});
 $('#adminOrderHistoryRefresh')?.addEventListener('click',()=>loadAdminOrderHistory());
+$('#adminDeletedOrderAuditToggle')?.addEventListener('click',async()=>{
+ const panel=$('#adminDeletedOrderAuditPanel'),button=$('#adminDeletedOrderAuditToggle');
+ if(!panel||!button)return;
+ const opening=panel.hidden;
+ panel.hidden=!opening;
+ button.setAttribute('aria-expanded',String(opening));
+ button.textContent=opening?'Hide Permanently Deleted Orders (Audit)':'View Permanently Deleted Orders (Audit)';
+ if(opening)await loadAdminOrderHistory();
+});
 $('#adminPaymentSearch')?.addEventListener('input', () => renderAdminPayments());
 $('#adminPaymentStatusFilter')?.addEventListener('change', () => renderAdminPayments());
 $('#adminRefundSearch')?.addEventListener('input', () => { renderAdminRefunds(); if (typeof loadAdminFinance === 'function') loadAdminFinance(); });

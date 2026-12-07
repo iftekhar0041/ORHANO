@@ -32,7 +32,7 @@
       <div id="loginView">
         <h1 id="title">Admin sign in</h1>
         <p class="sub">Restricted administration access</p>
-        <form id="loginForm" autocomplete="on">
+        <form id="loginForm" autocomplete="on" onsubmit="return false">
           <label for="email">Admin email</label>
           <input id="email" name="email" type="email" autocomplete="username" required maxlength="254">
           <label for="password">Password</label>
@@ -551,11 +551,25 @@
     });
     async function verifyAdmin(session) {
       if (!session?.user) { showLogin(); return false; }
-      const {data,error} = await supabase.from('profiles').select('role').eq('id',session.user.id).maybeSingle();
-      if (error || data?.role !== 'admin') {
-        await supabase.auth.signOut();
+      let profileResult;
+      try {
+        profileResult = await supabase.from('profiles').select('role').eq('id',session.user.id).maybeSingle();
+      } catch (profileError) {
         showLogin();
-        message('Access denied. This account is not an authorized administrator.','error');
+        message('Admin verification could not reach the Staging profile service. Please retry.','error');
+        return false;
+      }
+      const {data,error} = profileResult || {};
+      if (error) {
+        showLogin();
+        message('Signed in, but admin role verification failed: '+(error.message||'profile query error'),'error');
+        await supabase.auth.signOut();
+        return false;
+      }
+      if (data?.role !== 'admin') {
+        showLogin();
+        message('This account is signed in but its profile role is not admin. Contact the project administrator.','error');
+        await supabase.auth.signOut();
         return false;
       }
       showAuthorized(session.user.email);
@@ -571,7 +585,7 @@
         const allowed=await verifyAdmin(data.session);
         if(allowed) message('Administrator access verified.','ok');
       } catch(error) {
-        message(error?.message || 'Sign-in failed. Please try again.','error');
+        message(error?.message || 'Sign-in failed unexpectedly. Please retry; your email has been kept.','error');
       } finally { button.disabled=false; }
     });
     $('signOutButton').addEventListener('click', async () => {

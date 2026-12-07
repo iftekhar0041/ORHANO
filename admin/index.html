@@ -114,11 +114,11 @@
       const status=$('dashStatus');
       status.textContent='Loading Staging metrics…'; status.className='status';
       const jobs=[
-        ['metricBuyers',()=>supabase.from('profiles').select('id',{count:'exact',head:true}).eq('role','buyer')],
-        ['metricSellers',()=>supabase.from('profiles').select('id',{count:'exact',head:true}).eq('role','seller')],
+        ['metricBuyers',()=>supabase.from('profiles').select('id',{count:'exact',head:true}).eq('role','buyer').neq('seller_status','approved').neq('seller_status','suspended')],
+        ['metricSellers',()=>supabase.from('profiles').select('id',{count:'exact',head:true}).in('seller_status',['approved','suspended'])],
         ['metricProducts',()=>supabase.from('products').select('id',{count:'exact',head:true})],
         ['metricOrders',()=>supabase.from('orders').select('id',{count:'exact',head:true})],
-        ['metricApplications',()=>supabase.from('seller_applications').select('id',{count:'exact',head:true}).eq('status','pending')],
+        ['metricApplications',()=>supabase.from('seller_applications').select('id',{count:'exact',head:true}).eq('status','submitted')],
         ['metricPayments',()=>supabase.from('payment_submissions').select('id',{count:'exact',head:true}).eq('status','pending')],
         ['metricReports',()=>supabase.from('product_reports').select('id',{count:'exact',head:true}).eq('status','open')],
         ['metricRefunds',()=>supabase.from('refund_requests').select('id',{count:'exact',head:true}).in('status',['pending','requested','under_review'])]
@@ -156,7 +156,7 @@
     }
     async function loadProducts() {
       const status=$('productsStatus'); status.textContent='Loading products…'; status.className='status';
-      const {data,error}=await supabase.from('products').select('id,name,category,price,status,is_active,stock_quantity,review_status,created_at').order('created_at',{ascending:false}).limit(100);
+      const {data,error}=await supabase.from('products').select('id,name,category,price,status,is_active,admin_suspended,stock_quantity,review_status,created_at').order('created_at',{ascending:false}).limit(100);
       if(error){status.textContent='Could not load products: '+error.message;status.className='status error';return;}
       productCache.splice(0,productCache.length,...(data||[])); renderProducts();
     }
@@ -177,7 +177,7 @@
     }
     async function loadSellers() {
       const status=$('sellersStatus'); status.textContent='Loading sellers…'; status.className='status';
-      const {data,error}=await supabase.from('profiles').select('id,full_name,role,seller_status,created_at').eq('role','seller').order('created_at',{ascending:false}).limit(100);
+      const {data,error}=await supabase.from('profiles').select('id,full_name,role,seller_status,created_at').in('seller_status',['approved','suspended']).order('created_at',{ascending:false}).limit(100);
       if(error){status.textContent='Could not load sellers: '+error.message;status.className='status error';return;}
       sellerCache.splice(0,sellerCache.length,...(data||[])); renderSellers();
     }

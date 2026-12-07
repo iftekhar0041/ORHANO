@@ -191,7 +191,7 @@
     }
     async function loadOrderHistory(){
       $('hiddenOrdersRows').textContent='Loading removed-order history…';
-      const {data,error}=await supabase.from('admin_hidden_orders').select('order_id').order('created_at',{ascending:false});
+      const {data,error}=await supabase.from('admin_hidden_orders').select('order_id').order('hidden_at',{ascending:false});
       if(error){$('hiddenOrdersRows').textContent='Could not load removed-order history: '+error.message;return;}
       adminHiddenOrderIds=new Set((data||[]).map(x=>String(x.order_id)));
       const rows=adminOrdersCache.filter(o=>adminHiddenOrderIds.has(String(o.id)));

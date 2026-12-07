@@ -250,6 +250,8 @@
         const select=document.querySelector('select[data-status-for="'+id+'"]');if(!select)return;
         if(select.value==='archived'&&(!order||!canArchiveOrder(order))){orderNotice('শুধু stock hold সক্রিয় থাকা Pending/Processing অর্ডার Archive করা যাবে।','error');return;}
         if(!confirm('Order #'+id+' এর status '+select.value+' করতে চান?'))return;
+        if(select.value==='archived'&&(!order||!canArchiveOrder(order))){orderNotice('শুধু stock hold সক্রিয় থাকা Pending/Processing অর্ডার Archive করা যাবে।','error');return;}
+        if(!confirm('Order #'+id+' এর status '+select.value+' করতে চান?'))return;
         const patch={status:select.value};if(select.value==='archived'&&order)patch.archived_from_status=order.status;
         const {data,error}=await supabase.from('orders').update(patch).eq('id',id).select('id,status');
         if(error||!data?.length){orderNotice('Status update failed: '+(error?.message||'Admin permission নেই বা order পাওয়া যায়নি।'),'error');return;}

@@ -9615,9 +9615,9 @@ init();
             (shipment.courier_reference ? '<div><strong>Courier reference:</strong> ' + escapeHtml(shipment.courier_reference) + '</div>' : '') +
             (shipmentEvents.length ? '<div style="margin-top:8px;"><strong>Tracking history</strong>' + shipmentEvents.map(ev => '<div style="border-left:2px solid var(--teal);padding:4px 0 4px 9px;margin:5px 0;"><strong>' + escapeHtml(String(ev.status).replace(/_/g, ' ')) + '</strong> · ' + escapeHtml(new Date(ev.event_time).toLocaleString()) + '<div class="pcard-meta">' + escapeHtml(ev.description) + (ev.location ? ' · ' + escapeHtml(ev.location) : '') + '</div></div>').join('') + '</div>' : '') +
             '</div>' : '';
-        const canShip = String(order.status).toLowerCase() === 'processing';
+        const dispatchEligible = ['pending','processing'].includes(String(order.status).toLowerCase());
         const isCancelled = String(order.status).toLowerCase() === 'cancelled';
-        const statusAction = canShip
+        const statusAction = dispatchEligible
           ? (shipment && ['picked_up','in_transit','out_for_delivery','delivered'].includes(shipment.status)
               ? trackingHtml
               : '<form data-seller-dispatch-form="' + escapeHtml(String(order.id)) + '" style="display:grid;gap:8px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px;">' +

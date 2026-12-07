@@ -116,6 +116,7 @@
             </div>
             <div id="ordersStatus" class="status" role="status" aria-live="polite">Orders have not been loaded.</div>
             <div id="ordersRows" class="admin-list"></div><div id="ordersPagination" class="dash-head"></div>
+            <dialog id="orderDetailsDialog" style="max-width:720px;width:calc(100% - 32px);border:1px solid var(--line);border-radius:14px;padding:20px"><div class="dash-head"><h3>Order Details</h3><button id="closeOrderDetails" type="button">Close</button></div><div id="orderDetailsContent"></div></dialog>
             <section class="application-detail" style="display:block">
               <div class="dash-head"><h3>Order History & Deleted Orders</h3><button id="refreshOrderHistory" type="button">Refresh</button></div>
               <p class="notice">Removed from List orders can be restored here. Permanently deleted orders remain available only as audit records and cannot be restored.</p>
@@ -179,7 +180,15 @@
       const q=$('orderSearch').value.trim().toLowerCase(),status=$('orderStatusFilter').value,year=$('orderYearFilter').value,month=$('orderMonthFilter').value,from=$('orderDateFrom').value,to=$('orderDateTo').value,size=Number($('orderPageSize').value||25);
       const list=adminOrdersCache.filter(o=>{if(adminHiddenOrderIds.has(String(o.id)))return false;const d=o.created_at?new Date(o.created_at):null,day=d?new Date(d.getFullYear(),d.getMonth(),d.getDate()):null;const text=[o.id,o.profiles?.full_name,o.admin_seller_names,o.status].join(' ').toLowerCase();return(!q||text.includes(q))&&(!status||o.status===status)&&(!year||(d&&d.getFullYear()===Number(year)))&&(month===''||(d&&d.getMonth()===Number(month)))&&(!from||(day&&day>=new Date(from+'T00:00:00')))&&(!to||(day&&day<=new Date(to+'T00:00:00')));}).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
       const pages=Math.max(1,Math.ceil(list.length/size));adminOrderPage=Math.min(adminOrderPage,pages);const page=list.slice((adminOrderPage-1)*size,adminOrderPage*size);
-      $('ordersRows').innerHTML=page.length?page.map(o=>'<article class="admin-row"><div><strong>Order #'+escOrder(o.id)+' · '+escOrder(o.profiles?.full_name||'Unknown buyer')+'</strong><div class="muted">Seller: '+escOrder(o.admin_seller_names||'—')+' · '+escOrder(o.created_at?new Date(o.created_at).toLocaleString():'—')+'<br>'+orderMoney(o.total)+' · '+escOrder(o.status||'—')+' · Payment: '+escOrder(o.payment_status||'—')+'</div></div></article>').join(''):'<p class="muted">'+(q||status||year||month!==''||from||to?'No matching orders.':'No orders yet.')+'</p>';
+      $('ordersRows').innerHTML=page.length?page.map(o=>{
+        const id=escOrder(o.id),st=String(o.status||''),hidden=adminHiddenOrderIds.has(String(o.id));
+        const actions=hidden
+          ? '<button type="button" data-order-unhide="'+id+'">Restore to List</button>' + (['archived','cancelled'].includes(st)?' <button type="button" data-order-permanent-delete="'+id+'">Permanently Delete</button>':'')
+          : st==='archived'
+            ? (['pending','processing'].includes(o.archived_from_status)?'<button type="button" data-order-restore="'+id+'" data-restore-to="'+escOrder(o.archived_from_status)+'">Restore to '+escOrder(o.archived_from_status)+'</button> ':'')+'<button type="button" data-order-permanent-delete="'+id+'">Permanently Delete</button>'
+            : '<button type="button" data-order-details="'+id+'">Order Details</button> '+(st==='pending'?'<button type="button" data-order-approve="'+id+'">Confirm Order</button> ':'')+'<select aria-label="New status for order '+id+'" data-status-for="'+id+'">'+orderStatuses.map(x=>'<option value="'+x+'" '+(x===st?'selected':'')+'>'+x+'</option>').join('')+'</select> <button type="button" data-status-save="'+id+'">Save</button> '+(st==='cancelled'?'<button type="button" data-order-permanent-delete="'+id+'">Permanently Delete</button>':(canArchiveOrder(o)?'<button type="button" data-order-delete="'+id+'">Archive</button>':(st==='delivered'?'':'<button type="button" data-order-protected-delete="'+id+'">Remove from List</button>')));
+        return '<article class="admin-row"><div style="flex:1;min-width:220px"><strong>Order #'+id+' · '+escOrder(o.profiles?.full_name||'Unknown buyer')+'</strong><div class="muted">Seller: '+escOrder(o.admin_seller_names||'—')+' · '+escOrder(o.created_at?new Date(o.created_at).toLocaleString():'—')+'<br>'+orderMoney(o.total)+' · '+escOrder(st||'—')+' · Payment: '+escOrder(o.payment_status||'—')+'</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+actions+'</div></article>';
+      }).join(''):'<p class="muted">'+(q||status||year||month!==''||from||to?'No matching orders.':'No orders yet.')+'</p>';
       $('ordersPagination').innerHTML='<span>Page '+adminOrderPage+' of '+pages+' · '+list.length+' order(s)</span><span><button type="button" id="ordersPrev" '+(adminOrderPage<=1?'disabled':'')+'>Previous</button> <button type="button" id="ordersNext" '+(adminOrderPage>=pages?'disabled':'')+'>Next</button></span>';
     }
     async function loadDeletedOrderAudit(){
@@ -195,17 +204,84 @@
       if(error){$('hiddenOrdersRows').textContent='Could not load removed-order history: '+error.message;return;}
       adminHiddenOrderIds=new Set((data||[]).map(x=>String(x.order_id)));
       const rows=adminOrdersCache.filter(o=>adminHiddenOrderIds.has(String(o.id)));
-      $('hiddenOrdersRows').innerHTML=rows.length?rows.map(o=>'<article class="admin-row"><div><strong>Order #'+escOrder(o.id)+'</strong><div class="muted">'+escOrder(o.profiles?.full_name||'Unknown buyer')+' · '+escOrder(o.status||'—')+' · '+orderMoney(o.total)+'</div></div></article>').join(''):'<p class="muted">No orders removed from the Admin List.</p>';renderOrders();
+      $('hiddenOrdersRows').innerHTML=rows.length?rows.map(o=>'<article class="admin-row"><div style="flex:1"><strong>Order #'+escOrder(o.id)+'</strong><div class="muted">'+escOrder(o.profiles?.full_name||'Unknown buyer')+' · '+escOrder(o.status||'—')+' · '+orderMoney(o.total)+'</div></div><div><button type="button" data-order-unhide="'+escOrder(o.id)+'">Restore to List</button>'+(['archived','cancelled'].includes(o.status)?' <button type="button" data-order-permanent-delete="'+escOrder(o.id)+'">Permanently Delete</button>':'')+'</div></article>').join(''):'<p class="muted">No orders removed from the Admin List.</p>';renderOrders();
       if(deletedAuditVisible)await loadDeletedOrderAudit();
     }
     async function loadOrders(){
       $('ordersStatus').textContent='Loading Staging orders…';
-      const {data,error}=await supabase.from('orders').select('*,profiles(full_name)').order('created_at',{ascending:false}).limit(2000);
+      const {data,error}=await supabase.from('orders').select('*,profiles(full_name),order_items(product_id,seller_id)').order('created_at',{ascending:false}).limit(2000);
       if(error){$('ordersStatus').textContent='Could not load orders: '+error.message;$('ordersStatus').className='status error';return;}
       adminOrdersCache=data||[];const years=[...new Set(adminOrdersCache.map(o=>o.created_at?new Date(o.created_at).getFullYear():null).filter(Boolean))].sort((a,b)=>b-a),sel=$('orderYearFilter'),old=sel.value;
       sel.innerHTML='<option value="">All years</option>'+years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');if(years.includes(Number(old)))sel.value=old;
       $('ordersStatus').textContent=adminOrdersCache.length+' order(s) loaded from Staging.';$('ordersStatus').className='status ok';renderOrders();await loadOrderHistory();
     }
+    function orderNotice(text,kind=''){ $('ordersStatus').textContent=text; $('ordersStatus').className='status '+kind; }
+    async function refreshOrderData(){ await loadOrders(); }
+    async function orderAction(button){
+      const id=Number(button.dataset.orderApprove||button.dataset.statusSave||button.dataset.orderDelete||button.dataset.orderProtectedDelete||button.dataset.orderUnhide||button.dataset.orderRestore||button.dataset.orderPermanentDelete||button.dataset.orderDetails);
+      if(!Number.isSafeInteger(id)||id<=0){orderNotice('Invalid order ID.','error');return;}
+      const order=adminOrdersCache.find(x=>Number(x.id)===id);
+      if(button.hasAttribute('data-order-details')){
+        button.disabled=true;const {data,error}=await supabase.from('orders').select('id,total,status,payment_method,payment_status,shipping_address,created_at,profiles(full_name),order_items(id,product_id,quantity,price_at_purchase,products(name))').eq('id',id).maybeSingle();button.disabled=false;
+        if(error||!data){orderNotice('Order details load হয়নি: '+(error?.message||'Order not found'),'error');return;}
+        const address=data.shipping_address?(typeof data.shipping_address==='string'?data.shipping_address:JSON.stringify(data.shipping_address,null,2)):'—';
+        const items=(data.order_items||[]).map(it=>'<article class="admin-row"><div><strong>'+escOrder(it.products?.name||('Product #'+it.product_id))+'</strong><div class="muted">Qty: '+Number(it.quantity||0)+' · Unit: '+orderMoney(it.price_at_purchase)+' · Subtotal: '+orderMoney(Number(it.quantity||0)*Number(it.price_at_purchase||0))+'</div></div></article>').join('')||'<p>No order items found.</p>';
+        $('orderDetailsContent').innerHTML='<p><strong>Order #'+escOrder(data.id)+'</strong></p><p>Created: '+escOrder(data.created_at?new Date(data.created_at).toLocaleString():'—')+'</p><p>Buyer: '+escOrder(data.profiles?.full_name||'Unknown buyer')+'</p><p>Status: '+escOrder(data.status||'—')+'</p><p>Payment: '+escOrder(data.payment_method||'—')+' · '+escOrder(data.payment_status||'—')+'</p><h4>Shipping address</h4><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+escOrder(address)+'</pre><h4>Products</h4>'+items+'<p><strong>Order total: '+orderMoney(data.total)+'</strong></p>';
+        $('orderDetailsDialog').showModal();return;
+      }
+      if(button.hasAttribute('data-order-approve')){
+        if(!confirm('Order #'+id+' Confirm করে Seller-এর কাছে পাঠাবেন?'))return;
+        const {data,error}=await supabase.from('orders').update({status:'processing'}).eq('id',id).eq('status','pending').select('id,status');
+        if(error||!data?.length){orderNotice('Order confirmation failed: '+(error?.message||'অর্ডারটি আর Pending নেই অথবা Admin permission নেই।'),'error');return;}
+        orderNotice('Order #'+id+' Confirmed — Seller এখন Processing status দেখবে.','ok');await refreshOrderData();return;
+      }
+      if(button.hasAttribute('data-status-save')){
+        const select=document.querySelector('select[data-status-for="'+id+'"]');if(!select)return;
+        if(select.value==='archived'&&(!order||!canArchiveOrder(order))){orderNotice('শুধু stock hold সক্রিয় থাকা Pending/Processing অর্ডার Archive করা যাবে।','error');return;}
+        if(!confirm('Order #'+id+' এর status '+select.value+' করতে চান?'))return;
+        const patch={status:select.value};if(select.value==='archived'&&order)patch.archived_from_status=order.status;
+        const {data,error}=await supabase.from('orders').update(patch).eq('id',id).select('id,status');
+        if(error||!data?.length){orderNotice('Status update failed: '+(error?.message||'Admin permission নেই বা order পাওয়া যায়নি।'),'error');return;}
+        orderNotice('Order #'+id+' set to '+select.value,'ok');await refreshOrderData();return;
+      }
+      if(button.hasAttribute('data-order-delete')){
+        if(!order||!canArchiveOrder(order)){orderNotice('Archive করা যাবে না: Pending/Processing এবং active stock hold প্রয়োজন।','error');return;}
+        if(!confirm('Order #'+id+' Archive করতে চান? পরে Archived list থেকে ফিরিয়ে আনা যাবে।'))return;
+        const {data,error}=await supabase.from('orders').update({status:'archived',archived_from_status:order.status}).eq('id',id).eq('status',order.status).eq('stock_held',true).select('id');
+        if(error||!data?.length){orderNotice('Archive failed: '+(error?.message||'Order state changed or permission denied.'),'error');return;}
+        orderNotice('Order #'+id+' archived.','ok');await refreshOrderData();return;
+      }
+      if(button.hasAttribute('data-order-protected-delete')){
+        if(order?.status==='delivered'){orderNotice('Delivered order Admin list থেকে সরানো যাবে না।','error');return;}
+        if(!confirm('Order #'+id+' কে Admin-এর সাধারণ Order List থেকে সরাতে চান? Order status, Buyer/Seller history ও Finance records অক্ষত থাকবে।'))return;
+        const {error}=await supabase.from('admin_hidden_orders').upsert({order_id:id,hidden_by:(await supabase.auth.getUser()).data.user.id},{onConflict:'order_id'});
+        if(error){orderNotice('Remove from List failed: '+error.message,'error');return;}
+        adminHiddenOrderIds.add(String(id));orderNotice('Order #'+id+' Admin list থেকে সরানো হয়েছে। Order history অক্ষত আছে।','ok');await refreshOrderData();return;
+      }
+      if(button.hasAttribute('data-order-unhide')){
+        if(!confirm('Order #'+id+' আবার Admin Order List-এ ফিরিয়ে আনবেন?'))return;
+        const {data,error}=await supabase.from('admin_hidden_orders').delete().eq('order_id',id).select('order_id');
+        if(error||!data?.length){orderNotice('Restore হয়নি: '+(error?.message||'hidden-order record পাওয়া যায়নি বা permission নেই।'),'error');return;}
+        orderNotice('Order #'+id+' Restore হয়েছে।','ok');await refreshOrderData();return;
+      }
+      if(button.hasAttribute('data-order-restore')){
+        const target=button.dataset.restoreTo;if(!['pending','processing'].includes(target)){orderNotice('Invalid archived restore status.','error');return;}
+        if(!confirm('Order #'+id+' কে '+target+' status-এ ফিরিয়ে আনবেন?'))return;
+        const {data,error}=await supabase.from('orders').update({status:target}).eq('id',id).eq('status','archived').select('id');
+        if(error||!data?.length){orderNotice('Restore failed: '+(error?.message||'Admin permission নেই বা order আর Archived নেই।'),'error');return;}
+        orderNotice('Order #'+id+' restored to '+target+'.','ok');await refreshOrderData();return;
+      }
+      if(button.hasAttribute('data-order-permanent-delete')){
+        if(!order||!['archived','cancelled'].includes(order.status)){orderNotice('শুধু Cancelled বা Archived অর্ডার স্থায়ীভাবে Delete করা যাবে।','error');return;}
+        if(!confirm('Order #'+id+' স্থায়ীভাবে ডিলেট করবেন? Finance/Refund/Review/Shipment history থাকলে Database নিরাপত্তার নিয়মে Delete আটকে দেবে।'))return;
+        const {error}=await supabase.rpc('admin_permanently_delete_order',{p_order_id:id});
+        if(error){orderNotice('Delete failed: '+error.message,'error');return;}
+        orderNotice('Order #'+id+' permanently deleted; audit record সংরক্ষিত হয়েছে।','ok');await refreshOrderData();return;
+      }
+    }
+    $('ordersRows').addEventListener('click',async e=>{const b=e.target.closest('button[data-order-details],button[data-order-approve],button[data-status-save],button[data-order-delete],button[data-order-protected-delete],button[data-order-unhide],button[data-order-restore],button[data-order-permanent-delete]');if(b)await orderAction(b);});
+    $('hiddenOrdersRows').addEventListener('click',async e=>{const b=e.target.closest('button[data-order-unhide],button[data-order-permanent-delete]');if(b)await orderAction(b);});
+    $('closeOrderDetails').addEventListener('click',()=>$('orderDetailsDialog').close());
     $('refreshOrders').addEventListener('click',loadOrders);$('refreshOrderHistory').addEventListener('click',loadOrderHistory);
     $('toggleDeletedOrderAudit').addEventListener('click',async()=>{deletedAuditVisible=!deletedAuditVisible;$('toggleDeletedOrderAudit').textContent=deletedAuditVisible?'Hide Audit History':'View Audit History';$('toggleDeletedOrderAudit').setAttribute('aria-expanded',String(deletedAuditVisible));$('deletedOrdersRows').hidden=!deletedAuditVisible;if(deletedAuditVisible)await loadDeletedOrderAudit();else $('deletedOrderAuditStatus').textContent='Audit history is hidden.';});
     $('orderSearch').addEventListener('input',()=>{adminOrderPage=1;renderOrders();});['orderYearFilter','orderMonthFilter','orderDateFrom','orderDateTo','orderStatusFilter','orderPageSize'].forEach(id=>$(id).addEventListener('change',()=>{adminOrderPage=1;renderOrders();}));
@@ -456,6 +532,7 @@
         if(button.dataset.panel==='sellersPanel'&&!applicationCache.length) loadApplications();
         if(button.dataset.panel==='reviewsPanel'&&!reviewCache.length) loadReviews();
         if(button.dataset.panel==='reportsPanel'&&!reportCache.length) loadReports();
+        if(button.dataset.panel==='ordersPanel'&&!adminOrdersCache.length) loadOrders();
       });
     });
     async function verifyAdmin(session) {

@@ -3982,7 +3982,6 @@ async function choosePaymentMethod(shipTo){
     ];
     // Require an explicit buyer selection so tapping bKash/Nagad reveals its instructions.
     let selected=null;
-    if(!selected){toast('No payment methods are currently available. Please contact support.');resolve(null);return;}
     const backdrop=document.createElement('div');
     backdrop.className='payment-picker-backdrop';
     const option=m=>`<button type="button" class="payment-method-option ${selected===m.id?'selected':''}" data-payment-method="${m.id}" ${m.enabled?'':'disabled'}>

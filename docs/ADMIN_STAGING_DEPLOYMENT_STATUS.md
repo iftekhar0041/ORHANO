@@ -74,3 +74,18 @@ The user explicitly requires every feature, function, menu, setting, filter, but
 For each module, map the old UI, event handlers, functions, RPCs, RLS dependencies and messages; port all behavior; deploy only to separate Admin Staging; perform syntax and real browser tests with Admin and non-admin accounts; run Buyer/Seller regression tests; mark complete only after the full workflow passes. Preserve the old Admin code until every module is PASS and user accepts parity.
 
 This inventory is a migration acceptance checklist, not a claim that these modules are already implemented. Main/Production and existing database schema/RLS remain unchanged.
+
+
+## Reviews and Product Reports migration — source committed, deployment pending
+
+- Legacy Staging source was inspected before implementation. Existing behavior mapped:
+  - Reviews: latest 30; search by product/buyer; rating filter 1–5; Remove action deletes the review row; refresh of Admin data and product review panel after deletion.
+  - Product reports: all statuses; search by product/reporter; Open / Resolved / All filter; Resolve action records `status='resolved'` and `resolved_at`.
+  - Reported-product removal first checks `order_items`; if order history exists, set `products.is_active=false`; otherwise delete product; only then resolve the report. If history lookup fails, do not remove the product.
+- Separate Admin app now contains Reviews and Product Reports panels with those filters and actions, loading/error/empty states, and explicit refresh controls.
+- Review/report text is rendered with DOM text nodes / `textContent`.
+- Supabase Staging schema and policies were inspected read-only. Existing Admin SELECT/UPDATE/DELETE policies for reports use `is_admin()`; product Admin update/delete policies use `is_admin()`; review delete policy allows the buyer or an Admin profile.
+- Source JavaScript syntax check passed; duplicate HTML IDs check passed; source checks confirmed both modules, query fields, delete/resolve actions, and order-history guard. No service-role credential is present.
+- Source commit: `15a0f37e0f9cd9f17eac281a5da915d584b5dbf7`.
+- Deployment creation was blocked by Vercel team plan API quota: `api-deployments-free-per-day`, retry after 24 hours. Therefore the live Admin URL is still serving the previous deployment until a new deployment is created. No project settings or billing/plan settings were changed.
+- Browser E2E for review deletion, report resolution, and reported-product removal is still pending. Do not mark those runtime workflows PASS yet.

@@ -4020,11 +4020,29 @@ async function checkout(){
   const paymentMethod = await choosePaymentMethod(shipTo);
   if (paymentMethod === '__edit_shipping__') { showAddressPicker(); return; }
   if (!paymentMethod) return;
-  if (paymentMethod !== 'cod') {
-    toast('This payment option is added but not activated yet. Online payment setup is required before placing this order.');
-    return;
-  }
   const paymentLabels = { bkash:'bKash', nagad:'Nagad', card:'Credit/Debit Card', rocket:'Rocket', cod:'Cash on Delivery' };
+  let manualPaymentDetails = null;
+  if (paymentMethod !== 'cod') {
+    const cfg = await readPublicPaymentSettings();
+    const merchantNumber = String(cfg[paymentMethod + '_number'] || '').trim();
+    if (!['bkash','nagad','rocket'].includes(paymentMethod) || !merchantNumber || cfg[paymentMethod + '_enabled'] !== true) {
+      toast('This payment method is not configured yet. Please choose Cash on Delivery.');
+      return;
+    }
+    const instructions = String(cfg.instructions || '').trim();
+    const transactionId = window.prompt(
+      paymentLabels[paymentMethod] + ' payment instructions\\nSend the order amount to: ' + merchantNumber +
+      (instructions ? '\\n' + instructions : '') +
+      '\\n\\nAfter sending the payment, enter your Transaction ID here. Do not proceed until you have completed the transfer.'
+    );
+    if (transactionId === null) return;
+    const cleanTransactionId = transactionId.trim();
+    if (cleanTransactionId.length < 4 || cleanTransactionId.length > 120) {
+      toast('Please enter a valid Transaction ID (4–120 characters).');
+      return;
+    }
+    manualPaymentDetails = { transaction_id: cleanTransactionId };
+  }
 
   try {
     // Quote first for a clear delivery-fee error, then place the order through
@@ -4067,6 +4085,18 @@ async function checkout(){
     if (rpcErr) { toast('Order failed: ' + rpcErr.message); return; }
     const orderId = Array.isArray(rpcResult) ? rpcResult[0]?.order_id : rpcResult?.order_id;
     if (!orderId) { toast('Order response was incomplete. Please check My Orders before retrying.'); return; }
+
+    if (manualPaymentDetails) {
+      const { error: submissionError } = await sb.from('payment_submissions').insert({
+        order_id: orderId, user_id: authState.user.id, payment_method: paymentMethod,
+        transaction_id: manualPaymentDetails.transaction_id
+      });
+      if (submissionError) {
+        console.error('Payment submission save failed:', submissionError);
+        toast('Order #' + orderId + ' was created, but Transaction ID submission failed. Please contact support and quote this order number. Do not place the order again.');
+        return;
+      }
+    }
 
     // Read the persisted totals back so the buyer sees the server-saved amount,
     // not only the earlier preview quote.

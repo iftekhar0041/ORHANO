@@ -9306,6 +9306,7 @@ init();
 
       el.querySelector('#v4PlaceOrder').onclick = async () => {
         const btn = el.querySelector('#v4PlaceOrder');
+        const chosen=checkoutMethods.find(m=>m.id===V4.payment);
         const isManual=['bkash','nagad','rocket'].includes(V4.payment);
         const transactionId=String(el.querySelector('#v4TransactionId')?.value||'').trim();
         if(isManual&&(transactionId.length<4||transactionId.length>120)){

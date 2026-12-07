@@ -4595,22 +4595,33 @@ window.addEventListener('popstate', e => {
 });
 
 async function checkAdminAccess(){
-  if (!authState.user) {
-    $('#adminGateMessage').textContent = 'Sign in first, then come back to this screen.';
+  // Fail closed: unauthenticated users, non-admins, and access-check errors
+  // are sent back to the public storefront. Never expose account details or
+  // authorization errors on the public Admin URL.
+  const denyAdminEntry = () => {
+    if (state.view !== 'admin-gate') return;
+    history.replaceState({ orhano:true, type:'view', view:'home' }, '', '/');
+    showView('home');
+  };
+
+  const user = authState.user;
+  if (!user) {
+    denyAdminEntry();
     return;
   }
-  $('#adminGateMessage').textContent = 'Checking your access…';
-  const { data, error } = await sb.from('profiles').select('role').eq('id', authState.user.id).single();
-  if (error) {
-    $('#adminGateMessage').innerHTML = `Could not check access.<br><br><strong>Signed in as:</strong> ${escapeHtml(authState.user.email)}<br><strong>Error:</strong> ${escapeHtml(error.message)}`;
+
+  $('#adminGateMessage').textContent = 'Verifying access…';
+  const { data, error } = await sb.from('profiles').select('role').eq('id', user.id).single();
+
+  // Ignore stale responses if the user signed out or navigated away mid-check.
+  if (state.view !== 'admin-gate' || authState.user?.id !== user.id) return;
+  if (error || !data || data.role !== 'admin') {
+    denyAdminEntry();
     return;
   }
-  if (!data || data.role !== 'admin') {
-    $('#adminGateMessage').innerHTML = `This account doesn't have admin access.<br><br><strong>Signed in as:</strong> ${escapeHtml(authState.user.email)}<br><strong>Role on file:</strong> ${data ? data.role : '(no profile row found)'}`;
-    return;
-  }
+
   state.view = 'admin';
-  $$('.view').forEach(v => v.classList.remove('active'));
+  $('.view').forEach(v => v.classList.remove('active'));
   $('#view-admin').classList.add('active');
   renderAdmin();
 }

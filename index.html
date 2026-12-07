@@ -5669,7 +5669,7 @@ function adminOrderRowHtml(o, productMap){
           ${ADMIN_ORDER_STATUSES.map(s => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}
         </select>
         <button class="mini-btn" data-status-save="${o.id}">Save</button>
-        ${o.status === 'cancelled' ? `<button class="mini-btn danger" data-order-permanent-delete="${o.id}">Delete</button>` : canArchiveOrder(o) ? `<button class="mini-btn danger" data-order-delete="${o.id}">Delete</button>` : `<button class="mini-btn danger" data-order-protected-delete="${o.id}" data-order-status="${escapeHtml(o.status || '')}" data-stock-held="${o.stock_held === true ? 'true' : 'false'}" title="This order cannot be archived in its current state">Delete</button>`}
+        ${o.status === 'cancelled' ? `<button class="mini-btn danger" data-order-permanent-delete="${o.id}">Delete</button>` : canArchiveOrder(o) ? `<button class="mini-btn danger" data-order-delete="${o.id}">Delete</button>` : `<button class="mini-btn danger" data-order-protected-delete="${o.id}" data-order-status="${escapeHtml(o.status || '')}" data-stock-held="${o.stock_held === true ? 'true' : 'false'}" title="Hide this order from the Admin list">Remove from List</button>`}
         `}
       </div>`;
 }
@@ -5689,7 +5689,9 @@ function renderAdminOrders(){
  const container=$('#adminApprovals');if(!container)return;
  const q=($('#adminOrderSearch')?.value||'').trim().toLowerCase(),status=$('#adminOrderStatusFilter')?.value||'',year=$('#adminOrderYearFilter')?.value||'',month=$('#adminOrderMonthFilter')?.value??'',from=$('#adminOrderDateFrom')?.value||'',to=$('#adminOrderDateTo')?.value||'',size=Math.max(1,Number($('#adminOrderPageSize')?.value||25));
  const productMap={};adminProductsCache.forEach(p=>{productMap[p.id]=p.profiles?.full_name||'Unknown seller';});
- const list=adminRevenueOrdersCache.filter(o=>{
+ const hiddenIds=window.adminHiddenOrderIds instanceof Set?window.adminHiddenOrderIds:new Set();
+  const list=adminRevenueOrdersCache.filter(o=>{
+   if(hiddenIds.has(String(o.id))&&!state.adminShowArchived)return false;
   const d=o.created_at?new Date(o.created_at):null,day=d?new Date(d.getFullYear(),d.getMonth(),d.getDate()):null;
   const queryOk=!q||String(o.id).includes(q)||(o.profiles?.full_name||'').toLowerCase().includes(q)||(o.status||'').toLowerCase().includes(q)||adminSellerNamesForOrder(o,productMap).toLowerCase().includes(q);
   return queryOk&&(!status||o.status===status)&&(!year||(d&&d.getFullYear()===Number(year)))&&(month===''||(d&&d.getMonth()===Number(month)))&&(!from||(day&&day>=new Date(from+'T00:00:00')))&&(!to||(day&&day<=new Date(to+'T00:00:00')));
@@ -6407,6 +6409,9 @@ async function renderAdmin(){
   if (selfErr || selfProfile?.role !== 'admin') return;
   await loadAdminPaymentSettings();
   await loadAdminPaymentSubmissions();
+  const {data:hiddenRows,error:hiddenErr}=await sb.from('admin_hidden_orders').select('order_id');
+  if(hiddenErr){console.error('Hidden admin orders load failed:',hiddenErr);window.adminHiddenOrderIds=new Set();}
+  else window.adminHiddenOrderIds=new Set((hiddenRows||[]).map(x=>String(x.order_id)));
 
   $('#adminUsers').textContent = '…';
   $('#adminSellers').textContent = '…';
@@ -8186,9 +8191,15 @@ document.addEventListener('click', async e => {
 
   const protectedOrderDeleteBtn = e.target.closest('[data-order-protected-delete]');
   if (protectedOrderDeleteBtn) {
-    const status = protectedOrderDeleteBtn.dataset.orderStatus || 'unknown';
-    const stockHeld = protectedOrderDeleteBtn.dataset.stockHeld === 'true';
-    toast(`Order #${protectedOrderDeleteBtn.dataset.orderProtectedDelete} সরানো যাচ্ছে না: বর্তমান Status “${status}” এবং stock hold ${stockHeld ? 'active' : 'inactive'}। Pending/Processing অর্ডার stock hold থাকলেই Archive করা যাবে; Cancelled/Archived অর্ডার স্থায়ীভাবে Delete করা যাবে (Finance/Refund/Review history না থাকলে)।`);
+    const id=Number(protectedOrderDeleteBtn.dataset.orderProtectedDelete);
+    if(!Number.isSafeInteger(id)||id<=0){toast('Invalid order ID');return;}
+    if(!confirm(`Order #${id} কে Admin-এর সাধারণ Order List থেকে সরাতে চান? Order status, Buyer/Seller history ও Finance records অক্ষত থাকবে।`))return;
+    const {error}=await sb.from('admin_hidden_orders').upsert({order_id:id,hidden_by:authState.user.id},{onConflict:'order_id'});
+    if(error){toast('Remove from List failed: '+error.message);return;}
+    if(!(window.adminHiddenOrderIds instanceof Set))window.adminHiddenOrderIds=new Set();
+    window.adminHiddenOrderIds.add(String(id));
+    toast(`Order #${id} Admin list থেকে সরানো হয়েছে। Order history অক্ষত আছে।`);
+    renderAdminOrders();
     return;
   }
 

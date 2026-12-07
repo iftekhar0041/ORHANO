@@ -1,50 +1,50 @@
 # Admin Staging Deployment Status
 
-Date: 2026-12-08
+Updated: 2026-12-08
 
-## Vercel project
+## Separate Vercel project
 
 - Project: `orhano-admin-staging`
 - Project ID: `prj_aa6JveE6kcAaTMbqgQScBpa4v8ry`
 - Repository: `iftekhar0041/ORHANO`
-- Source branch: `staging`
+- Branch: `staging`
 - Root directory: `admin`
-- Deployment protection: Vercel Authentication / SSO enabled for `all` deployment targets.
-- Public custom domain: none attached.
-- Latest deployment: `dpl_GaNmo8VVqtBV7n2pKLi2UaWnJR9w`
-- Deployment state: `READY`
-- Deployment target: `staging`
-- Staging URL: `https://orhano-admin-staging-h6eyia3da-orhano-e295.vercel.app/`
-- Stable Staging alias: `https://orhano-admin-staging-orhano-e295.vercel.app/`
-- Source commit: `2df00e8387cf8570a02d8dd2d184e4327774e167`
+- SSO protection: enabled for all deployment targets.
+- No public custom domain attached.
+- Current stable Staging URL: `https://orhano-admin-staging-orhano-e295.vercel.app/`
+- Latest deployment ID: `dpl_8vK8fRQZrWDMC3LDfbJg9t5CmxxQ`
+- Latest deployment state: `READY`
+- Source commit: `5ef79bacce2a52730d649f4843cec96b56d24da0`
 
-## Current Admin Staging capabilities
+## Current separate Admin features
 
-- Supabase Staging sign-in using the public anon key only.
-- Independent auth storage key for the separate deployment origin.
-- Authenticated profile role check; only `profiles.role = 'admin'` is accepted.
-- Non-admin accounts are signed out and denied the Admin view.
-- Read-only overview metrics.
-- Read-only Product Management list: latest 100 products, search by name/category/status, with price, review status, active state and stock quantity.
-- Read-only Seller Management list: latest 100 seller-role profiles, search by name/status.
-- Data cells use DOM `textContent` rather than injecting seller/product text as HTML.
-- Product/Seller list UI contains no update/delete/insert operations.
+- Supabase Staging sign-in; independent auth storage key.
+- Server-backed `profiles.role = 'admin'` check; non-admin accounts are signed out.
+- Read-only overview metrics for buyer, seller, product, order, application, payment, report and refund counts.
+- Product list (latest 100), search, approve pending product, reactivate suspended/inactive product.
+- Product removal rule: check order_items first; products with order history are deactivated (`is_active=false`) and retained; products without order history may be deleted.
+- Seller list and search.
+- Seller application list via `seller_admin_list_applications`.
+- Application details via `seller_admin_get_application`.
+- Approve/reject decisions via `seller_admin_decide_application` with optional review note.
+- Identity document preview only after audit RPC `seller_admin_log_document_view` succeeds; signed URL expires after 120 seconds.
+- Product and seller/application rows are rendered with DOM text nodes / `textContent` for untrusted values in the new management tables.
 
-## Security and data checks
+## Verification performed
 
-- Vercel project read-back confirms SSO protection enabled for all deployment targets.
-- Latest deployment reports `READY`, target `staging`, and the expected Git source SHA.
-- Supabase Staging RLS inspection confirms Admin SELECT policies on `products` and `profiles` guarded by `is_admin()`.
-- No Supabase schema, RLS, data, or Main/Production changes were made.
-- The app uses the Supabase public anon key and does not include a service-role credential.
-- Anonymous browser access and real Admin/non-admin sign-in have not yet been independently tested in a browser session.
-- Product/Seller management is currently read-only; moderation actions and seller application decisions have not been migrated.
-- The public app still contains its existing Admin UI until remaining modules are migrated and verified.
+- JavaScript syntax check passed for the separate Admin page.
+- No duplicate HTML IDs found.
+- Source scan confirms product approve/reactivate/remove functions and seller application list/detail/decision/document-audit RPC calls exist.
+- Fetched deployed Vercel page returns HTTP 200 to the authorized deployment fetch path and contains the latest feature code.
+- Deployed HTML scan confirms no service-role credential string.
+- Vercel project read-back confirms SSO protection enabled for all targets.
+- Supabase Staging inspection confirms relevant product/profile admin RLS policies and seller Admin RPCs explicitly check `public.is_admin()`.
+- Supabase Staging data/schema were inspected read-only; no DB schema, RLS, or data changes were made.
 
-## Remaining work
+## Not yet verified / remaining
 
-1. Migrate product moderation actions and seller application review with their existing guarded RPC/RLS authorization.
-2. Migrate orders, payments/refunds, finance, users, reporting and delivery settings.
-3. Run browser tests for anonymous denial, Admin sign-in, non-admin rejection, and each migrated workflow.
-4. Remove Admin UI and Admin-only client code from the public app only after successful module parity tests.
-5. Re-test Buyer and Seller flows on the public Staging deployment.
+- Anonymous browser denial against every Vercel alias has not been independently tested. The authorized deployment-fetch path is not an anonymous-user test.
+- Actual Admin sign-in, non-admin rejection, product approval/reactivation/removal, seller application decision and private ID document preview have not yet been exercised end-to-end in a normal browser session.
+- The public `index.html` still contains the old Admin UI and functions. Do not remove them until the separate Admin has feature parity and Buyer/Seller regression tests pass.
+- Orders, payments/refunds, finance, user administration, reporting and delivery settings are not yet migrated.
+- Main/Production and the existing public Vercel project have not been modified.

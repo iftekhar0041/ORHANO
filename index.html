@@ -9594,21 +9594,27 @@ init();
     $d('deliveryRateDestination').innerHTML=zoneOptions;
     // Render zones, courier controls and forms first. Load the large rate-card
     // collection afterwards so the Admin panel becomes interactive immediately.
-    $d('deliveryRateList').innerHTML='<p class="muted" role="status">Loading all district rates…</p>';
-    // Supabase returns only a bounded page of rows. Fetch every rate card in
-    // stable 1,000-row pages so all Bangladesh districts appear in the folders.
-    const rates=[];
+    $d('deliveryRateList').innerHTML='<p class="muted" role="status" data-rate-loading-progress>Loading rate cards…</p>';
+    // Count first, then fetch compact rate-card pages in small parallel batches.
+    // This avoids sequential round trips and transfers only fields used by the UI.
     const ratePageSize=1000;
-    for(let offset=0;;offset+=ratePageSize){
-      const page=await sb.from('delivery_rate_cards')
-        .select('*, courier_partners(name), origin:delivery_zones!delivery_rate_cards_origin_zone_id_fkey(name,code,division,district,upazila), destination:delivery_zones!delivery_rate_cards_destination_zone_id_fkey(name,code,division,district,upazila)')
-        .order('created_at',{ascending:false}).order('id',{ascending:true})
-        .range(offset,offset+ratePageSize-1);
-      if(page.error){say('Could not load delivery rates: '+page.error.message,true);return;}
-      rates.push(...(page.data||[]));
-      if(!page.data||page.data.length<ratePageSize)break;
-      if(offset>=49000){say('Delivery rate list exceeded the safe loading limit. Please contact support.',true);return;}
+    const rateCountResult=await sb.from('delivery_rate_cards').select('id',{count:'exact',head:true});
+    if(rateCountResult.error){say('Could not count delivery rates: '+rateCountResult.error.message,true);return;}
+    const expectedRateCount=rateCountResult.count||0;
+    const pageOffsets=Array.from({length:Math.ceil(expectedRateCount/ratePageSize)},(_,i)=>i*ratePageSize);
+    const rates=[];
+    const rateSelect='id,base_fee,extra_per_kg_fee,min_weight_kg,max_weight_kg,cod_fee_percent,cod_fee_fixed,return_fee,is_active,courier_partners(name),origin:delivery_zones!delivery_rate_cards_origin_zone_id_fkey(id,name,code,division,district,upazila),destination:delivery_zones!delivery_rate_cards_destination_zone_id_fkey(id,name,code,division,district,upazila)';
+    for(let i=0;i<pageOffsets.length;i+=4){
+      const batch=await Promise.all(pageOffsets.slice(i,i+4).map(offset=>
+        sb.from('delivery_rate_cards').select(rateSelect).order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+ratePageSize-1)
+      ));
+      const failed=batch.find(page=>page.error);
+      if(failed){say('Could not load delivery rates: '+failed.error.message,true);return;}
+      batch.forEach(page=>rates.push(...(page.data||[])));
+      const progress=$d('deliveryRateList').querySelector('[data-rate-loading-progress]');
+      if(progress)progress.textContent='Loading rate cards… '+Math.min(rates.length,expectedRateCount)+' / '+expectedRateCount;
     }
+    if(rates.length!==expectedRateCount){say('Delivery rate loading incomplete ('+rates.length+' / '+expectedRateCount+'). Please refresh and try again.',true);return;}
     const activeRates=rates.filter(x=>x.is_active).length;
     $d('deliveryAdminSummary').innerHTML=[
       ['Active districts',districtZones+' / 64'],

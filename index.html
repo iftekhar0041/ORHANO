@@ -3927,11 +3927,11 @@ async function choosePaymentMethod(shipTo){
   const cfg=await readPublicPaymentSettings();
   return new Promise(resolve=>{
     const methods=[
-      {id:'bkash',name:'bKash',sub:cfg.bkash_number?maskPaymentNumber(cfg.bkash_number):'Merchant account setup pending',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/bkash.png',enabled:cfg.bkash_enabled===true},
-      {id:'card',name:'Credit/Debit Card',sub:'Credit/Debit Card',logoType:'card',enabled:cfg.card_enabled===true},
-      {id:'nagad',name:'Nagad',sub:cfg.nagad_number?maskPaymentNumber(cfg.nagad_number):' ',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/nagad.png',enabled:cfg.nagad_enabled===true},
-      {id:'rocket',name:'Rocket',sub:cfg.rocket_number?maskPaymentNumber(cfg.rocket_number):'Mobile banking',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/rocket.png',enabled:cfg.rocket_enabled===true},
-      {id:'installments',name:'Installments',sub:'as low as 0% interest',logoType:'installments',enabled:false},
+      {id:'bkash',name:'bKash',sub:cfg.bkash_number?maskPaymentNumber(cfg.bkash_number):'Merchant account setup pending',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/bkash.png',enabled:cfg.bkash_enabled===true && !!String(cfg.bkash_number||'').trim()},
+      {id:'card',name:'Credit/Debit Card',sub:'Gateway setup pending',logoType:'card',enabled:false},
+      {id:'nagad',name:'Nagad',sub:cfg.nagad_number?maskPaymentNumber(cfg.nagad_number):'Merchant account setup pending',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/nagad.png',enabled:cfg.nagad_enabled===true && !!String(cfg.nagad_number||'').trim()},
+      {id:'rocket',name:'Rocket',sub:cfg.rocket_number?maskPaymentNumber(cfg.rocket_number):'Merchant account setup pending',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/rocket.png',enabled:cfg.rocket_enabled===true && !!String(cfg.rocket_number||'').trim()},
+      {id:'installments',name:'Installments',sub:'Not available yet',logoType:'installments',enabled:false},
       {id:'cod',name:'Cash on Delivery',sub:'Cash on Delivery',logoType:'cod',enabled:cfg.cod_enabled===true}
     ];
     let selected=(methods.find(m=>m.id==='bkash'&&m.enabled)||methods.find(m=>m.id==='cod'&&m.enabled)||methods.find(m=>m.enabled)||{}).id||null;
@@ -3950,9 +3950,9 @@ async function choosePaymentMethod(shipTo){
           <div class="payment-picker-note">ⓘ &nbsp;Collect payment voucher &amp; get extra savings on your purchase!</div>
           <div class="payment-picker-shipping"><div><strong>Shipping to</strong><small>${escapeHtml(shipTo?.full_name||'')} · ${escapeHtml(addressRegionLine(shipTo||{}))}<br>${escapeHtml(shipTo?.address||'')}</small></div><button type="button" data-change-shipping>Edit</button></div>
           <div class="payment-picker-section">Recommended method(s)</div>
-          ${option(methods[0])}
+          ${methods[0].enabled ? option(methods[0]) : ''}
           <div class="payment-picker-section" style="margin-top:32px;">Other Payment Methods</div>
-          ${methods.slice(1).map(option).join('')}
+          ${methods.slice(1).filter(m=>m.enabled || m.id==='cod').map(option).join('')}
           <div class="payment-picker-trust"><span>✓ Norton Secured</span><span>PCI Security</span><span>Verified by VISA</span><span>Mastercard SecureCode</span></div>
           <button type="button" class="payment-picker-confirm" data-payment-confirm>Confirm Selection</button>
         </section>`;
@@ -6186,7 +6186,8 @@ async function fetchAllAdminOrdersForRevenue(){
 
 const ORHANO_PAYMENT_SETTINGS_KEY = 'payment_methods_config';
 const ORHANO_PAYMENT_DEFAULTS = {
-  bkash_enabled:true,nagad_enabled:true,card_enabled:true,rocket_enabled:true,cod_enabled:true,
+  // Non-COD methods stay hidden until verified merchant details / a live gateway exist.
+  bkash_enabled:false,nagad_enabled:false,card_enabled:false,rocket_enabled:false,cod_enabled:true,
   bkash_number:'',nagad_number:'',rocket_number:'',card_note:'Gateway setup pending',instructions:''
 };
 async function readPublicPaymentSettings(){

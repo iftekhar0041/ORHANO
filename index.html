@@ -9946,7 +9946,7 @@ init();
       const actions = p.status==='pending'
         ? '<button class="mini-btn" data-payout-action="'+p.id+'" data-next-status="approve">Approve & process</button><button class="mini-btn danger" data-payout-action="'+p.id+'" data-next-status="reject">Reject</button>'
         : p.status==='processing'
-          ? '<button class="mini-btn" data-payout-action="'+p.id+'" data-next-status="paid">Mark paid (Transaction ID)</button>'
+          ? '<span class="pcard-meta" style="color:var(--muted);">Transfer verification is not connected — payout cannot be marked paid manually</span>'
           : p.status==='paid'
             ? '<button class="mini-btn danger" data-payout-action="'+p.id+'" data-next-status="reverse">Reverse false payment</button>'
             : '';

@@ -11,39 +11,40 @@ Date: 2026-12-08
 - Root directory: `admin`
 - Deployment protection: Vercel Authentication / SSO enabled for `all` deployment targets.
 - Public custom domain: none attached.
-- Latest deployment: `dpl_3AwgTdw6f6GVVHjvZZHsLpRTQ1TF`
+- Latest deployment: `dpl_GaNmo8VVqtBV7n2pKLi2UaWnJR9w`
 - Deployment state: `READY`
 - Deployment target: `staging`
-- Staging URL: `https://orhano-admin-staging-qrupl7bz1-orhano-e295.vercel.app/`
-- Git branch: `staging`
-- Source commit: `6a9260fecbd117cbd8558b61b25aa05be84ec42b`
+- Staging URL: `https://orhano-admin-staging-h6eyia3da-orhano-e295.vercel.app/`
+- Stable Staging alias: `https://orhano-admin-staging-orhano-e295.vercel.app/`
+- Source commit: `2df00e8387cf8570a02d8dd2d184e4327774e167`
 
-## Current application capability
+## Current Admin Staging capabilities
 
-The separate Admin app currently includes:
 - Supabase Staging sign-in using the public anon key only.
 - Independent auth storage key for the separate deployment origin.
-- Server-backed profile role verification; only `profiles.role = 'admin'` is accepted.
+- Authenticated profile role check; only `profiles.role = 'admin'` is accepted.
 - Non-admin accounts are signed out and denied the Admin view.
-- A read-only Staging overview with counts for buyers, sellers, products, orders, pending seller applications, pending payment submissions, open product reports, and pending refunds.
-- Refresh action for dashboard metrics.
-- No service-role key or privileged credential is included in browser code.
+- Read-only overview metrics.
+- Read-only Product Management list: latest 100 products, search by name/category/status, with price, review status, active state and stock quantity.
+- Read-only Seller Management list: latest 100 seller-role profiles, search by name/status.
+- Data cells use DOM `textContent` rather than injecting seller/product text as HTML.
+- Product/Seller list UI contains no update/delete/insert operations.
 
-## Verification
+## Security and data checks
 
 - Vercel project read-back confirms SSO protection enabled for all deployment targets.
-- Latest deployment reports `READY` and `target=staging`.
-- Source SHA and branch match the intended Staging commit.
-- Supabase Staging schema was inspected read-only to verify the dashboard tables and fields exist.
-- No schema, RLS, data, or Main/Production changes were made.
-- Anonymous browser access and real Admin/non-admin sign-in have not yet been independently tested in a browser session. Do not treat this as a completed access-control test.
-- The Admin management workflows are not yet fully migrated.
-- The public app still contains its existing Admin UI until the remaining modules are migrated and verified.
+- Latest deployment reports `READY`, target `staging`, and the expected Git source SHA.
+- Supabase Staging RLS inspection confirms Admin SELECT policies on `products` and `profiles` guarded by `is_admin()`.
+- No Supabase schema, RLS, data, or Main/Production changes were made.
+- The app uses the Supabase public anon key and does not include a service-role credential.
+- Anonymous browser access and real Admin/non-admin sign-in have not yet been independently tested in a browser session.
+- Product/Seller management is currently read-only; moderation actions and seller application decisions have not been migrated.
+- The public app still contains its existing Admin UI until remaining modules are migrated and verified.
 
 ## Remaining work
 
-1. Migrate Admin management modules incrementally (products, sellers, orders, payments/refunds, finance, users, reporting, delivery settings).
-2. Preserve existing RLS / guarded RPC / Edge Function authorization.
+1. Migrate product moderation actions and seller application review with their existing guarded RPC/RLS authorization.
+2. Migrate orders, payments/refunds, finance, users, reporting and delivery settings.
 3. Run browser tests for anonymous denial, Admin sign-in, non-admin rejection, and each migrated workflow.
 4. Remove Admin UI and Admin-only client code from the public app only after successful module parity tests.
 5. Re-test Buyer and Seller flows on the public Staging deployment.

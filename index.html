@@ -9520,6 +9520,7 @@ init();
       ev.preventDefault();
       ev.stopPropagation();
       folder.open=!folder.open;
+      if(folder.open&&folder.classList.contains('delivery-rate-district-folder')&&typeof window.__orhanoLoadRateDistrict==='function')window.__orhanoLoadRateDistrict(folder);
       const chevron=summary.querySelector('.delivery-chevron');
       if(chevron)chevron.style.transform=folder.open?'rotate(180deg)':'rotate(0deg)';
     },true);
@@ -9603,84 +9604,83 @@ init();
     // Render zones, courier controls and forms first. Load the large rate-card
     // collection afterwards so the Admin panel becomes interactive immediately.
     $d('deliveryRateList').innerHTML='<p class="muted" role="status" data-rate-loading-progress>Loading rate cards…</p>';
-    // Count first, then fetch compact rate-card pages in small parallel batches.
-    // This avoids sequential round trips and transfers only fields used by the UI.
-    const ratePageSize=1000;
-    const rateCountResult=await sb.from('delivery_rate_cards').select('id',{count:'exact',head:true});
-    if(rateCountResult.error){say('Could not count delivery rates: '+rateCountResult.error.message,true);return;}
-    const expectedRateCount=rateCountResult.count||0;
-    const pageOffsets=Array.from({length:Math.ceil(expectedRateCount/ratePageSize)},(_,i)=>i*ratePageSize);
-    const rates=[];
+    // Lazy-load delivery rates by destination district. The initial admin render
+    // fetches only zones/couriers; a district's rate cards are fetched on first open
+    // and cached in memory for subsequent visits during this session.
+    const rateRow=x=>'<div class="admin-row"><div style="flex:1"><strong>'+safe(x.courier_partners?.name||'Courier')+': '+safe(x.destination?.name||'Destination')+'</strong><div class="pcard-meta">'+money(x.base_fee)+' base · '+money(x.extra_per_kg_fee)+'/kg · '+Number(x.min_weight_kg)+'–'+(x.max_weight_kg==null?'∞':Number(x.max_weight_kg))+' kg · COD '+Number(x.cod_fee_percent)+'% + '+money(x.cod_fee_fixed)+' · Return '+money(x.return_fee)+' · '+(x.is_active?'Active':'Inactive')+'</div></div><button type="button" class="mini-btn" data-delivery-edit-rate="'+safe(x.id)+'">Edit fees</button><button type="button" class="mini-btn" data-delivery-toggle="rate" data-id="'+safe(x.id)+'" data-active="'+x.is_active+'">'+(x.is_active?'Disable':'Enable')+'</button></div>';
     const rateSelect='id,base_fee,extra_per_kg_fee,min_weight_kg,max_weight_kg,cod_fee_percent,cod_fee_fixed,return_fee,is_active,courier_partners(name),origin:delivery_zones!delivery_rate_cards_origin_zone_id_fkey(id,name,code,division,district,upazila),destination:delivery_zones!delivery_rate_cards_destination_zone_id_fkey(id,name,code,division,district,upazila)';
-    for(let i=0;i<pageOffsets.length;i+=4){
-      const batch=await Promise.all(pageOffsets.slice(i,i+4).map(offset=>
-        sb.from('delivery_rate_cards').select(rateSelect).order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+ratePageSize-1)
-      ));
-      const failed=batch.find(page=>page.error);
-      if(failed){say('Could not load delivery rates: '+failed.error.message,true);return;}
-      batch.forEach(page=>rates.push(...(page.data||[])));
-      const progress=$d('deliveryRateList').querySelector('[data-rate-loading-progress]');
-      if(progress)progress.textContent='Loading rate cards… '+Math.min(rates.length,expectedRateCount)+' / '+expectedRateCount;
-    }
-    if(rates.length!==expectedRateCount){say('Delivery rate loading incomplete ('+rates.length+' / '+expectedRateCount+'). Please refresh and try again.',true);return;}
-    const activeRates=rates.filter(x=>x.is_active).length;
+    const rateCache=new Map();
+    const rateDistrictMap=new Map();
+    zones.filter(x=>x.is_active&&x.district).forEach(z=>{
+      const key=z.district;
+      if(!rateDistrictMap.has(key))rateDistrictMap.set(key,{name:key,division:z.division||'',zoneIds:[]});
+      rateDistrictMap.get(key).zoneIds.push(z.id);
+    });
+    const sortedRateGroups=[...rateDistrictMap.entries()].sort((a,b)=>(a[1].division||'').localeCompare(b[1].division||'')||a[1].name.localeCompare(b[1].name));
+    const allRatesCountLabel='Rates load when a district is opened';
+    $d('deliveryRateList').innerHTML=sortedRateGroups.length
+      ? '<details class="delivery-rate-all-folder" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0;background:var(--card,#fff);"><summary style="cursor:pointer;font-weight:700;display:flex;align-items:center;gap:8px;list-style:none;">All District Rates ('+sortedRateGroups.length+' districts) <span class="pcard-meta" style="font-weight:400;">'+allRatesCountLabel+'</span><span class="delivery-chevron" aria-hidden="true" style="margin-left:auto;font-size:22px;line-height:1;color:var(--muted);transition:transform .18s ease;">⌄</span></summary><div style="margin-top:10px;">'+sortedRateGroups.map(([key,g])=>'<details class="delivery-rate-district-folder" data-district-key="'+safe(key)+'" data-zone-ids="'+safe(g.zoneIds.join(','))+'" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0;"><summary style="cursor:pointer;font-weight:650;display:flex;align-items:center;gap:8px;list-style:none;">'+safe(g.name)+' <span class="pcard-meta" style="font-weight:400;">'+(g.division?safe(g.division)+' · ':'')+'Open to load rates</span><span class="delivery-chevron" aria-hidden="true" style="margin-left:auto;font-size:22px;line-height:1;color:var(--muted);transition:transform .18s ease;">⌄</span></summary><div class="delivery-rate-district-content" style="margin-top:10px;"><p class="muted">Open this district to load its rate cards.</p></div></details>').join('')+'</div></details>'
+      : '<p class="muted">No active district zones found. Add and activate zones before configuring delivery rates.</p>';
+    window.__orhanoLoadRateDistrict=async folder=>{
+      if(!folder||folder.dataset.loaded==='yes'||folder.dataset.loading==='yes')return;
+      const content=folder.querySelector('.delivery-rate-district-content');
+      const zoneIds=(folder.dataset.zoneIds||'').split(',').filter(Boolean);
+      if(!zoneIds.length){if(content)content.innerHTML='<p class="muted">No destination zones are assigned to this district.</p>';folder.dataset.loaded='yes';return;}
+      folder.dataset.loading='yes';
+      if(content)content.innerHTML='<p class="muted" role="status">Loading this district’s rates…</p>';
+      try{
+        const pageSize=500;
+        const countResult=await sb.from('delivery_rate_cards').select('id',{count:'exact',head:true}).in('destination_zone_id',zoneIds);
+        if(countResult.error)throw countResult.error;
+        const total=countResult.count||0;
+        const rows=[];
+        for(let offset=0;offset<total;offset+=pageSize){
+          const page=await sb.from('delivery_rate_cards').select(rateSelect).in('destination_zone_id',zoneIds).order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,Math.min(offset+pageSize-1,total-1));
+          if(page.error)throw page.error;
+          rows.push(...(page.data||[]));
+          if(content)content.innerHTML='<p class="muted" role="status">Loading rate cards… '+rows.length+' / '+total+'</p>';
+        }
+        if(rows.length!==total)throw new Error('Incomplete district rate load ('+rows.length+' / '+total+').');
+        rateCache.set(folder.dataset.districtKey,rows);
+        const originGroups=new Map();
+        rows.forEach(x=>{
+          const o=x.origin||{},originKey=o.id||o.code||o.name||'unassigned-origin';
+          const originName=o.upazila||o.name||'Unassigned pickup';
+          if(!originGroups.has(originKey))originGroups.set(originKey,{name:originName,rows:[]});
+          originGroups.get(originKey).rows.push(x);
+        });
+        const sortedOrigins=[...originGroups.entries()].sort((a,b)=>a[1].name.localeCompare(b[1].name));
+        const activeCount=rows.filter(x=>x.is_active).length;
+        if(content)content.innerHTML=sortedOrigins.length?sortedOrigins.map(([originKey,g])=>{
+          const originRows=g.rows.slice().sort((a,b)=>(a.destination?.name||'').localeCompare(b.destination?.name||'')||Number(a.min_weight_kg)-Number(b.min_weight_kg));
+          return '<details class="delivery-rate-origin-folder" data-origin-key="'+safe(folder.dataset.districtKey+'::'+originKey)+'" style="border:1px solid var(--line);border-radius:9px;padding:9px;margin:6px 0;background:var(--card,#fff);"><summary style="cursor:pointer;font-weight:650;display:flex;align-items:center;gap:8px;list-style:none;">'+safe(g.name)+' ('+originRows.length+' rates) <span class="pcard-meta" style="font-weight:400;">'+originRows.filter(x=>x.is_active).length+' active</span><span class="delivery-chevron" aria-hidden="true" style="margin-left:auto;font-size:20px;line-height:1;color:var(--muted);transition:transform .18s ease;">⌄</span></summary><div style="margin-top:8px;">'+originRows.map(rateRow).join('')+'</div></details>';
+        }).join(''):'<p class="muted">No delivery rate cards are configured for this district.</p>';
+        const summary=folder.querySelector(':scope > summary');
+        if(summary){const meta=summary.querySelector('.pcard-meta');if(meta)meta.textContent=(sortedRateGroups.find(x=>x[0]===folder.dataset.districtKey)?.[1].division||'')+' · '+rows.length+' rates · '+activeCount+' active';}
+        folder.dataset.loaded='yes';
+        const loadedTotal=[...rateCache.values()].reduce((sum,list)=>sum+list.length,0);
+        const loadedActive=[...rateCache.values()].reduce((sum,list)=>sum+list.filter(x=>x.is_active).length,0);
+        $d('deliveryAdminSummary').innerHTML=[
+          ['Active districts',districtZones+' / 64'],
+          ['Active couriers',activeCouriers],
+          ['Loaded active rate cards',loadedActive],
+          ['Rate coverage','Loaded '+rateCache.size+' / '+sortedRateGroups.length+' districts']
+        ].map(x=>'<div class="stat-card"><strong>'+safe(x[1])+'</strong><span>'+safe(x[0])+'</span></div>').join('');
+        say('Loaded '+rows.length+' rate cards for '+folder.dataset.districtKey+'. '+rateCache.size+' district(s) cached.');
+      }catch(error){
+        if(content)content.innerHTML='<p class="muted" role="alert">Could not load district rates: '+safe(error.message||String(error))+' <button type="button" class="mini-btn" data-retry-rate-district>Retry</button></p>';
+        say('Could not load rates for '+folder.dataset.districtKey+': '+(error.message||String(error)),true);
+      }finally{folder.dataset.loading='no';}
+    };
+    const activeRatesLabel='Loaded on demand';
     $d('deliveryAdminSummary').innerHTML=[
       ['Active districts',districtZones+' / 64'],
       ['Active couriers',activeCouriers],
-      ['Active rate cards',activeRates],
-      ['Delivery readiness',activeCouriers&&activeRates?'Rates configured':'Setup required']
+      ['Active rate cards',activeRatesLabel],
+      ['Rate loading','On-demand by district']
     ].map(x=>'<div class="stat-card"><strong>'+safe(x[1])+'</strong><span>'+safe(x[0])+'</span></div>').join('');
-    const rateRow=x=>'<div class="admin-row"><div style="flex:1"><strong>'+safe(x.courier_partners?.name||'Courier')+': '+safe(x.destination?.name||'Destination')+'</strong><div class="pcard-meta">'+money(x.base_fee)+' base · '+money(x.extra_per_kg_fee)+'/kg · '+Number(x.min_weight_kg)+'–'+(x.max_weight_kg==null?'∞':Number(x.max_weight_kg))+' kg · COD '+Number(x.cod_fee_percent)+'% + '+money(x.cod_fee_fixed)+' · Return '+money(x.return_fee)+' · '+(x.is_active?'Active':'Inactive')+'</div></div><button type="button" class="mini-btn" data-delivery-edit-rate="'+safe(x.id)+'">Edit fees</button><button type="button" class="mini-btn" data-delivery-toggle="rate" data-id="'+safe(x.id)+'" data-active="'+x.is_active+'">'+(x.is_active?'Disable':'Enable')+'</button></div>';
-    const rateDistrictGroups=new Map();
-    rates.forEach(x=>{
-      const d=x.destination||{};
-      const key=d.district||d.name||'unassigned';
-      if(!rateDistrictGroups.has(key))rateDistrictGroups.set(key,{name:d.district||d.name||'Unassigned district',division:d.division||'',rows:[]});
-      rateDistrictGroups.get(key).rows.push(x);
-    });
-    const sortedRateGroups=[...rateDistrictGroups.entries()].sort((a,b)=>(a[1].division||'').localeCompare(b[1].division||'')||a[1].name.localeCompare(b[1].name));
-    const previouslyOpenRateFolders=new Set(Array.from($d('deliveryRateList').querySelectorAll('details.delivery-rate-district-folder[open]')).map(el=>el.dataset.districtKey));
-    const previouslyOpenOriginFolders=new Set(Array.from($d('deliveryRateList').querySelectorAll('details.delivery-rate-origin-folder[open]')).map(el=>el.dataset.originKey));
-    const wasAllRatesOpen=!!$d('deliveryRateList').querySelector('details.delivery-rate-all-folder[open]');
-    const totalRateCount=sortedRateGroups.reduce((sum,item)=>sum+item[1].rows.length,0);
-    $d('deliveryRateList').innerHTML=sortedRateGroups.length?'<details class="delivery-rate-all-folder" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0;background:var(--card,#fff);">'+
-      '<summary style="cursor:pointer;font-weight:700;display:flex;align-items:center;gap:8px;list-style:none;">All District Rates ('+sortedRateGroups.length+' districts, '+totalRateCount+' rates) <span class="pcard-meta" style="font-weight:400;">Open to view district and pickup folders</span><span class="delivery-chevron" aria-hidden="true" style="margin-left:auto;font-size:22px;line-height:1;color:var(--muted);transition:transform .18s ease;">⌄</span></summary>'+
-      '<div style="margin-top:10px;">'+sortedRateGroups.map(([key,g])=>{
-      const folderKey=String(key);
-      const originGroups=new Map();
-      g.rows.forEach(x=>{
-        const o=x.origin||{};
-        const originKey=o.id||o.code||o.name||'unassigned-origin';
-        const originName=o.upazila||o.name||'Unassigned pickup';
-        if(!originGroups.has(originKey))originGroups.set(originKey,{name:originName,rows:[]});
-        originGroups.get(originKey).rows.push(x);
-      });
-      const sortedOrigins=[...originGroups.entries()].sort((a,b)=>a[1].name.localeCompare(b[1].name));
-      const activeCount=g.rows.filter(x=>x.is_active).length;
-      const originMarkup=sortedOrigins.map(([originKey,originGroup])=>{
-        const safeOriginKey=folderKey+'::'+String(originKey);
-        const originRows=originGroup.rows.slice().sort((a,b)=>(a.destination?.name||'').localeCompare(b.destination?.name||'')||Number(a.min_weight_kg)-Number(b.min_weight_kg));
-        const originActive=originRows.filter(x=>x.is_active).length;
-        return '<details class="delivery-rate-origin-folder" data-origin-key="'+safe(safeOriginKey)+'" style="border:1px solid var(--line);border-radius:9px;padding:9px;margin:6px 0;background:var(--card,#fff);">'+
-          '<summary style="cursor:pointer;font-weight:650;display:flex;align-items:center;gap:8px;list-style:none;">'+safe(originGroup.name)+' ('+originRows.length+' rates) <span class="pcard-meta" style="font-weight:400;">'+originActive+' active</span><span class="delivery-chevron" aria-hidden="true" style="margin-left:auto;font-size:20px;line-height:1;color:var(--muted);transition:transform .18s ease;">⌄</span></summary>'+
-          '<div style="margin-top:8px;">'+originRows.map(rateRow).join('')+'</div></details>';
-      }).join('');
-      return '<details class="delivery-rate-district-folder" data-district-key="'+safe(folderKey)+'" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0;">'+
-        '<summary style="cursor:pointer;font-weight:650;display:flex;align-items:center;gap:8px;list-style:none;">'+safe(g.name)+' ('+g.rows.length+' rates) <span class="pcard-meta" style="font-weight:400;">'+(g.division?safe(g.division)+' · ':'')+activeCount+' active · '+sortedOrigins.length+' pickup zones</span><span class="delivery-chevron" aria-hidden="true" style="margin-left:auto;font-size:22px;line-height:1;color:var(--muted);transition:transform .18s ease;">⌄</span></summary>'+
-        '<div style="margin-top:10px;">'+originMarkup+'</div></details>';
-    }).join('')+'</div></details>':'<p class="muted">No delivery rates configured. Checkout delivery fees must remain unavailable until accurate courier rates are entered.</p>';
-    const allRatesFolder=$d('deliveryRateList').querySelector('details.delivery-rate-all-folder');
-    if(allRatesFolder&&wasAllRatesOpen)allRatesFolder.open=true;
-    if(allRatesFolder)allRatesFolder.addEventListener('toggle',()=>{allRatesFolder.querySelector(':scope > summary .delivery-chevron')?.style.setProperty('transform',allRatesFolder.open?'rotate(180deg)':'rotate(0deg)');});
-    $d('deliveryRateList').querySelectorAll('details.delivery-rate-district-folder').forEach(folder=>{
-      if(previouslyOpenRateFolders.has(folder.dataset.districtKey))folder.open=true;
-      folder.addEventListener('toggle',()=>{folder.querySelector(':scope > summary .delivery-chevron')?.style.setProperty('transform',folder.open?'rotate(180deg)':'rotate(0deg)');});
-    });
-    $d('deliveryRateList').querySelectorAll('details.delivery-rate-origin-folder').forEach(folder=>{
-      if(previouslyOpenOriginFolders.has(folder.dataset.originKey))folder.open=true;
-      folder.addEventListener('toggle',()=>{folder.querySelector(':scope > summary .delivery-chevron')?.style.setProperty('transform',folder.open?'rotate(180deg)':'rotate(0deg)');});
-    });
-    say('Loaded '+districtZones+'/64 active district zones, '+activeCouriers+' active couriers and '+activeRates+' active rate cards.'+(activeCouriers&&activeRates?'':' Configure verified courier rates before enabling delivery checkout.'));
+    say('Delivery settings ready: '+districtZones+'/64 active district zones, '+activeCouriers+' active couriers. Rate cards load only when you open a district.');
+
   }
   // Bulk Pathao rate generator: applies editable rates to all active route zones.
   document.addEventListener('submit',async ev=>{

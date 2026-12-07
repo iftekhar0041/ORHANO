@@ -992,13 +992,8 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
         <div class="account-stat"><strong id="statSaved">0</strong><span>Saved items</span></div>
         <div class="account-stat"><strong>0</strong><span>Vouchers</span></div>
       </div>
-      <section id="buyerPaymentMethodsPanel" style="margin:0 16px 18px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);">
-        <h3 style="font-size:1rem;font-weight:800;margin:0 0 10px;">Payment Methods</h3>
-        <div id="buyerPaymentMethodsList"><p class="muted">Loading payment methods…</p></div>
-      </section>
       <div class="account-list">
         <button class="account-row" data-goto="settings">Settings</button>
-        <button class="account-row" type="button" id="buyerPaymentMethodsBtn">Payment Methods</button>
         <button class="account-row" data-goto="orders" data-orderfilter="pending">To pay</button>
         <button class="account-row" data-goto="orders" data-orderfilter="processing">To ship</button>
         <button class="account-row" data-goto="orders" data-orderfilter="shipped">To receive</button>
@@ -4583,10 +4578,6 @@ async function showBuyerPaymentMethods(){
   modal.classList.add('open');
   modal.setAttribute('aria-hidden','false');
 }
-document.addEventListener('click',event=>{
-  if(event.target?.closest('#buyerPaymentMethodsBtn')) showBuyerPaymentMethods();
-});
-
 async function renderAccount(){
   if (authState.user) {
     $('#authGate').style.display = 'none';
@@ -4600,8 +4591,6 @@ async function renderAccount(){
     const { count } = await sb.from('orders').select('*', { count: 'exact', head: true })
       .eq('user_id', authState.user.id).not('status', 'in', '(delivered,cancelled,returned)');
     $('#statOrders').textContent = count ?? 0;
-    await renderBuyerPaymentMethods();
-
     // Only show the "Admin panel" entry to accounts whose profile role is admin.
     // Customers and sellers never see this button (the backend still enforces
     // the same rule independently in checkAdminAccess).

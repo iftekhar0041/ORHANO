@@ -317,6 +317,7 @@ button{font-family:inherit;cursor:pointer;}
 .payment-picker-head{height:76px;margin:0 -16px 12px;padding:0 20px;background:#fff;display:flex;align-items:center;justify-content:center;position:relative}
 .payment-picker-head h2{font:800 1.28rem/1.2 'Manrope',system-ui,sans-serif;margin:0;text-align:center}
 .payment-picker-close{position:absolute;right:16px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:2rem;color:#999;padding:0 4px}
+.payment-picker-shipping{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid #e6e6e6;padding:12px;margin:0 0 22px}.payment-picker-shipping strong{display:block;font-size:.9rem}.payment-picker-shipping small{display:block;color:#777;font-size:.75rem;line-height:1.45;margin-top:4px}.payment-picker-shipping button{border:1px solid #aaa;border-radius:18px;background:#fff;padding:7px 13px;font-weight:700;flex-shrink:0}
 .payment-picker-note{background:#e7f1ff;color:#244d91;padding:14px 16px;font-size:.88rem;line-height:1.35;margin:14px 0 54px}
 .payment-picker-section{font-weight:800;font-size:1.05rem;margin:0 0 28px}
 .payment-method-option{width:100%;display:flex;align-items:center;gap:14px;border:1px solid transparent;background:#fff;padding:14px 15px;margin:0 0 12px;text-align:left;min-height:76px;border-radius:0;color:#151515}
@@ -3927,7 +3928,7 @@ function maskPaymentNumber(value){
   if(digits.length<7) return digits;
   return digits.slice(0,3)+'*****'+digits.slice(-3);
 }
-async function choosePaymentMethod(){
+async function choosePaymentMethod(shipTo){
   const cfg=await readPublicPaymentSettings();
   return new Promise(resolve=>{
     const methods=[
@@ -3952,6 +3953,7 @@ async function choosePaymentMethod(){
         <section class="payment-picker" role="dialog" aria-modal="true" aria-label="Select payment method">
           <div class="payment-picker-head"><h2>Select Payment Method</h2><button type="button" class="payment-picker-close" data-payment-close aria-label="Close">×</button></div>
           <div class="payment-picker-note">ⓘ &nbsp;Collect payment voucher &amp; get extra savings on your purchase!</div>
+          <div class="payment-picker-shipping"><div><strong>Shipping to</strong><small>${escapeHtml(shipTo?.full_name||'')} · ${escapeHtml(addressRegionLine(shipTo||{}))}<br>${escapeHtml(shipTo?.address||'')}</small></div><button type="button" data-change-shipping>Edit</button></div>
           <div class="payment-picker-section">Recommended method(s)</div>
           ${option(methods[0])}
           <div class="payment-picker-section" style="margin-top:32px;">Other Payment Methods</div>
@@ -3964,6 +3966,7 @@ async function choosePaymentMethod(){
     const finish=value=>{backdrop.remove();resolve(value);};
     backdrop.addEventListener('click',e=>{
       if(e.target===backdrop||e.target.closest('[data-payment-close]')){finish(null);return;}
+      if(e.target.closest('[data-change-shipping]')){finish('__edit_shipping__');return;}
       const opt=e.target.closest('[data-payment-method]');
       if(opt){selected=opt.dataset.paymentMethod;draw();return;}
       if(e.target.closest('[data-payment-confirm]'))finish(selected);
@@ -4012,7 +4015,8 @@ async function checkout(){
   }
   if (items.length === 0) return;
 
-  const paymentMethod = await choosePaymentMethod();
+  const paymentMethod = await choosePaymentMethod(shipTo);
+  if (paymentMethod === '__edit_shipping__') { showAddressPicker(); return; }
   if (!paymentMethod) return;
   if (paymentMethod !== 'cod') {
     toast('This payment option is added but not activated yet. Online payment setup is required before placing this order.');
@@ -7294,16 +7298,20 @@ function addressForm(id=null, fromCheckout=false){
 /* ---------- shipping address picker (used from the cart, before checkout) ---------- */
 function showAddressPicker(){
   const render=()=>`<div>${userAddresses.length?userAddresses.map(x=>`
-    <button class="settings-item" data-pick-address="${x.id}">
-      <span class="stext"><span class="stitle">${escapeHtml(x.label||'Home')}${String(state.selectedAddressId)===String(x.id)?' ✓':''}</span><span class="ssub">${escapeHtml(x.full_name)} · ${escapeHtml(addressRegionLine(x))} · ${escapeHtml(x.address)}</span></span>
-    </button>`).join(''):'<p class="muted">No saved addresses yet.</p>'}</div>
+    <div class="settings-item" style="display:flex;align-items:center;gap:8px;">
+      <button type="button" data-pick-address="${x.id}" style="flex:1;min-width:0;text-align:left;border:0;background:transparent;padding:0;color:inherit;">
+        <span class="stext"><span class="stitle">${escapeHtml(x.label||'Home')}${String(state.selectedAddressId)===String(x.id)?' ✓':''}</span><span class="ssub">${escapeHtml(x.full_name)} · ${escapeHtml(addressRegionLine(x))} · ${escapeHtml(x.address)}</span></span>
+      </button>
+      <button type="button" class="mini-btn" data-edit-address="${x.id}">Edit</button>
+    </div>`).join(''):'<p class="muted">No saved addresses yet.</p>'}</div>
     <button class="settings-primary" id="addAddressFromCheckout">+ Add new address</button>`;
   const bind=()=>{
-    $$('[data-pick-address]').forEach(b=>b.onclick=()=>{
+    $('[data-pick-address]').forEach(b=>b.onclick=()=>{
       state.selectedAddressId=b.dataset.pickAddress;
       closeSettingsModal();
       if (state.view==='cart') renderCart();
     });
+    $('[data-edit-address]').forEach(b=>b.onclick=()=>addressForm(b.dataset.editAddress, true));
     $('#addAddressFromCheckout').onclick=()=>addressForm(null, true);
   };
   openSettingsModal('Choose shipping address',render(),bind);

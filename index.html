@@ -3976,6 +3976,10 @@ async function checkout(){
 
   const paymentMethod = await choosePaymentMethod();
   if (!paymentMethod) return;
+  if (paymentMethod !== 'cod') {
+    toast('This payment option is added but not activated yet. Online payment setup is required before placing this order.');
+    return;
+  }
   const paymentLabels = { bkash:'bKash', nagad:'Nagad', card:'Credit/Debit Card', rocket:'Rocket', cod:'Cash on Delivery' };
 
   try {

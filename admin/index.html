@@ -105,9 +105,8 @@
       if(error) { message('Could not restore session. Please sign in again.','error'); return; }
       if(data.session) await verifyAdmin(data.session);
     })();
-    supabase.auth.onAuthStateChange(async (event,session) => {
+    supabase.auth.onAuthStateChange((event) => {
       if(event==='SIGNED_OUT') showLogin();
-      else if(event==='SIGNED_IN' && session) await verifyAdmin(session);
     });
   </script>
 </body>

@@ -5669,7 +5669,7 @@ function adminOrderRowHtml(o, productMap){
           ${ADMIN_ORDER_STATUSES.map(s => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}
         </select>
         <button class="mini-btn" data-status-save="${o.id}">Save</button>
-        ${o.status === 'cancelled' ? `<button class="mini-btn danger" data-order-permanent-delete="${o.id}">Delete</button>` : canArchiveOrder(o) ? `<button class="mini-btn danger" data-order-delete="${o.id}">Delete</button>` : `<button class="mini-btn danger" type="button" disabled title="This order is protected by its current status or records">Delete</button>`}
+        ${o.status === 'cancelled' ? `<button class="mini-btn danger" data-order-permanent-delete="${o.id}">Delete</button>` : canArchiveOrder(o) ? `<button class="mini-btn danger" data-order-delete="${o.id}">Delete</button>` : `<button class="mini-btn danger" data-order-protected-delete="${o.id}" data-order-status="${escapeHtml(o.status || '')}" data-stock-held="${o.stock_held === true ? 'true' : 'false'}" title="This order cannot be archived in its current state">Delete</button>`}
         `}
       </div>`;
 }
@@ -8181,6 +8181,14 @@ document.addEventListener('click', async e => {
     if (!data || data.length === 0) { toast(`Order #${id} আপডেট হয়নি — সম্ভবত Supabase RLS policy UPDATE ব্লক করছে`); return; }
     toast(`Order #${id} সরিয়ে ফেলা হয়েছে (soft delete) — "Show archived" থেকে ফিরিয়ে আনা যাবে`);
     renderAdmin();
+    return;
+  }
+
+  const protectedOrderDeleteBtn = e.target.closest('[data-order-protected-delete]');
+  if (protectedOrderDeleteBtn) {
+    const status = protectedOrderDeleteBtn.dataset.orderStatus || 'unknown';
+    const stockHeld = protectedOrderDeleteBtn.dataset.stockHeld === 'true';
+    toast(`Order #${protectedOrderDeleteBtn.dataset.orderProtectedDelete} সরানো যাচ্ছে না: বর্তমান Status “${status}” এবং stock hold ${stockHeld ? 'active' : 'inactive'}। Pending/Processing অর্ডার stock hold থাকলেই Archive করা যাবে; Cancelled/Archived অর্ডার স্থায়ীভাবে Delete করা যাবে (Finance/Refund/Review history না থাকলে)।`);
     return;
   }
 

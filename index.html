@@ -5689,7 +5689,7 @@ async function loadAdminPaymentSubmissions(){
   const list=$('#paymentSubmissionsList');
   if(notice) notice.textContent='Loading payment submissions…';
   const {data,error}=await sb.from('payment_submissions')
-    .select('id,order_id,user_id,payment_method,transaction_id,sender_number,status,admin_note,created_at,profiles(full_name)')
+    .select('id,order_id,user_id,payment_method,transaction_id,sender_number,status,admin_note,created_at')
     .order('created_at',{ascending:false}).limit(200);
   if(error){
     console.error('Payment submissions load failed:',error);
@@ -5697,7 +5697,13 @@ async function loadAdminPaymentSubmissions(){
     if(list) list.innerHTML='';
     return;
   }
-  adminPaymentSubmissionsCache=data||[];
+  const buyerIds=[...new Set((data||[]).map(x=>x.user_id).filter(Boolean))];
+  const {data:buyers,error:buyerError}=buyerIds.length
+    ? await sb.from('profiles').select('id,full_name').in('id',buyerIds)
+    : {data:[],error:null};
+  if(buyerError) console.warn('Buyer names unavailable for payment queue:',buyerError);
+  const buyerNames=Object.fromEntries((buyers||[]).map(x=>[x.id,x.full_name]));
+  adminPaymentSubmissionsCache=(data||[]).map(x=>({...x,buyer_name:buyerNames[x.user_id]||'Buyer'}));
   renderAdminPaymentSubmissions();
 }
 function renderAdminPaymentSubmissions(){
@@ -5711,7 +5717,7 @@ function renderAdminPaymentSubmissions(){
   list.innerHTML=adminPaymentSubmissionsCache.length ? adminPaymentSubmissionsCache.map(x=>`
     <div class="admin-row" style="align-items:flex-start;">
       <div class="pcard-name" style="display:block;flex:1;min-width:0;">
-        Order #${escapeHtml(String(x.order_id))} · ${escapeHtml(x.profiles?.full_name||'Buyer')}<br>
+        Order #${escapeHtml(String(x.order_id))} · ${escapeHtml(x.buyer_name||'Buyer')}<br>
         <span class="pcard-meta">${escapeHtml(String(x.payment_method||'').toUpperCase())} · Txn ID: <strong>${escapeHtml(x.transaction_id)}</strong><br>
         Sender: ${escapeHtml(x.sender_number||'Not provided')} · Submitted: ${x.created_at?new Date(x.created_at).toLocaleString():'—'}<br>
         Status: ${escapeHtml(x.status)}${x.admin_note?' · Note: '+escapeHtml(x.admin_note):''}</span>

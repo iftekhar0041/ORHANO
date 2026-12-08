@@ -1054,6 +1054,27 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
 body:has(#view-admin.active) .topbar,
 body:has(#view-admin.active) .bottomnav{display:none!important;}
 body:has(#view-admin.active) .app{padding-bottom:0!important;}
+/* ORHANO_ADMIN_SMALL_DEVICE_LAYOUT_FIX
+   Treat physically small devices as mobile even when the browser requests Desktop site.
+   This prevents the fixed desktop sidebar from covering Admin controls. */
+@media(max-device-width:899px){
+  #view-admin{padding:0 0 28px!important;overflow-x:clip!important;}
+  #view-admin>.admin-modern-nav{
+    position:sticky!important;top:0!important;left:auto!important;bottom:auto!important;
+    width:100%!important;height:auto!important;max-width:100%!important;
+    display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+    align-items:center!important;gap:6px!important;margin:0 0 14px!important;
+    padding:9px 12px!important;overflow-x:auto!important;overflow-y:hidden!important;
+    border-radius:0!important;z-index:35!important;
+  }
+  #view-admin>.admin-modern-nav:before{display:none!important;content:none!important;}
+  #view-admin>.admin-modern-nav .admin-nav-label{display:none!important;}
+  #view-admin>.admin-modern-nav button{flex:0 0 auto!important;width:auto!important;white-space:nowrap!important;}
+  #view-admin>*:not(.admin-modern-nav){
+    margin-left:0!important;width:100%!important;max-width:100%!important;
+    box-sizing:border-box!important;
+  }
+}
 @media(min-width:900px){body:has(#view-admin.active) #view-admin>.admin-modern-nav{top:16px;bottom:16px;}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">

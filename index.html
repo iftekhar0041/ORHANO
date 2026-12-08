@@ -4627,8 +4627,20 @@ async function checkAdminAccess(){
   ]);
   clearTimeout(timeoutId);
 
-  // Ignore stale responses if the user signed out or navigated away mid-check.
-  if (state.view !== 'admin-gate' || authState.user?.id !== user.id) return;
+  // Ignore navigation away, but never leave the gate spinning if the auth
+  // listener refreshed/replaced the session while this request was in flight.
+  if (state.view !== 'admin-gate') return;
+  if (authState.user?.id !== user.id) {
+    if (!authState.user) {
+      denyAdminEntry();
+    } else {
+      $('#adminGateMessage').textContent = 'Refreshing your sign-in session…';
+      setTimeout(() => {
+        if (state.view === 'admin-gate') checkAdminAccess();
+      }, 0);
+    }
+    return;
+  }
   if (accessResult.timedOut) {
     $('#adminGateMessage').textContent = 'Access verification is taking too long. Check your connection and try again.';
     let retry = $('#adminAccessRetry');

@@ -1079,6 +1079,65 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
   }
 }
 @media(min-width:900px){body:has(#view-admin.active) #view-admin>.admin-modern-nav{top:16px;bottom:16px;}}
+
+/* ORHANO_FOOD_DELIVERY_ADMIN_THEME_V1
+   Design-only pass based on the ORHANO Food Delivery dashboard reference.
+   Keep existing markup, navigation handlers, data bindings and backend untouched. */
+#view-admin>.admin-modern-nav{
+  background:#171717!important;
+  border-color:#292929!important;
+  box-shadow:0 10px 30px rgba(0,0,0,.22)!important;
+}
+#view-admin>.admin-modern-nav:before{
+  content:"ORHANO\\A SELLER CENTRE"!important;
+  color:#fff!important;
+  border-bottom-color:rgba(255,255,255,.16)!important;
+  font-size:1.02rem!important;
+  letter-spacing:.015em;
+}
+#view-admin>.admin-modern-nav:after{
+  content:"ADMIN WORKSPACE";
+  display:block;
+  order:2;
+  padding:0 10px 8px;
+  color:#a9a9a9;
+  font:800 .58rem Manrope,sans-serif;
+  letter-spacing:.13em;
+}
+#view-admin>.admin-modern-nav .admin-nav-label{color:#bdbdbd!important;}
+#view-admin>.admin-modern-nav button{
+  color:#f2f2f2!important;
+  border-color:transparent!important;
+  background:transparent!important;
+}
+#view-admin>.admin-modern-nav button:before{background:#777!important;}
+#view-admin>.admin-modern-nav button:hover{
+  background:rgba(255,107,0,.15)!important;
+  border-color:rgba(255,107,0,.25)!important;
+}
+#view-admin>.admin-modern-nav button.is-active{
+  background:var(--teal)!important;
+  border-color:var(--teal)!important;
+  color:#fff!important;
+  box-shadow:0 4px 14px rgba(255,107,0,.25)!important;
+}
+#view-admin>.admin-modern-nav button.is-active:before{background:#fff!important;}
+#view-admin>.admin-head{
+  background:var(--paper);
+}
+#view-admin .admin-overview-dashboard{
+  background:linear-gradient(145deg,#fff 0%,#fff7f0 100%);
+}
+@media(max-width:899px){
+  #view-admin>.admin-modern-nav{
+    background:#171717!important;
+    border-color:#292929!important;
+  }
+  #view-admin>.admin-modern-nav:after{display:none;}
+  #view-admin>.admin-modern-nav button{color:#f2f2f2!important;}
+  #view-admin>.admin-modern-nav button.is-active{background:var(--teal)!important;color:#fff!important;}
+}
+
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&family=Poppins:wght@800;900&family=Noto+Sans+Bengali:wght@400;600&display=swap" rel="stylesheet">

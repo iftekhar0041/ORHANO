@@ -1766,6 +1766,11 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
     </div>
     <div class="admin-list" id="adminPayoutsList"></div>
     <div class="admin-list" id="adminPayoutRequestsList"></div>
+    <div class="section-head" style="padding:14px 16px 0;">
+      <h2 style="font-size:1rem;">Finance Audit History</h2>
+    </div>
+    <p class="muted" style="padding:0 16px;font-size:0.72rem;">Read-only record of finance actions, payout decisions and commission events.</p>
+    <div class="admin-list" id="adminFinanceAuditHistory"></div>
     </div>
     <div data-admin-panel="products" hidden>
     <div class="section-head" id="adminProductsAnchor" style="padding:14px 16px 0;">
@@ -10385,7 +10390,9 @@ init();
     if(payoutButton) {
       const hasActivePayout=entries.some(x=>x.payout_id && payouts.some(p=>p.id===x.payout_id && ['pending','processing'].includes(p.status)));
       payoutButton.disabled=available<minimumPayout || hasActivePayout;
-      payoutButton.title=hasActivePayout?'A payout request is already awaiting completion':available<minimumPayout?'Available balance is below the minimum withdrawal amount':'Request your available balance; Admin approval is required';
+      const canRetry=['failed','rejected'].includes(payouts[0]?.status) && !hasActivePayout;
+      payoutButton.textContent=canRetry?'Retry payout request':'Request payout';
+      payoutButton.title=hasActivePayout?'A payout request is already awaiting completion':available<minimumPayout?'Available balance is below the minimum withdrawal amount':canRetry?'Submit a new payout request; the previous failed/rejected record will remain in history':'Request your available balance; Admin approval is required';
     }
     const minimumNote=$('#sellerPayoutMinimumNote');
     if(minimumNote) minimumNote.textContent='Minimum withdrawal '+money(minimumPayout)+' · Admin approval required';
@@ -10452,20 +10459,23 @@ init();
     const [commRes, payoutRes, refundRes] = await Promise.all([
       sb.from('commission_entries').select('id,order_id,seller_id,entry_type,gross_amount,commission_rate,commission_amount,seller_net,status,available_at,payout_id').order('created_at',{ascending:false}).limit(300),
       sb.from('seller_payouts').select('id,seller_id,amount,status,method,payment_reference,payout_account_snapshot,admin_note,requested_at').order('created_at',{ascending:false}).limit(200),
-      sb.from('refund_requests').select('id,order_id,buyer_id,amount,reason,status,admin_note,refund_method,refund_reference,requested_at').order('requested_at',{ascending:false}).limit(200)
+      sb.from('refund_requests').select('id,order_id,buyer_id,amount,reason,status,admin_note,refund_method,refund_reference,requested_at').order('requested_at',{ascending:false}).limit(200),
+      sb.from('finance_audit_log').select('id,event_type,entity_type,entity_id,order_id,seller_id,actor_id,details,created_at').order('created_at',{ascending:false}).limit(100)
     ]);
-    const err = commRes.error || payoutRes.error || refundRes.error;
+    const err = commRes.error || payoutRes.error || refundRes.error || auditRes.error;
     if (err) { toast('Finance data load failed: ' + err.message); return; }
-    const commissions = commRes.data || [], payouts = payoutRes.data || [], refunds = refundRes.data || [];
-    const sellerIds = [...new Set([...commissions.map(x=>x.seller_id),...payouts.map(x=>x.seller_id)])];
+    const commissions = commRes.data || [], payouts = payoutRes.data || [], refunds = refundRes.data || [], auditRows = auditRes.data || [];
+    const sellerIds = [...new Set([...commissions.map(x=>x.seller_id),...payouts.map(x=>x.seller_id),...auditRows.map(x=>x.seller_id).filter(Boolean)])];
     const buyerIds = [...new Set(refunds.map(x=>x.buyer_id))];
-    const profileIds = [...new Set([...sellerIds,...buyerIds])];
+    const actorIds = [...new Set(auditRows.map(x=>x.actor_id).filter(Boolean))];
+    const profileIds = [...new Set([...sellerIds,...buyerIds,...actorIds])];
     const profileRes = profileIds.length ? await sb.from('profiles').select('id,full_name').in('id',profileIds) : {data:[],error:null};
     if (profileRes.error) { toast('Finance profile load failed: '+profileRes.error.message); return; }
     const profileNames = Object.fromEntries((profileRes.data||[]).map(p=>[p.id,p.full_name||'User']));
     commissions.forEach(x=>x.seller_name=profileNames[x.seller_id]||'Seller');
     payouts.forEach(x=>x.seller_name=profileNames[x.seller_id]||'Seller');
     refunds.forEach(x=>x.buyer_name=profileNames[x.buyer_id]||'Buyer');
+    auditRows.forEach(x=>{x.seller_name=profileNames[x.seller_id]||'Seller';x.actor_name=profileNames[x.actor_id]||'System';});
     const bySeller = new Map();
     commissions.forEach(x => {
       const row = bySeller.get(x.seller_id) || {name:x.seller_name || 'Seller', gross:0, fee:0, net:0, available:0, pending:0};
@@ -10502,6 +10512,13 @@ init();
         : '<br><span class="pcard-meta">No payout account snapshot — do not transfer until seller confirms details.</span>';
       return '<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">'+esc(p.seller_name||'Seller')+' · '+money(p.amount)+'<br><span class="pcard-meta">#'+p.id+' · '+esc(p.status)+' · '+esc(p.method)+(p.payment_reference?' · Ref '+esc(p.payment_reference):'')+'</span>'+accountInfo+'</div>'+actions+'</div>';
     }).join('') || '<p class="muted">No payout records.</p>';
+    const auditHost = $('#adminFinanceAuditHistory');
+    if (auditHost) auditHost.innerHTML = auditRows.map(a => {
+      const details = a.details && typeof a.details === 'object' ? JSON.stringify(a.details) : '';
+      const entity = a.entity_type ? a.entity_type.replace(/_/g,' ') : 'finance';
+      const target = a.entity_id ? ' · #'+a.entity_id : (a.order_id ? ' · Order #'+a.order_id : '');
+      return '<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">'+esc(a.event_type.replace(/_/g,' '))+'<br><span class="pcard-meta">'+esc(entity)+esc(target)+' · '+esc(a.seller_name)+' · by '+esc(a.actor_name)+' · '+esc(new Date(a.created_at).toLocaleString())+'</span>'+(details?'<br><span class="pcard-meta">'+esc(details.slice(0,500))+'</span>':'')+'</div></div>';
+    }).join('') || '<p class="muted">No finance audit events recorded yet.</p>';
     const payoutBalanceHost = $('#adminPayoutsList');
     const payoutQuery = ($('#adminPayoutSearch')?.value || '').trim().toLowerCase();
     const payoutRows = [...bySeller.entries()].filter(([,s]) => !payoutQuery || (s.name || '').toLowerCase().includes(payoutQuery));

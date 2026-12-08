@@ -5872,16 +5872,25 @@ function renderAdminPaymentSubmissions(){
 async function reviewPaymentSubmission(id,approved){
   const row=adminPaymentSubmissionsCache.find(x=>String(x.id)===String(id));
   if(!row||row.status!=='pending') return;
-  const note=approved?'':window.prompt('Reason for rejecting this payment (optional):');
-  if(!approved && note===null) return;
+  const note=window.prompt(approved
+    ? 'IMPORTANT: First check the actual bKash/Nagad account transaction history. A Transaction ID alone is NOT proof. Confirm the received amount and matching sender/Txn details.\n\nEnter verification details (minimum 15 characters):'
+    : 'Enter the reason for rejecting this payment:');
+  if(note===null) return;
+  if(!String(note).trim() || (approved && String(note).trim().length<15)){
+    toast(approved?'Verification details required (at least 15 characters).':'Rejection reason required.');
+    return;
+  }
   const action=approved?'approve':'reject';
-  if(!window.confirm((approved?'Approve':'Reject')+' Transaction ID for Order #'+row.order_id+'?')) return;
+  const confirmation=approved
+    ? 'Have you checked the actual account statement and confirmed that the full order amount was received for Order #'+row.order_id+'?\n\nOnly continue if the money is actually received.'
+    : 'Reject Transaction ID for Order #'+row.order_id+'?';
+  if(!window.confirm(confirmation)) return;
   try{
     const {error:reviewError}=await sb.rpc('admin_review_payment_submission',{
-      p_submission_id:id,p_approve:approved,p_admin_note:note||null
+      p_submission_id:id,p_approve:approved,p_admin_note:String(note).trim()
     });
     if(reviewError) throw reviewError;
-    toast(approved?'Payment approved. Order marked paid.':'Payment rejected.');
+    toast(approved?'Payment marked paid after admin receipt confirmation.':'Payment rejected.');
     await loadAdminPaymentSubmissions();
     const {data:orders}=await sb.from('orders').select('id,total,status,payment_status,created_at,profiles(full_name),order_items(quantity,price_at_purchase,product_id)').order('created_at',{ascending:false}).limit(20);
     adminVisibleOrdersCache=orders||[];

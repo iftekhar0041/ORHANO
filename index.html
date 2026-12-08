@@ -4611,10 +4611,42 @@ async function checkAdminAccess(){
   }
 
   $('#adminGateMessage').textContent = 'Verifying access…';
-  const { data, error } = await sb.from('profiles').select('role').eq('id', user.id).single();
+  // A stalled PostgREST request must not leave the Admin gate spinning forever.
+  // Timeout keeps the user on the protected gate and offers a safe retry; it
+  // never grants access without a successful role='admin' response.
+  let timeoutId;
+  const accessResult = await Promise.race([
+    sb.from('profiles').select('role').eq('id', user.id).single(),
+    new Promise(resolve => {
+      timeoutId = setTimeout(() => resolve({
+        data: null,
+        error: new Error('Admin access verification timed out.'),
+        timedOut: true
+      }), 15000);
+    })
+  ]);
+  clearTimeout(timeoutId);
 
   // Ignore stale responses if the user signed out or navigated away mid-check.
   if (state.view !== 'admin-gate' || authState.user?.id !== user.id) return;
+  if (accessResult.timedOut) {
+    $('#adminGateMessage').textContent = 'Access verification is taking too long. Check your connection and try again.';
+    let retry = $('#adminAccessRetry');
+    if (!retry) {
+      retry = document.createElement('button');
+      retry.id = 'adminAccessRetry';
+      retry.className = 'mini-btn';
+      retry.type = 'button';
+      retry.textContent = 'Retry verification';
+      $('#adminGateMessage').insertAdjacentElement('afterend', retry);
+    }
+    retry.onclick = () => {
+      retry.remove();
+      checkAdminAccess();
+    };
+    return;
+  }
+  const { data, error } = accessResult;
   if (error || !data || data.role !== 'admin') {
     denyAdminEntry();
     return;

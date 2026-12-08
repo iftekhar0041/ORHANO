@@ -981,6 +981,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
   #view-admin .admin-modern-nav button{min-height:36px;padding:8px 12px;}
 }
 
+#view-admin [id^="admin"][id$="Anchor"],#view-admin #adminOverviewMetrics,#view-admin #adminDeliveryManagement,#view-admin #adminPaymentSettings{scroll-margin-top:132px;}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&family=Poppins:wght@800;900&family=Noto+Sans+Bengali:wght@400;600&display=swap" rel="stylesheet">
@@ -1595,7 +1596,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
         <p class="muted" style="font-size:.7rem;margin:8px 0 0;">Pathao Help Center publishes 1% COD for all routes; its main Courier FAQ separately states 0.5% for Dhaka metro and 1% outside. The editable default follows the Help Center rate card. Confirm the merchant agreement before production.</p>
       </div>
     </section>
-    <div class="stat-row">
+    <div class="stat-row" id="adminOverviewMetrics">
       <div class="stat-card"><strong id="adminUsers">—</strong><span>Registered users</span></div>
       <div class="stat-card"><strong id="adminSellers">—</strong><span>Sellers (have listings)</span></div>
       <div class="stat-card"><strong id="adminRevenue">—</strong><span>Total Sales</span></div>
@@ -1605,7 +1606,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       <div class="stat-card"><strong id="adminOrdersCancelled">—</strong><span>Cancelled/Refunded</span></div>
       <div class="stat-card"><strong id="adminAOV">—</strong><span>Avg. Order Value</span></div>
     </div>
-    <div class="section-head" style="padding:14px 16px 0;">
+    <div class="section-head" id="adminFinanceAnchor" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Commission</h2>
     </div>
     <div class="stat-row">
@@ -1655,7 +1656,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       <h2 style="font-size:1rem;">Top products</h2>
     </div>
     <div class="admin-list" id="adminTopProducts"></div>
-    <div class="section-head" style="padding:14px 16px 0;">
+    <div class="section-head" id="adminProductsAnchor" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">All products</h2>
     </div>
     <div style="padding:8px 16px 0;display:flex;gap:8px;">
@@ -1692,7 +1693,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
         style="width:100%;box-sizing:border-box;padding:8px 14px;border:1px solid var(--line);border-radius:999px;font-size:0.8rem;">
     </div>
     <div class="admin-list" id="adminUsersList"><p class="muted">Loading users…</p></div>
-    <div class="section-head" style="padding:14px 16px 0;">
+    <div class="section-head" id="adminSellersAnchor" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Seller applications</h2>
     </div>
     <div class="admin-list" id="adminSellerApps"></div>
@@ -1709,7 +1710,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
         style="width:100%;box-sizing:border-box;padding:8px 14px;border:1px solid var(--line);border-radius:999px;font-size:0.8rem;">
     </div>
     <div class="admin-list" id="adminAllSellers"></div>
-    <div class="section-head" style="padding:14px 16px 0;">
+    <div class="section-head" id="adminOrdersAnchor" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Recent orders</h2>
       <button class="link-btn" id="toggleArchivedBtn">Show archived</button>
     </div>
@@ -1742,7 +1743,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
         </div>
       </div>
     </section>
-    <div class="section-head" style="padding:14px 16px 0;">
+    <div class="section-head" id="adminPaymentsAnchor" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Payments</h2>
     </div>
     <div style="padding:8px 16px 0;display:flex;gap:8px;">
@@ -1774,7 +1775,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       </select>
     </div>
     <div class="admin-list" id="adminRefundsList"></div>
-    <div class="section-head" style="padding:14px 16px 0;">
+    <div class="section-head" id="adminRefundsAnchor" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Refund requests</h2>
     </div>
     <div style="padding:8px 16px 0;">
@@ -1788,7 +1789,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
       </select>
     </div>
     <div class="admin-list" id="adminRefundRequestsList"></div>
-    <div class="section-head" style="padding:14px 16px 0;">
+    <div class="section-head" id="adminReviewsAnchor" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Recent reviews</h2>
     </div>
     <div style="padding:8px 16px 0;display:flex;gap:8px;">
@@ -11135,30 +11136,26 @@ init();
   const admin=document.getElementById('view-admin');
   if(!admin || admin.dataset.workspaceNavReady==='1') return;
   admin.dataset.workspaceNavReady='1';
-  const headingTarget=(label)=>{
-    const heads=[...admin.querySelectorAll('.section-head h2')];
-    const match=heads.find(h=>h.textContent.trim().toLowerCase()===label.toLowerCase());
-    return match ? match.closest('.section-head') : null;
-  };
   const targets={
-    overview:()=>admin.querySelector('.stat-row'),
-    finance:()=>headingTarget('Commission'),
-    products:()=>headingTarget('All products'),
-    sellers:()=>headingTarget('Seller applications'),
-    orders:()=>headingTarget('Recent orders'),
-    payments:()=>headingTarget('Payments'),
-    refunds:()=>headingTarget('Refund requests'),
-    reviews:()=>headingTarget('Recent reviews'),
-    delivery:()=>admin.querySelector('#adminDeliveryManagement'),
-    settings:()=>admin.querySelector('#adminPaymentSettings')
+    overview:admin.querySelector('#adminOverviewMetrics'),
+    finance:admin.querySelector('#adminFinanceAnchor'),
+    products:admin.querySelector('#adminProductsAnchor'),
+    sellers:admin.querySelector('#adminSellersAnchor'),
+    orders:admin.querySelector('#adminOrdersAnchor'),
+    payments:admin.querySelector('#adminPaymentsAnchor'),
+    refunds:admin.querySelector('#adminRefundsAnchor'),
+    reviews:admin.querySelector('#adminReviewsAnchor'),
+    delivery:admin.querySelector('#adminDeliveryManagement'),
+    settings:admin.querySelector('#adminPaymentSettings')
   };
   admin.addEventListener('click',(event)=>{
     const button=event.target.closest('[data-admin-jump]');
     if(!button) return;
-    const target=targets[button.dataset.adminJump]?.();
+    const target=targets[button.dataset.adminJump];
     if(!target) return;
     admin.querySelectorAll('.admin-modern-nav button').forEach(b=>b.classList.toggle('is-active',b===button));
-    target.scrollIntoView({behavior:'smooth',block:'start'});
+    const top=target.getBoundingClientRect().top+window.scrollY-132;
+    window.scrollTo({top:Math.max(0,top),behavior:'smooth'});
   });
 })();
 </script>

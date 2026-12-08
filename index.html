@@ -4595,35 +4595,73 @@ window.addEventListener('popstate', e => {
 });
 
 async function checkAdminAccess(){
-  // Fail closed: unauthenticated users, non-admins, and access-check errors
-  // are sent back to the public storefront. Never expose account details or
-  // authorization errors on the public Admin URL.
-  const denyAdminEntry = () => {
-    if (state.view !== 'admin-gate') return;
-    history.replaceState({ orhano:true, type:'view', view:'home' }, '', '/');
-    showView('home');
+  const message = $('#adminGateMessage');
+  const showCheckError = (text) => {
+    if (state.view !== 'admin-gate' || !message) return;
+    message.textContent = text;
+    let retry = $('#adminAccessRetryBtn');
+    if (!retry) {
+      retry = document.createElement('button');
+      retry.id = 'adminAccessRetryBtn';
+      retry.type = 'button';
+      retry.className = 'mini-btn primary';
+      retry.textContent = 'Retry access check';
+      retry.addEventListener('click', () => checkAdminAccess());
+      message.insertAdjacentElement('afterend', retry);
+    }
   };
 
-  const user = authState.user;
-  if (!user) {
-    denyAdminEntry();
-    return;
+  if (state.view !== 'admin-gate') return;
+  if (message) message.textContent = 'Restoring secure session…';
+
+  try {
+    // Read the persisted Supabase session directly. The auth-state listener
+    // can still be finishing its asynchronous profile/cart work when the
+    // Admin link is opened, so authState.user alone is not authoritative.
+    const { data: sessionData, error: sessionError } = await sb.auth.getSession();
+    if (state.view !== 'admin-gate') return;
+    if (sessionError) {
+      showCheckError('Could not restore your secure session. Please retry.');
+      console.error('Admin session restore failed:', sessionError);
+      return;
+    }
+
+    const user = sessionData?.session?.user || authState.user;
+    if (!user) {
+      showCheckError('Your session has expired. Please return to Account and sign in again.');
+      return;
+    }
+    authState.user = user;
+    if (message) message.textContent = 'Verifying administrator role…';
+
+    const { data: profile, error } = await sb.from('profiles')
+      .select('role').eq('id', user.id).maybeSingle();
+
+    // Ignore stale responses if the user signed out or navigated away mid-check.
+    if (state.view !== 'admin-gate') return;
+    const { data: currentSession } = await sb.auth.getSession();
+    if (currentSession?.session?.user?.id !== user.id) return;
+
+    if (error) {
+      console.error('Admin role verification failed:', error);
+      showCheckError('Could not verify Admin access because the profile check failed. Please retry; your access has not been changed.');
+      return;
+    }
+    if (!profile || profile.role !== 'admin') {
+      if (message) message.textContent = 'This account does not have the Admin role. Please sign in with the authorised Admin account.';
+      return;
+    }
+
+    const retry = $('#adminAccessRetryBtn');
+    if (retry) retry.remove();
+    state.view = 'admin';
+    $('.view').forEach(v => v.classList.remove('active'));
+    $('#view-admin').classList.add('active');
+    renderAdmin();
+  } catch (err) {
+    console.error('Unexpected Admin access check error:', err);
+    showCheckError('Admin access check was interrupted. Please retry.');
   }
-
-  $('#adminGateMessage').textContent = 'Verifying access…';
-  const { data, error } = await sb.from('profiles').select('role').eq('id', user.id).single();
-
-  // Ignore stale responses if the user signed out or navigated away mid-check.
-  if (state.view !== 'admin-gate' || authState.user?.id !== user.id) return;
-  if (error || !data || data.role !== 'admin') {
-    denyAdminEntry();
-    return;
-  }
-
-  state.view = 'admin';
-  $('.view').forEach(v => v.classList.remove('active'));
-  $('#view-admin').classList.add('active');
-  renderAdmin();
 }
 
 /* ---------- auth (real, via Supabase) ---------- */

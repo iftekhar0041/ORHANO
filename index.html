@@ -1732,7 +1732,7 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       <div class="stat-card"><strong id="adminCommSeller">—</strong><span>Seller Earnings</span></div>
     </div>
     <div class="section-head" style="padding:14px 16px 0;">
-      <h2 style="font-size:1rem;">Seller Earnings</h2>
+      <h2 id="adminFinanceAnchor" style="font-size:1rem;scroll-margin-top:100px;">Seller Earnings</h2>
     </div>
     <div class="admin-list" id="adminSellerEarnings"></div>
     <div class="section-head" style="padding:14px 16px 0;">
@@ -11262,37 +11262,48 @@ init();
 <script>
 (function(){
   const admin=document.getElementById('view-admin');
-  if(!admin || admin.dataset.workspaceNavReady==='1') return;
-  admin.dataset.workspaceNavReady='1';
+  if(!admin) return;
+  const nav=admin.querySelector('.admin-modern-nav');
+  if(!nav || nav.dataset.workspaceNavReady==='2') return;
+  nav.dataset.workspaceNavReady='2';
   const targets={
-    overview:admin.querySelector('#adminOverviewDashboard'),
-    finance:admin.querySelector('#adminSellerEarnings'),
-    products:admin.querySelector('#adminProductsAnchor'),
-    sellers:admin.querySelector('#adminSellersAnchor'),
-    orders:admin.querySelector('#adminOrdersAnchor'),
-    payments:admin.querySelector('#adminPaymentsAnchor'),
-    refunds:admin.querySelector('#adminRefundsAnchor'),
-    reviews:admin.querySelector('#adminReviewsAnchor'),
-    delivery:admin.querySelector('#adminDeliveryManagement'),
-    settings:admin.querySelector('#adminPaymentSettings')
+    overview:'#adminOverviewDashboard',
+    finance:'#adminFinanceAnchor',
+    products:'#adminProductsAnchor',
+    sellers:'#adminSellersAnchor',
+    orders:'#adminOrdersAnchor',
+    payments:'#adminPaymentsAnchor',
+    refunds:'#adminRefundsAnchor',
+    reviews:'#adminReviewsAnchor',
+    delivery:'#adminDeliveryManagement',
+    settings:'#adminPaymentSettings'
   };
-  admin.addEventListener('click',(event)=>{
-    const button=event.target.closest('[data-admin-jump]');
-    if(!button) return;
-    const target=targets[button.dataset.adminJump];
-    if(!target) return;
-    admin.querySelectorAll('.admin-modern-nav button').forEach(b=>{
-      const active=b===button;
-      b.classList.toggle('is-active',active);
-      if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  nav.addEventListener('click',function(event){
+    const button=event.target.closest('button[data-admin-jump]');
+    if(!button || !nav.contains(button)) return;
+    const selector=targets[button.dataset.adminJump];
+    const target=selector ? admin.querySelector(selector) : null;
+    if(!target) {
+      console.warn('Admin navigation target missing:',button.dataset.adminJump,selector);
+      return;
+    }
+    event.preventDefault();
+    nav.querySelectorAll('button[data-admin-jump]').forEach(function(item){
+      const active=item===button;
+      item.classList.toggle('is-active',active);
+      if(active) item.setAttribute('aria-current','page');
+      else item.removeAttribute('aria-current');
     });
-    const top=window.scrollY+target.getBoundingClientRect().top-92;
-    window.scrollTo({top:Math.max(0,top),behavior:'smooth'});
+    target.scrollIntoView({behavior:'smooth',block:'start'});
   });
-  // Always open the workspace at the Overview rather than retaining a previous section's scroll position.
-  const accountEntry=admin.querySelector('.admin-modern-nav [data-admin-jump="overview"]');
-  if(accountEntry){
-    admin.querySelectorAll('.admin-modern-nav button').forEach(b=>b.classList.toggle('is-active',b===accountEntry));
+  const initial=nav.querySelector('[data-admin-jump="overview"]');
+  if(initial){
+    nav.querySelectorAll('button[data-admin-jump]').forEach(function(item){
+      const active=item===initial;
+      item.classList.toggle('is-active',active);
+      if(active)item.setAttribute('aria-current','page');
+      else item.removeAttribute('aria-current');
+    });
   }
 })();
 </script>

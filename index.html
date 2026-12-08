@@ -4595,93 +4595,46 @@ window.addEventListener('popstate', e => {
 });
 
 async function checkAdminAccess(){
-  const message = $('#adminGateMessage');
-  const showCheckError = (text) => {
-    if (state.view !== 'admin-gate' || !message) return;
-    message.textContent = text;
-    let retry = $('#adminAccessRetryBtn');
-    if (!retry) {
-      retry = document.createElement('button');
-      retry.id = 'adminAccessRetryBtn';
-      retry.type = 'button';
-      retry.className = 'mini-btn primary';
-      retry.textContent = 'Retry access check';
-      retry.addEventListener('click', () => checkAdminAccess());
-      message.insertAdjacentElement('afterend', retry);
-    }
+  // Fail closed: unauthenticated users, non-admins, and access-check errors
+  // are sent back to the public storefront. Never expose account details or
+  // authorization errors on the public Admin URL.
+  const denyAdminEntry = () => {
+    if (state.view !== 'admin-gate') return;
+    history.replaceState({ orhano:true, type:'view', view:'home' }, '', '/');
+    showView('home');
   };
 
-  if (state.view !== 'admin-gate') return;
-  if (message) message.textContent = 'Restoring secure session…';
-
-  try {
-    // Read the persisted Supabase session directly. The auth-state listener
-    // can still be finishing its asynchronous profile/cart work when the
-    // Admin link is opened, so authState.user alone is not authoritative.
-    const { data: sessionData, error: sessionError } = await sb.auth.getSession();
-    if (state.view !== 'admin-gate') return;
-    if (sessionError) {
-      showCheckError('Could not restore your secure session. Please retry.');
-      console.error('Admin session restore failed:', sessionError);
-      return;
-    }
-
-    const user = sessionData?.session?.user || authState.user;
-    if (!user) {
-      showCheckError('Your session has expired. Please return to Account and sign in again.');
-      return;
-    }
-    authState.user = user;
-    if (message) message.textContent = 'Verifying administrator role…';
-
-    // Bound both network checks so a stalled Supabase/PostgREST request
-    // cannot leave the Admin screen on "Verifying administrator role…" forever.
-    const withTimeout = (promise, label, ms = 12000) => Promise.race([
-      promise,
-      new Promise((_, reject) => setTimeout(() => reject(new Error(label + ' timed out after ' + ms + 'ms')), ms))
-    ]);
-    // Use the existing SECURITY DEFINER admin predicate instead of selecting
-    // profiles.role directly. The profiles SELECT policy itself calls is_admin(),
-    // so querying profiles here can recurse through RLS on some PostgREST paths.
-    const { data: isAdmin, error } = await withTimeout(
-      sb.rpc('is_admin'),
-      'Admin role verification'
-    );
-
-    // Ignore only an actual navigation away. The initial restored session
-    // already identified this user; a second getSession() call here can return
-    // transiently empty during token refresh and strand the UI on the spinner.
-    if (state.view !== 'admin-gate') return;
-
-    if (error) {
-      console.error('Admin role verification failed:', error);
-      showCheckError('Could not verify Admin access. The secure Admin check returned an error. Please retry; your access has not been changed.');
-      return;
-    }
-    if (isAdmin !== true) {
-      if (message) message.textContent = 'This account does not have the Admin role. Please sign in with the authorised Admin account.';
-      return;
-    }
-
-    const retry = $('#adminAccessRetryBtn');
-    if (retry) retry.remove();
-    state.view = 'admin';
-    $('.view').forEach(v => v.classList.remove('active'));
-    $('#view-admin').classList.add('active');
-    renderAdmin();
-  } catch (err) {
-    console.error('Unexpected Admin access check error:', err);
-    const detail = /timed out/i.test(String(err?.message||'')) ? 'The secure profile lookup is taking too long. Check your connection and retry.' : 'Admin access check was interrupted. Please retry.';
-    showCheckError(detail);
+  const user = authState.user;
+  if (!user) {
+    denyAdminEntry();
+    return;
   }
+
+  $('#adminGateMessage').textContent = 'Verifying access…';
+  const { data, error } = await sb.from('profiles').select('role').eq('id', user.id).single();
+
+  // Ignore stale responses if the user signed out or navigated away mid-check.
+  if (state.view !== 'admin-gate' || authState.user?.id !== user.id) return;
+  if (error || !data || data.role !== 'admin') {
+    denyAdminEntry();
+    return;
+  }
+
+  state.view = 'admin';
+  $('.view').forEach(v => v.classList.remove('active'));
+  $('#view-admin').classList.add('active');
+  renderAdmin();
 }
 
 /* ---------- auth (real, via Supabase) ---------- */
 const authState = { mode: 'signin', user: null };
 
-// Profile rows are created by the database auth trigger. Do not upsert profiles
-// from the browser during sign-in: authenticated INSERT/UPDATE is intentionally
-// restricted by RLS and repeated failed writes can disrupt auth initialization.
+async function ensureProfile(user){
+  if (!user) return;
+  const name = user.user_metadata?.full_name || user.email;
+  const { error } = await sb.from('profiles').upsert({ id: user.id, full_name: name });
+  if (error) console.error('Failed to save profile:', error);
+}
 
 async function renderBuyerPaymentMethods(){
   const list=$('#buyerPaymentMethodsList');
@@ -4859,7 +4812,8 @@ function resolveAuthIdentifier(value){
 
 async function finishPasswordAuth(user, successMessage){
   authState.user = user;
-  // The database auth trigger owns profile creation; do not upsert from the client.
+  // Persist the profile, then show the signed-in account immediately.
+  await ensureProfile(authState.user);
   renderAccount();
   // These independent account datasets can load together after cart merge.
   await mergeLocalCartIntoDB();
@@ -4979,6 +4933,7 @@ async function restoreAuthSession(){
     if (error) throw error;
     authState.user = data.session ? data.session.user : null;
     if (authState.user) {
+      await ensureProfile(authState.user);
       await loadCartFromDB();
       await loadWishlistFromDB();
       await loadFollowedShopsFromDB();
@@ -5427,10 +5382,7 @@ async function verifyAuthPhoneOtp(){
 async function initAuth(){
   // Register the recovery listener BEFORE restoring the session so the
   // PASSWORD_RECOVERY event cannot be missed during page initialization.
-  sb.auth.onAuthStateChange((_event, session) => {
-    // Supabase auth callbacks must remain synchronous. Awaiting Supabase queries
-    // inside this callback can hold the auth lock and deadlock subsequent RPCs
-    // (including the Admin role verification request).
+  sb.auth.onAuthStateChange(async (_event, session) => {
     if (_event === 'PASSWORD_RECOVERY') {
       authState.user = session ? session.user : null;
       showDirectRecoveryScreen();
@@ -5439,29 +5391,23 @@ async function initAuth(){
     const providerSignIn = _event === 'SIGNED_IN' ? consumeProviderSignIn() : null;
     const providerGuestCart = providerSignIn ? { ...((providerSignIn.cart) || state.cart || {}) } : null;
     authState.user = session ? session.user : null;
-    const user = authState.user;
-    setTimeout(async () => {
-      if (authState.user?.id !== user?.id) return;
-      if (user) {
-        await Promise.all([
-          loadCartFromDB(),
-          loadWishlistFromDB(),
-          loadFollowedShopsFromDB(),
-          loadAddressesFromDB()
-        ]);
-        if (authState.user?.id !== user.id) return;
-        updateMsgDot();
-        subscribeToChatRealtime();
-        if (providerSignIn) {
-          if (providerGuestCart && Object.keys(providerGuestCart).length) state.cart = providerGuestCart;
-          await mergeLocalCartIntoDB();
-          await loadCartFromDB();
-          refreshProductCards();
-          toast('Signed in');
-        }
+    if (authState.user) {
+      await ensureProfile(authState.user);
+      await loadCartFromDB();
+      await loadWishlistFromDB();
+      await loadFollowedShopsFromDB();
+      await loadAddressesFromDB();
+      updateMsgDot();
+      subscribeToChatRealtime();
+      if (providerSignIn) {
+        if (providerGuestCart && Object.keys(providerGuestCart).length) state.cart = providerGuestCart;
+        await mergeLocalCartIntoDB();
+        await loadCartFromDB();
+        refreshProductCards();
+        toast('Signed in');
       }
-      if (state.view === 'account') renderAccount();
-    }, 0);
+    }
+    if (state.view === 'account') renderAccount();
   });
 
   // Restore the normal persistent session after the listener is attached.

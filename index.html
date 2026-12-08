@@ -3873,7 +3873,7 @@ async function renderOrders(){
         <span class="pcard-meta">${new Date(o.created_at).toLocaleDateString()}</span>
         <strong>${money(Number(o.total))}</strong>
       </div>
-      ${['bkash','nagad','rocket'].includes(String(o.payment_method||'').toLowerCase()) && o.payment_status!=='paid' ? `<div data-order-payment="${o.id}" style="padding:12px;margin:8px 0;background:var(--paper);border:1px solid var(--line);border-radius:12px;"><strong>${escapeHtml(String(o.payment_method).toUpperCase())} payment · Pending</strong><p class="pcard-meta" style="margin:6px 0;">অর্ডার তৈরি হয়েছে। এখন Send Money করে Transaction ID জমা দিন।</p><div data-payment-instructions style="font-size:.86rem;margin:6px 0;">Loading payment details…</div><form data-payment-submit="${o.id}" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"><input name="transaction_id" required minlength="4" maxlength="120" placeholder="Transaction ID" style="flex:1;min-width:150px;padding:10px;border:1px solid var(--line);border-radius:8px;"><button class="mini-btn primary" type="submit">Submit Transaction ID</button></form></div>` : ''}
+      ${['bkash','nagad','rocket'].includes(String(o.payment_method||'').toLowerCase()) && o.payment_status!=='paid' ? `<div data-order-payment="${o.id}" style="padding:12px;margin:8px 0;background:var(--paper);border:1px solid var(--line);border-radius:12px;"><strong>${escapeHtml(String(o.payment_method).toUpperCase())} payment · Pending</strong><p class="pcard-meta" style="margin:6px 0;">অর্ডার তৈরি হয়েছে। এখন Send Money করে Transaction ID জমা দিন।</p><div data-payment-instructions style="font-size:.86rem;margin:6px 0;">Loading payment details…</div><form data-payment-submit="${o.id}" style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px;"><input name="sender_number" type="tel" required minlength="8" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="Sender mobile number" aria-label="Sender mobile number" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:8px;"><input name="transaction_id" required minlength="4" maxlength="120" placeholder="Transaction ID" aria-label="Transaction ID" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:8px;"><button class="mini-btn primary" type="submit">Submit payment details</button></form></div>` : ''}
       ${['pending', 'processing'].includes(o.status) ? `
       <div class="order-card-head">
         <button class="mini-btn danger" data-order-cancel="${o.id}">Cancel order</button>
@@ -3902,13 +3902,16 @@ async function renderOrders(){
     document.querySelectorAll('#ordersList form[data-payment-submit]').forEach(form=>form.addEventListener('submit',async event=>{
       event.preventDefault();
       const orderId=Number(form.dataset.paymentSubmit);
-      const txn=String(new FormData(form).get('transaction_id')||'').trim();
+      const values=new FormData(form);
+      const txn=String(values.get('transaction_id')||'').trim();
+      const sender=String(values.get('sender_number')||'').trim().replace(/[\\s-]/g,'');
+      if(sender.length<8||sender.length>20||!/^\\+?[0-9]+$/.test(sender)){toast('Enter the sender mobile number used for this transfer.');return;}
       if(txn.length<4||txn.length>120){toast('Enter a valid Transaction ID.');return;}
       const button=form.querySelector('button');button.disabled=true;button.textContent='Submitting…';
       const order=manualOrders.find(o=>Number(o.id)===orderId);
-      const {error}=await sb.from('payment_submissions').insert({order_id:orderId,user_id:authState.user.id,payment_method:order.payment_method,transaction_id:txn});
-      if(error){console.error('Transaction ID submit failed:',error);toast('Could not submit Transaction ID: '+error.message);button.disabled=false;button.textContent='Submit Transaction ID';return;}
-      toast('Transaction ID submitted. Awaiting Admin verification.');await renderOrders();
+      const {error}=await sb.from('payment_submissions').insert({order_id:orderId,user_id:authState.user.id,payment_method:order.payment_method,transaction_id:txn,sender_number:sender});
+      if(error){console.error('Payment details submit failed:',error);toast('Could not submit payment details: '+(String(error.message||'').includes('payment_submissions_method_txn_unique')?'This Transaction ID has already been submitted.':error.message));button.disabled=false;button.textContent='Submit payment details';return;}
+      toast('Payment details submitted. Awaiting Admin verification.');await renderOrders();
     }));
   }
 
@@ -5838,12 +5841,16 @@ async function loadAdminPaymentSubmissions(){
     return;
   }
   const buyerIds=[...new Set((data||[]).map(x=>x.user_id).filter(Boolean))];
-  const {data:buyers,error:buyerError}=buyerIds.length
-    ? await sb.from('profiles').select('id,full_name').in('id',buyerIds)
-    : {data:[],error:null};
+  const orderIds=[...new Set((data||[]).map(x=>x.order_id).filter(Boolean))];
+  const [{data:buyers,error:buyerError},{data:orders,error:orderError}]=await Promise.all([
+    buyerIds.length?sb.from('profiles').select('id,full_name').in('id',buyerIds):Promise.resolve({data:[],error:null}),
+    orderIds.length?sb.from('orders').select('id,total,payment_status,status').in('id',orderIds):Promise.resolve({data:[],error:null})
+  ]);
   if(buyerError) console.warn('Buyer names unavailable for payment queue:',buyerError);
+  if(orderError) console.warn('Order details unavailable for payment queue:',orderError);
   const buyerNames=Object.fromEntries((buyers||[]).map(x=>[x.id,x.full_name]));
-  adminPaymentSubmissionsCache=(data||[]).map(x=>({...x,buyer_name:buyerNames[x.user_id]||'Buyer'}));
+  const orderDetails=Object.fromEntries((orders||[]).map(x=>[String(x.id),x]));
+  adminPaymentSubmissionsCache=(data||[]).map(x=>({...x,buyer_name:buyerNames[x.user_id]||'Buyer',order_details:orderDetails[String(x.order_id)]||null}));
   renderAdminPaymentSubmissions();
 }
 let activePaymentReview = null;
@@ -5862,7 +5869,9 @@ function renderAdminPaymentSubmissions(){
       <div class="pcard-name" style="display:block;flex:1;min-width:0;">
         Order #${escapeHtml(String(x.order_id))} · ${escapeHtml(x.buyer_name||'Buyer')}<br>
         <span class="pcard-meta">${escapeHtml(String(x.payment_method||'').toUpperCase())} · Txn ID: <strong>${escapeHtml(x.transaction_id)}</strong><br>
-        Sender: ${escapeHtml(x.sender_number||'Not provided')} · Submitted: ${x.created_at?new Date(x.created_at).toLocaleString():'—'}<br>
+        Sender: <strong>${escapeHtml(x.sender_number||'Not provided')}</strong> · Order amount: ৳${escapeHtml(x.order_details?.total??'Unavailable')}<br>
+        Order payment: ${escapeHtml(x.order_details?.payment_status||'Unknown')} · Order status: ${escapeHtml(x.order_details?.status||'Unknown')}<br>
+        Submitted: ${x.created_at?new Date(x.created_at).toLocaleString():'—'}<br>
         Status: ${escapeHtml(x.status)}${x.admin_note?' · Note: '+escapeHtml(x.admin_note):''}</span>
       </div>
       ${x.status==='pending'&&!review?`

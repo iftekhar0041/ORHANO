@@ -1748,14 +1748,6 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       <div class="stat-card"><strong id="adminCommSeller">—</strong><span>Seller Earnings</span></div>
     </div>
     <div class="section-head" style="padding:14px 16px 0;">
-      <h2 style="font-size:1rem;">Top sellers</h2>
-    </div>
-    <div class="admin-list" id="adminFinanceTopSellers"></div>
-    <div class="section-head" style="padding:14px 16px 0;">
-      <h2 style="font-size:1rem;">Top products</h2>
-    </div>
-    <div class="admin-list" id="adminFinanceTopProducts"></div>
-    <div class="section-head" style="padding:14px 16px 0;">
       <h2 id="adminFinanceAnchor" style="font-size:1rem;scroll-margin-top:100px;">Seller Earnings</h2>
     </div>
     <div class="admin-list" id="adminSellerEarnings"></div>
@@ -7081,8 +7073,6 @@ async function renderAdmin(){
         <div class="pcard-name" style="flex:1;">${escapeHtml(s.name)}<br><span class="pcard-meta">${s.orderIds.size} order(s) · ${money(s.sales)}</span></div>
       </div>`).join('')
     : `<p class="muted">No sales yet.</p>`;
-  const financeTopSellers = $('#adminFinanceTopSellers');
-  if (financeTopSellers) financeTopSellers.innerHTML = $('#adminTopSellers').innerHTML;
 
   $('#adminTopProducts').innerHTML = topProducts.length
     ? topProducts.map(p => `
@@ -7090,8 +7080,6 @@ async function renderAdmin(){
         <div class="pcard-name" style="flex:1;">${escapeHtml(p.name)}<br><span class="pcard-meta">${p.qty} sold · ${money(p.sales)}</span></div>
       </div>`).join('')
     : `<p class="muted">No sales yet.</p>`;
-  const financeTopProducts = $('#adminFinanceTopProducts');
-  if (financeTopProducts) financeTopProducts.innerHTML = $('#adminTopProducts').innerHTML;
 
   const visibleOrders = (ordersData || []).filter(o => state.adminShowArchived || o.status !== 'archived');
 

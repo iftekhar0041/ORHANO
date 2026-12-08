@@ -4640,9 +4640,12 @@ async function checkAdminAccess(){
       promise,
       new Promise((_, reject) => setTimeout(() => reject(new Error(label + ' timed out after ' + ms + 'ms')), ms))
     ]);
-    const { data: profile, error } = await withTimeout(
-      sb.from('profiles').select('role').eq('id', user.id).maybeSingle(),
-      'Admin profile lookup'
+    // Use the existing SECURITY DEFINER admin predicate instead of selecting
+    // profiles.role directly. The profiles SELECT policy itself calls is_admin(),
+    // so querying profiles here can recurse through RLS on some PostgREST paths.
+    const { data: isAdmin, error } = await withTimeout(
+      sb.rpc('is_admin'),
+      'Admin role verification'
     );
 
     // Ignore stale responses if the user signed out or navigated away mid-check.
@@ -4652,10 +4655,10 @@ async function checkAdminAccess(){
 
     if (error) {
       console.error('Admin role verification failed:', error);
-      showCheckError('Could not verify Admin access because the profile check failed. Please retry; your access has not been changed.');
+      showCheckError('Could not verify Admin access. The secure Admin check returned an error. Please retry; your access has not been changed.');
       return;
     }
-    if (!profile || profile.role !== 'admin') {
+    if (isAdmin !== true) {
       if (message) message.textContent = 'This account does not have the Admin role. Please sign in with the authorised Admin account.';
       return;
     }

@@ -136,7 +136,7 @@
               <div id="paymentSettingsStatus" class="status" role="status" aria-live="polite"></div>
               <form id="adminPaymentSettingsForm">
                 <div class="detail-grid">
-                  <label><input type="checkbox" name="bkash_enabled"> Show bKash</label><label><input type="checkbox" name="nagad_enabled"> Show Nagad</label><label><input type="checkbox" name="rocket_enabled"> Show Rocket</label><label><input type="checkbox" name="card_enabled"> Show Card</label><label><input type="checkbox" name="cod_enabled"> Show Cash on Delivery</label>
+                  <label><input type="checkbox" name="bkash_enabled"> Show bKash</label><label><input type="checkbox" name="nagad_enabled"> Show Nagad</label><label><input type="checkbox" name="rocket_enabled"> Show Rocket</label><label><input type="checkbox" name="card_enabled" disabled> Card (gateway integration required)</label><label><input type="checkbox" name="cod_enabled"> Show Cash on Delivery</label>
                 </div>
                 <div class="detail-grid">
                   <label>bKash number<input name="bkash_number" maxlength="32" autocomplete="off"></label><label>Nagad number<input name="nagad_number" maxlength="32" autocomplete="off"></label><label>Rocket number<input name="rocket_number" maxlength="32" autocomplete="off"></label><label>Card note<input name="card_note" maxlength="160"></label>
@@ -575,7 +575,7 @@
     async function savePaymentSettings(e){
       e.preventDefault();const form=$('adminPaymentSettingsForm'),cfg={};
       Object.keys(PAYMENT_DEFAULTS).forEach(k=>{const f=form.elements.namedItem(k);cfg[k]=f?(f.type==='checkbox'?f.checked:String(f.value||'').trim()):PAYMENT_DEFAULTS[k];});
-      if((cfg.bkash_enabled&&!cfg.bkash_number)||(cfg.nagad_enabled&&!cfg.nagad_number)||(cfg.rocket_enabled&&!cfg.rocket_number)){$('paymentSettingsStatus').textContent='Enabled bKash/Nagad/Rocket methods require a merchant number.';return;}
+      cfg.card_enabled=false;if((cfg.bkash_enabled&&!cfg.bkash_number)||(cfg.nagad_enabled&&!cfg.nagad_number)||(cfg.rocket_enabled&&!cfg.rocket_number)){$('paymentSettingsStatus').textContent='Enabled bKash/Nagad/Rocket methods require a merchant number.';return;}
       $('savePaymentSettings').disabled=true;$('paymentSettingsStatus').textContent='Saving…';
       const {error}=await supabase.from('platform_settings').upsert({key:PAYMENT_SETTINGS_KEY,value:JSON.stringify(cfg),updated_at:new Date().toISOString()},{onConflict:'key'});
       $('savePaymentSettings').disabled=false;$('paymentSettingsStatus').textContent=error?'Save failed: '+error.message:'Payment settings saved. Buyer checkout will use these settings.';

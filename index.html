@@ -1007,6 +1007,31 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
 #view-admin .admin-overview-lists>.section-head,#view-admin .admin-overview-lists>.admin-list{min-width:0;}
 #view-admin .admin-overview-lists>.section-head{align-self:end;}
 @media(max-width:720px){#view-admin .admin-overview-dashboard{margin:12px 12px 18px;padding:14px;border-radius:16px;}#view-admin #adminOverviewMetrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}#view-admin #adminOverviewMetrics .stat-card{padding:12px;}#view-admin #adminOverviewMetrics .stat-card strong{font-size:1.12rem;}#view-admin .admin-overview-heading h2{font-size:1.22rem;}#view-admin .admin-overview-lists{grid-template-columns:1fr;gap:6px;}}
+
+/* Full Admin workspace shell inspired by the approved reference; ORHANO palette stays unchanged. */
+@media(min-width:900px){
+  #view-admin{padding:14px 18px 40px 0;box-sizing:border-box;}
+  #view-admin>.admin-modern-nav{position:fixed;left:12px;top:86px;bottom:82px;width:208px;box-sizing:border-box;z-index:35;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:14px 10px;overflow-y:auto;overflow-x:hidden;border:1px solid var(--line);border-radius:18px;background:var(--paper);box-shadow:0 8px 28px rgba(36,28,21,.08);}
+  #view-admin>.admin-modern-nav:before{content:"ORHANO\\A Seller Centre";white-space:pre;display:block;padding:8px 10px 18px;margin-bottom:8px;border-bottom:1px solid var(--line);color:var(--ink);font:800 1rem Manrope,sans-serif;line-height:1.5;}
+  #view-admin>.admin-modern-nav .admin-nav-label{display:block;margin:4px 9px 6px;color:var(--muted);font-size:.62rem;}
+  #view-admin>.admin-modern-nav button{width:100%;min-height:40px;display:flex;align-items:center;justify-content:flex-start;text-align:left;padding:9px 12px;border-radius:10px;font-size:.78rem;}
+  #view-admin>.admin-modern-nav button:before{content:"";width:7px;height:7px;flex:0 0 7px;margin-right:10px;border-radius:2px;background:var(--line);}
+  #view-admin>.admin-modern-nav button.is-active:before{background:var(--card);}
+  #view-admin>*:not(.admin-modern-nav){margin-left:238px!important;width:calc(100% - 252px)!important;max-width:none!important;box-sizing:border-box;}
+  #view-admin>.admin-head{display:flex;align-items:center;min-height:56px;padding:0 4px 12px;}
+  #view-admin>.role-banner{margin-top:0;margin-bottom:16px;}
+  #view-admin>.admin-overview-dashboard{margin-top:0!important;}
+  #view-admin .admin-overview-heading{padding-bottom:20px;}
+  #view-admin #adminOverviewMetrics{grid-template-columns:repeat(4,minmax(0,1fr));}
+  #view-admin .admin-overview-lists{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:899px){
+  #view-admin>.admin-modern-nav{position:sticky;top:0;left:auto;bottom:auto;width:auto;height:auto;}
+  #view-admin>*:not(.admin-modern-nav){margin-left:0!important;width:auto!important;max-width:100%!important;}
+}
+#view-admin .admin-overview-dashboard{scroll-margin-top:24px;}
+#view-admin .admin-modern-nav button{transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease;}
+#view-admin .admin-modern-nav button:active{transform:translateY(1px);}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&family=Poppins:wght@800;900&family=Noto+Sans+Bengali:wght@400;600&display=swap" rel="stylesheet">

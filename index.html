@@ -1054,6 +1054,9 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
 body:has(#view-admin.active) .topbar,
 body:has(#view-admin.active) .bottomnav{display:none!important;}
 body:has(#view-admin.active) .app{padding-bottom:0!important;}
+/* Admin workspace panels: only the selected section is visible. */
+#view-admin [data-admin-panel][hidden]{display:none!important;}
+#view-admin [data-admin-panel]:not([hidden]){display:block;}
 /* ORHANO_ADMIN_SMALL_DEVICE_LAYOUT_FIX
    Treat physically small devices as mobile even when the browser requests Desktop site.
    This prevents the fixed desktop sidebar from covering Admin controls. */
@@ -1603,7 +1606,7 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       <button type="button" data-admin-jump="delivery">Delivery</button>
       <button type="button" data-admin-jump="settings">Settings</button>
     </nav>
-    <section id="adminOverviewDashboard" class="admin-overview-dashboard" aria-label="Admin dashboard">
+    <section data-admin-panel="overview" id="adminOverviewDashboard" class="admin-overview-dashboard" aria-label="Admin dashboard">
       <div class="admin-overview-heading"><div><span class="admin-overview-eyebrow">ORHANO SELLER CENTRE</span><h2>Dashboard</h2><p>Marketplace performance at a glance</p></div><span class="admin-live-indicator"><i></i> Live data</span></div>
       <div class="admin-overview-block"><div class="admin-overview-block-head"><h3>Business summary</h3><span>All recorded orders</span></div>
 <div class="stat-row" id="adminOverviewMetrics">
@@ -1645,6 +1648,7 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       </div>
     </section>
 
+    <div data-admin-panel="settings" hidden>
     <section id="adminPaymentSettings" style="margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);">
       <div class="section-head" style="padding:0 0 8px;"><h2 style="font-size:1.05rem;">💳 Payment Settings</h2><button type="button" class="mini-btn" id="paymentSettingsRefreshBtn">Refresh</button></div>
       <p class="muted" style="font-size:.78rem;margin:0 0 12px;">Configure which payment options buyers can see, merchant numbers and payment instructions. Online gateway settlement remains disabled until separately integrated and verified.</p>
@@ -1667,6 +1671,8 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><button type="submit" class="mini-btn" id="paymentSettingsSaveBtn">Save Payment Settings</button><span class="pcard-meta">Settings are stored in Supabase; never enter API secret keys here.</span></div>
       </form>
     </section>
+    </div>
+    <div data-admin-panel="delivery" hidden>
     <section id="adminDeliveryManagement" style="margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);">
       <div class="section-head" style="padding:0 0 8px;"><h2 style="font-size:1.05rem;">🚚 Delivery Management</h2><button type="button" class="mini-btn" id="deliveryRefreshBtn">Refresh</button></div>
       <p class="muted" style="font-size:.78rem;margin:0 0 12px;">Bangladesh-wide courier, delivery-zone and weight-based rate management. No live courier API is enabled until credentials and integration are configured.</p>
@@ -1727,7 +1733,11 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
             </tbody></table></div>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><label style="font-size:.78rem;">COD charge (%) <input name="cod_percent" type="number" min="0" max="100" step=".01" value="1" required style="width:90px;"></label><button class="mini-btn" type="submit">Apply Pathao rates to all districts</button><span class="pcard-meta">Includes weight bands above 2kg.</span></div>
         </form>
-        <p class="muted" style="font-size:.7rem;margin:8px 0 0;">Pathao Help Center publishes 1% COD for all routes; its main Courier FAQ separately states 0.5% for Dhaka metro and 1% outside. The editable default follows the Help Center rate card. Confirm the merchant agreemeinCommRate">—</strong><span>Commission Rate</span></div>
+        <p class="muted" style="font-size:.7rem;margin:8px 0 0;">Pathao Help Center publishes 1% COD for all routes; its main Courier FAQ separately states 0.5% for Dhaka metro and 1% outside. The editable default follows the Help Center rate card. Confirm the merchant agreement before relying on these published baseline rates.</p>
+    </section>
+    </div>
+    <div data-admin-panel="finance" hidden>
+    <div class="stat-row">
       <div class="stat-card"><strong id="adminCommPlatform">—</strong><span>Platform Commission</span></div>
       <div class="stat-card"><strong id="adminCommSeller">—</strong><span>Seller Earnings</span></div>
     </div>
@@ -1772,6 +1782,8 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       <h2 style="font-size:1rem;">Top products</h2>
     </div>
     <div class="admin-list" id="adminTopProducts"></div>
+    </div>
+    <div data-admin-panel="products" hidden>
     <div class="section-head" id="adminProductsAnchor" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">All products</h2>
     </div>
@@ -1801,6 +1813,8 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       </select>
     </div>
     <div class="admin-list" id="adminReportedProducts"></div>
+    </div>
+    <div data-admin-panel="sellers" hidden>
     <div class="section-head" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">All users</h2>
     </div>
@@ -1826,6 +1840,8 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
         style="width:100%;box-sizing:border-box;padding:8px 14px;border:1px solid var(--line);border-radius:999px;font-size:0.8rem;">
     </div>
     <div class="admin-list" id="adminAllSellers"></div>
+    </div>
+    <div data-admin-panel="orders" hidden>
     <div class="section-head" id="adminOrdersAnchor" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Recent orders</h2>
       <button class="link-btn" id="toggleArchivedBtn">Show archived</button>
@@ -1859,6 +1875,8 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
         </div>
       </div>
     </section>
+    </div>
+    <div data-admin-panel="payments" hidden>
     <div class="section-head" id="adminPaymentsAnchor" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Payments</h2>
     </div>
@@ -1891,6 +1909,8 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       </select>
     </div>
     <div class="admin-list" id="adminRefundsList"></div>
+    </div>
+    <div data-admin-panel="refunds" hidden>
     <div class="section-head" id="adminRefundsAnchor" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Refund requests</h2>
     </div>
@@ -1905,6 +1925,8 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       </select>
     </div>
     <div class="admin-list" id="adminRefundRequestsList"></div>
+    </div>
+    <div data-admin-panel="reviews" hidden>
     <div class="section-head" id="adminReviewsAnchor" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Recent reviews</h2>
     </div>
@@ -1921,6 +1943,7 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       </select>
     </div>
     <div class="admin-list" id="adminReviews"><p class="muted">Loading reviews…</p></div>
+    </div>
   </main>
 
 </div>
@@ -11264,47 +11287,30 @@ init();
   const admin=document.getElementById('view-admin');
   if(!admin) return;
   const nav=admin.querySelector('.admin-modern-nav');
-  if(!nav || nav.dataset.workspaceNavReady==='2') return;
-  nav.dataset.workspaceNavReady='2';
-  const targets={
-    overview:'#adminOverviewDashboard',
-    finance:'#adminFinanceAnchor',
-    products:'#adminProductsAnchor',
-    sellers:'#adminSellersAnchor',
-    orders:'#adminOrdersAnchor',
-    payments:'#adminPaymentsAnchor',
-    refunds:'#adminRefundsAnchor',
-    reviews:'#adminReviewsAnchor',
-    delivery:'#adminDeliveryManagement',
-    settings:'#adminPaymentSettings'
-  };
-  nav.addEventListener('click',function(event){
+  if(!nav || nav.dataset.workspaceNavReady==='3') return;
+  nav.dataset.workspaceNavReady='3';
+  const panels=Array.from(admin.querySelectorAll('[data-admin-panel]'));
+  const valid=new Set(panels.map(panel=>panel.dataset.adminPanel));
+  function activate(name){
+    if(!valid.has(name)) return;
+    panels.forEach(panel=>{panel.hidden=panel.dataset.adminPanel!==name;});
+    nav.querySelectorAll('button[data-admin-jump]').forEach(button=>{
+      const active=button.dataset.adminJump===name;
+      button.classList.toggle('is-active',active);
+      if(active) button.setAttribute('aria-current','page');
+      else button.removeAttribute('aria-current');
+    });
+    window.scrollTo({top:0,behavior:'auto'});
+    admin.scrollIntoView({block:'start',behavior:'auto'});
+  }
+  nav.addEventListener('click',event=>{
     const button=event.target.closest('button[data-admin-jump]');
     if(!button || !nav.contains(button)) return;
-    const selector=targets[button.dataset.adminJump];
-    const target=selector ? admin.querySelector(selector) : null;
-    if(!target) {
-      console.warn('Admin navigation target missing:',button.dataset.adminJump,selector);
-      return;
-    }
     event.preventDefault();
-    nav.querySelectorAll('button[data-admin-jump]').forEach(function(item){
-      const active=item===button;
-      item.classList.toggle('is-active',active);
-      if(active) item.setAttribute('aria-current','page');
-      else item.removeAttribute('aria-current');
-    });
-    target.scrollIntoView({behavior:'smooth',block:'start'});
+    activate(button.dataset.adminJump);
   });
-  const initial=nav.querySelector('[data-admin-jump="overview"]');
-  if(initial){
-    nav.querySelectorAll('button[data-admin-jump]').forEach(function(item){
-      const active=item===initial;
-      item.classList.toggle('is-active',active);
-      if(active)item.setAttribute('aria-current','page');
-      else item.removeAttribute('aria-current');
-    });
-  }
+  const initial=nav.querySelector('button[data-admin-jump="overview"]');
+  activate(initial ? initial.dataset.adminJump : 'overview');
 })();
 </script>
 </body>

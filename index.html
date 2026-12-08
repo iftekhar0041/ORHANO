@@ -5382,7 +5382,9 @@ async function verifyAuthPhoneOtp(){
 async function initAuth(){
   // Register the recovery listener BEFORE restoring the session so the
   // PASSWORD_RECOVERY event cannot be missed during page initialization.
-  sb.auth.onAuthStateChange(async (_event, session) => {
+  sb.auth.onAuthStateChange((_event, session) => {
+    // Keep the Supabase auth callback synchronous. Database work inside this
+    // callback can hold the auth lock and block the Admin access query.
     if (_event === 'PASSWORD_RECOVERY') {
       authState.user = session ? session.user : null;
       showDirectRecoveryScreen();
@@ -5391,23 +5393,28 @@ async function initAuth(){
     const providerSignIn = _event === 'SIGNED_IN' ? consumeProviderSignIn() : null;
     const providerGuestCart = providerSignIn ? { ...((providerSignIn.cart) || state.cart || {}) } : null;
     authState.user = session ? session.user : null;
-    if (authState.user) {
-      await ensureProfile(authState.user);
-      await loadCartFromDB();
-      await loadWishlistFromDB();
-      await loadFollowedShopsFromDB();
-      await loadAddressesFromDB();
-      updateMsgDot();
-      subscribeToChatRealtime();
-      if (providerSignIn) {
-        if (providerGuestCart && Object.keys(providerGuestCart).length) state.cart = providerGuestCart;
-        await mergeLocalCartIntoDB();
+    const user = authState.user;
+    setTimeout(async () => {
+      if (authState.user?.id !== user?.id) return;
+      if (user) {
+        await ensureProfile(user);
         await loadCartFromDB();
-        refreshProductCards();
-        toast('Signed in');
+        await loadWishlistFromDB();
+        await loadFollowedShopsFromDB();
+        await loadAddressesFromDB();
+        if (authState.user?.id !== user.id) return;
+        updateMsgDot();
+        subscribeToChatRealtime();
+        if (providerSignIn) {
+          if (providerGuestCart && Object.keys(providerGuestCart).length) state.cart = providerGuestCart;
+          await mergeLocalCartIntoDB();
+          await loadCartFromDB();
+          refreshProductCards();
+          toast('Signed in');
+        }
       }
-    }
-    if (state.view === 'account') renderAccount();
+      if (state.view === 'account') renderAccount();
+    }, 0);
   });
 
   // Restore the normal persistent session after the listener is attached.

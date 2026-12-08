@@ -5846,6 +5846,7 @@ async function loadAdminPaymentSubmissions(){
   adminPaymentSubmissionsCache=(data||[]).map(x=>({...x,buyer_name:buyerNames[x.user_id]||'Buyer'}));
   renderAdminPaymentSubmissions();
 }
+let activePaymentReview = null;
 function renderAdminPaymentSubmissions(){
   const list=$('#paymentSubmissionsList');
   const notice=$('#paymentSubmissionsNotice');
@@ -5854,63 +5855,85 @@ function renderAdminPaymentSubmissions(){
   if(notice) notice.textContent=adminPaymentSubmissionsCache.length
     ? adminPaymentSubmissionsCache.length+' submission(s) · '+pending+' awaiting review'
     : 'No Transaction IDs submitted yet.';
-  list.innerHTML=adminPaymentSubmissionsCache.length ? adminPaymentSubmissionsCache.map(x=>`
-    <div class="admin-row" style="align-items:flex-start;">
+  list.innerHTML=adminPaymentSubmissionsCache.length ? adminPaymentSubmissionsCache.map(x=>{
+    const review=activePaymentReview&&String(activePaymentReview.id)===String(x.id)?activePaymentReview:null;
+    return `
+    <div class="admin-row" style="align-items:flex-start;flex-wrap:wrap;">
       <div class="pcard-name" style="display:block;flex:1;min-width:0;">
         Order #${escapeHtml(String(x.order_id))} · ${escapeHtml(x.buyer_name||'Buyer')}<br>
         <span class="pcard-meta">${escapeHtml(String(x.payment_method||'').toUpperCase())} · Txn ID: <strong>${escapeHtml(x.transaction_id)}</strong><br>
         Sender: ${escapeHtml(x.sender_number||'Not provided')} · Submitted: ${x.created_at?new Date(x.created_at).toLocaleString():'—'}<br>
         Status: ${escapeHtml(x.status)}${x.admin_note?' · Note: '+escapeHtml(x.admin_note):''}</span>
       </div>
-      ${x.status==='pending'?`
+      ${x.status==='pending'&&!review?`
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="mini-btn primary" data-payment-submission-approve="${escapeHtml(x.id)}">Approve</button>
           <button type="button" class="mini-btn danger" data-payment-submission-reject="${escapeHtml(x.id)}">Reject</button>
         </div>`:''}
-    </div>`).join(''):'<p class="muted">No manual payment submissions.</p>';
+      ${review?`
+        <form data-payment-review-form="${escapeHtml(x.id)}" data-review-action="${review.approved?'approve':'reject'}" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--line);border-radius:10px;margin-top:8px;">
+          <strong>${review.approved?'Verify payment before approval':'Reason for rejection'} · Order #${escapeHtml(String(x.order_id))}</strong>
+          ${review.approved?'<p class="pcard-meta" style="margin:6px 0;">Transaction ID alone is NOT proof. First check the actual Nagad/bKash account statement. Record the received amount and matching sender/transaction details. Do not approve unless the full ৳ order amount was actually received.</p>':'<p class="pcard-meta" style="margin:6px 0;">Enter a clear reason so the buyer can understand why the submission was rejected.</p>'}
+          <textarea name="admin_note" required ${review.approved?'minlength="15"':''} rows="3" placeholder="${review.approved?'Example: ৳1,220 received; sender and Txn ID matched account statement.':'Enter rejection reason'}" style="display:block;width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:8px;margin:8px 0;font:inherit;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="submit" class="mini-btn ${review.approved?'primary':'danger'}">${review.approved?'Confirm verification & approve':'Confirm rejection'}</button>
+            <button type="button" class="mini-btn" data-payment-review-cancel>Cancel</button>
+          </div>
+        </form>`:''}
+    </div>`;
+  }).join(''):'<p class="muted">No manual payment submissions.</p>';
 }
-async function reviewPaymentSubmission(id,approved){
+function reviewPaymentSubmission(id,approved){
   const row=adminPaymentSubmissionsCache.find(x=>String(x.id)===String(id));
   if(!row||row.status!=='pending') return;
-  const note=window.prompt(approved
-    ? 'IMPORTANT: First check the actual bKash/Nagad account transaction history. A Transaction ID alone is NOT proof. Confirm the received amount and matching sender/Txn details.\n\nEnter verification details (minimum 15 characters):'
-    : 'Enter the reason for rejecting this payment:');
-  if(note===null) return;
-  if(!String(note).trim() || (approved && String(note).trim().length<15)){
-    toast(approved?'Verification details required (at least 15 characters).':'Rejection reason required.');
-    return;
-  }
-  const action=approved?'approve':'reject';
-  const confirmation=approved
-    ? 'Have you checked the actual account statement and confirmed that the full order amount was received for Order #'+row.order_id+'?\n\nOnly continue if the money is actually received.'
-    : 'Reject Transaction ID for Order #'+row.order_id+'?';
-  if(!window.confirm(confirmation)) return;
+  activePaymentReview={id,approved};
+  renderAdminPaymentSubmissions();
+  const form=document.querySelector('[data-payment-review-form="'+CSS.escape(String(id))+'"]');
+  form?.querySelector('textarea[name="admin_note"]')?.focus();
+}
+document.addEventListener('click',event=>{
+  const approve=event.target?.closest('[data-payment-submission-approve]');
+  const reject=event.target?.closest('[data-payment-submission-reject]');
+  const cancel=event.target?.closest('[data-payment-review-cancel]');
+  if(approve) reviewPaymentSubmission(approve.dataset.paymentSubmissionApprove,true);
+  else if(reject) reviewPaymentSubmission(reject.dataset.paymentSubmissionReject,false);
+  else if(cancel){activePaymentReview=null;renderAdminPaymentSubmissions();}
+  else if(event.target?.closest('#paymentSubmissionsRefreshBtn')) loadAdminPaymentSubmissions();
+});
+document.addEventListener('submit',async event=>{
+  const form=event.target?.closest('form[data-payment-review-form]');
+  if(!form)return;
+  event.preventDefault();
+  const id=form.dataset.paymentReviewForm;
+  const approved=form.dataset.reviewAction==='approve';
+  const row=adminPaymentSubmissionsCache.find(x=>String(x.id)===String(id));
+  const note=String(new FormData(form).get('admin_note')||'').trim();
+  if(!row||row.status!=='pending')return;
+  if(!note||(approved&&note.length<15)){toast(approved?'Verification details required (at least 15 characters).':'Rejection reason required.');return;}
+  if(approved&&!window.confirm('Have you checked the actual account statement and confirmed that the full order amount was received for Order #'+row.order_id+'?\n\nOnly continue if the money is actually received.'))return;
+  if(!approved&&!window.confirm('Reject Transaction ID for Order #'+row.order_id+'?'))return;
+  const submit=form.querySelector('button[type="submit"]');
+  if(submit){submit.disabled=true;submit.textContent='Processing…';}
   try{
     const {error:reviewError}=await sb.rpc('admin_review_payment_submission',{
-      p_submission_id:id,p_approve:approved,p_admin_note:String(note).trim()
+      p_submission_id:id,p_approve:approved,p_admin_note:note
     });
-    if(reviewError) throw reviewError;
+    if(reviewError)throw reviewError;
+    activePaymentReview=null;
     toast(approved?'Payment marked paid after admin receipt confirmation.':'Payment rejected.');
     await loadAdminPaymentSubmissions();
     const {data:orders}=await sb.from('orders').select('id,total,status,payment_status,created_at,profiles(full_name),order_items(quantity,price_at_purchase,product_id)').order('created_at',{ascending:false}).limit(20);
     adminVisibleOrdersCache=orders||[];
     const {data:allOrders}=await fetchAllAdminOrdersForRevenue();
-    if(allOrders) adminRevenueOrdersCache=allOrders;
+    if(allOrders)adminRevenueOrdersCache=allOrders;
     renderAdminPayments();
   }catch(error){
     console.error('Payment review failed:',error);
-    toast('Could not '+action+' payment: '+(error.message||'Please try again'));
+    toast('Could not '+(approved?'approve':'reject')+' payment: '+(error.message||'Please try again'));
+    if(submit){submit.disabled=false;submit.textContent=approved?'Confirm verification & approve':'Confirm rejection';}
     await loadAdminPaymentSubmissions();
   }
-}
-document.addEventListener('click',event=>{
-  const approve=event.target?.closest('[data-payment-submission-approve]');
-  const reject=event.target?.closest('[data-payment-submission-reject]');
-  if(approve) reviewPaymentSubmission(approve.dataset.paymentSubmissionApprove,true);
-  else if(reject) reviewPaymentSubmission(reject.dataset.paymentSubmissionReject,false);
-  else if(event.target?.closest('#paymentSubmissionsRefreshBtn')) loadAdminPaymentSubmissions();
 });
-
 function renderAdminPayments(){
   const container = $('#adminPaymentsList');
   if (!container) return;

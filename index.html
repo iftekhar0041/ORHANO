@@ -9752,14 +9752,19 @@ init();
             '</div>' : '';
         const dispatchEligible = ['pending','processing'].includes(String(order.status).toLowerCase());
         const isCancelled = String(order.status).toLowerCase() === 'cancelled';
+        const isCodOrder = ['cod','cash_on_delivery'].includes(String(detail.payment_method || '').toLowerCase());
+        const paymentCleared = String(detail.payment_status || '').toLowerCase() === 'paid';
+        const paymentDispatchBlocked = !isCodOrder && !paymentCleared;
         const statusAction = dispatchEligible
           ? (shipment && ['picked_up','in_transit','out_for_delivery','delivered'].includes(shipment.status)
               ? trackingHtml
-              : '<form data-seller-dispatch-form="' + escapeHtml(String(order.id)) + '" style="display:grid;gap:8px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px;">' +
+              : (paymentDispatchBlocked
+                  ? '<div class="pcard-meta" style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);"><strong>Dispatch locked · Payment not verified</strong><div>এই Prepaid order-এর পেমেন্ট Admin যাচাই করে Paid না করা পর্যন্ত Courier dispatch করা যাবে না।</div></div>'
+                  : '<form data-seller-dispatch-form="' + escapeHtml(String(order.id)) + '" style="display:grid;gap:8px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px;">' +
                   '<strong>Dispatch to courier</strong><label class="pcard-meta">Courier</label><select name="courier_id" required style="padding:10px;border:1px solid var(--line);border-radius:8px;background:white;"><option value="">Select courier</option>' + courierOptions + '</select>' +
                   '<label class="pcard-meta">Tracking number</label><input name="tracking_number" required maxlength="160" placeholder="Enter courier tracking number" style="padding:10px;border:1px solid var(--line);border-radius:8px;">' +
                   '<label class="pcard-meta">Courier reference (optional)</label><input name="courier_reference" maxlength="160" placeholder="Courier booking/reference ID" style="padding:10px;border:1px solid var(--line);border-radius:8px;">' +
-                  '<button type="submit" class="mini-btn">Confirm dispatch & mark Shipped</button></form>')
+                  '<button type="submit" class="mini-btn">Confirm dispatch & mark Shipped</button></form>'))
           : (isCancelled
               ? '<div style="display:flex;justify-content:flex-end;margin-top:10px;"><button type="button" class="mini-btn" data-seller-hide-order="' + escapeHtml(String(order.id)) + '">Remove from List</button></div>'
               : (String(order.status).toLowerCase() === 'shipped'

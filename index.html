@@ -4665,7 +4665,7 @@ async function checkAdminAccess(){
   }
 
   state.view = 'admin';
-  $('.view').forEach(v => v.classList.remove('active'));
+  $$( '.view' ).forEach(v => v.classList.remove('active'));
   $('#view-admin').classList.add('active');
   renderAdmin();
 }

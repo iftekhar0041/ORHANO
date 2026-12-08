@@ -1737,7 +1737,12 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
     </section>
     </div>
     <div data-admin-panel="finance" hidden>
+    <div class="section-head" style="padding:14px 16px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <h2 style="font-size:1rem;margin:0;">Finance overview</h2>
+      <button type="button" class="mini-btn" id="adminFinanceRefreshBtn">Refresh</button>
+    </div>
     <div class="stat-row">
+      <div class="stat-card"><strong id="adminCommTotalSales">—</strong><span>Commissionable Sales</span></div>
       <div class="stat-card"><strong id="adminCommRate">—</strong><span>Commission Rate</span></div>
       <div class="stat-card"><strong id="adminCommPlatform">—</strong><span>Platform Commission</span></div>
       <div class="stat-card"><strong id="adminCommSeller">—</strong><span>Seller Earnings</span></div>
@@ -10622,6 +10627,8 @@ init();
   // Refresh finance widgets whenever admin panel becomes visible.
   document.addEventListener('click', e => {
     if (e.target.closest('[data-goto="admin"]')) setTimeout(loadAdminFinance, 250);
+    if (e.target.closest('[data-admin-jump="finance"]')) setTimeout(loadAdminFinance, 0);
+    if (e.target.closest('#adminFinanceRefreshBtn')) loadAdminFinance();
   });
   const financeOriginalRenderAdmin = window.renderAdmin;
   if (typeof financeOriginalRenderAdmin === 'function') {

@@ -1138,6 +1138,205 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
   #view-admin>.admin-modern-nav button.is-active{background:var(--teal)!important;color:#fff!important;}
 }
 
+
+/* ORHANO_FOOD_DELIVERY_ADMIN_THEME_V2 — visual-only Admin layout refresh */
+#view-admin{
+  color:var(--ink);
+  background:#fbf5ed;
+  min-height:100vh;
+}
+#view-admin>.admin-head{
+  min-height:68px;
+  padding:10px 26px 14px;
+  border-bottom:1px solid #eadbca;
+  background:rgba(255,250,244,.96);
+}
+#view-admin>.admin-head .page-title{
+  font-family:Manrope,system-ui,sans-serif;
+  font-size:1.18rem;
+  font-weight:850;
+  letter-spacing:-.035em;
+}
+#view-admin>.admin-head .mini-btn{
+  min-height:38px;
+  padding:8px 14px;
+  border-radius:10px;
+  background:#fff;
+  border:1px solid #eadbca;
+  color:#241c15;
+}
+#view-admin>.admin-head .mini-btn[data-goto="account"]{
+  background:#171717;
+  border-color:#171717;
+  color:#fff;
+}
+#view-admin>.role-banner{
+  padding:10px 14px;
+  border:1px solid #f0dfcf;
+  border-radius:12px;
+  background:#fffaf4;
+  color:#786656;
+  font-size:.74rem;
+  line-height:1.55;
+}
+#view-admin>.admin-modern-nav{
+  background:#151515!important;
+  border:1px solid #242424!important;
+  box-shadow:0 12px 32px rgba(0,0,0,.2)!important;
+}
+#view-admin>.admin-modern-nav:before{
+  content:"ORHANO\\A SELLER CENTRE";
+  color:#fff!important;
+  border-bottom:1px solid rgba(255,255,255,.15)!important;
+  font-size:1rem;
+  letter-spacing:.015em;
+  line-height:1.65;
+}
+#view-admin>.admin-modern-nav .admin-nav-label{color:#aaa!important;}
+#view-admin>.admin-modern-nav button{
+  color:#f5f1ec!important;
+  background:transparent!important;
+  border:1px solid transparent!important;
+  border-radius:10px!important;
+}
+#view-admin>.admin-modern-nav button:before{background:#777!important;}
+#view-admin>.admin-modern-nav button:hover{
+  background:#292929!important;
+  border-color:#353535!important;
+}
+#view-admin>.admin-modern-nav button.is-active{
+  color:#fff!important;
+  background:linear-gradient(110deg,#ff790b,#ff9b24)!important;
+  border-color:#ff790b!important;
+  box-shadow:0 5px 14px rgba(255,107,0,.24)!important;
+}
+#view-admin>.admin-modern-nav button.is-active:before{background:#fff!important;}
+#view-admin .admin-overview-dashboard{
+  border:1px solid #eadbca;
+  border-radius:20px;
+  background:#fffdfa;
+  box-shadow:0 8px 26px rgba(50,35,20,.055);
+}
+#view-admin .admin-overview-heading{
+  position:relative;
+  overflow:hidden;
+  min-height:150px;
+  padding:24px 26px!important;
+  border:0;
+  border-radius:15px;
+  color:#fff;
+  background:radial-gradient(circle at 78% 20%,rgba(255,139,25,.9),transparent 30%),linear-gradient(112deg,#111 0%,#1b1b1b 58%,#342015 100%);
+}
+#view-admin .admin-overview-heading:after{
+  content:"";
+  position:absolute;
+  width:210px;height:210px;
+  right:8%;top:-105px;
+  border:26px solid rgba(255,133,20,.22);
+  border-radius:50%;
+  pointer-events:none;
+}
+#view-admin .admin-overview-heading>div,
+#view-admin .admin-overview-heading>.admin-live-indicator{position:relative;z-index:1;}
+#view-admin .admin-overview-eyebrow{color:#ff9a28!important;}
+#view-admin .admin-overview-heading h2{
+  color:#fff;
+  font-family:Manrope,system-ui,sans-serif;
+  font-size:clamp(1.55rem,3vw,2.15rem);
+  font-weight:900;
+}
+#view-admin .admin-overview-heading p{color:#f0dfcf;}
+#view-admin .admin-live-indicator{
+  color:#fff;
+  border-color:rgba(255,255,255,.22);
+  background:rgba(255,255,255,.1);
+}
+#view-admin .admin-live-indicator i{background:#46d483;}
+#view-admin .admin-overview-block{padding-top:4px;}
+#view-admin .admin-overview-block-head h3,
+#view-admin .admin-overview-lists .section-head h2{
+  font-family:Manrope,system-ui,sans-serif;
+  font-weight:850;
+}
+#view-admin #adminOverviewMetrics .stat-card,
+#view-admin .admin-overview-dashboard .stat-row:not(#adminOverviewMetrics) .stat-card{
+  border-color:#efe2d4;
+  border-radius:15px;
+  background:linear-gradient(145deg,#fff 0%,#fff8ef 100%);
+  box-shadow:0 4px 14px rgba(55,35,18,.045);
+}
+#view-admin #adminOverviewMetrics .stat-card strong{color:#201a15;}
+#view-admin .admin-overview-dashboard .admin-list{
+  border:1px solid #efe2d4;
+  border-radius:14px;
+  background:#fff;
+}
+#view-admin [data-admin-panel="settings"]>section,
+#view-admin [data-admin-panel="delivery"]>section{
+  border-color:#eadbca!important;
+  border-radius:16px!important;
+  background:#fffdfa!important;
+  box-shadow:0 6px 22px rgba(50,35,20,.045);
+}
+#view-admin .mini-btn.primary,
+#view-admin button.mini-btn.primary{background:#ff790b;border-color:#ff790b;color:#fff;}
+@media(min-width:900px){
+  #view-admin{padding:12px 22px 42px 0!important;background:#fbf5ed;}
+  #view-admin>.admin-modern-nav{
+    left:12px;top:16px;bottom:16px;width:224px;
+    padding:16px 12px;
+    border-radius:18px;
+  }
+  #view-admin>.admin-modern-nav:before{
+    padding:10px 12px 18px;
+    margin-bottom:10px;
+    font-size:1.06rem;
+  }
+  #view-admin>.admin-modern-nav button{min-height:43px;padding:10px 13px;font-size:.8rem;}
+  #view-admin>*:not(.admin-modern-nav){
+    margin-left:252px!important;
+    width:calc(100% - 266px)!important;
+  }
+  #view-admin>.admin-head{margin-top:0;padding-top:4px;padding-bottom:14px;}
+  #view-admin>.role-banner{margin-bottom:16px;}
+  #view-admin>.admin-overview-dashboard{margin-top:0!important;padding:20px;}
+}
+@media(max-width:899px){
+  #view-admin{background:#fbf5ed;padding-bottom:24px!important;}
+  #view-admin>.admin-modern-nav{
+    background:#151515!important;
+    border:0!important;
+    border-radius:0 0 14px 14px!important;
+    box-shadow:0 7px 20px rgba(0,0,0,.16)!important;
+    padding:10px 12px!important;
+  }
+  #view-admin>.admin-modern-nav:before{display:none!important;content:none!important;}
+  #view-admin>.admin-modern-nav .admin-nav-label{display:none!important;}
+  #view-admin>.admin-modern-nav button{
+    min-height:38px!important;
+    padding:8px 13px!important;
+    color:#f5f1ec!important;
+    background:transparent!important;
+    border:1px solid transparent!important;
+    border-radius:9px!important;
+  }
+  #view-admin>.admin-modern-nav button.is-active{
+    color:#fff!important;
+    background:#ff790b!important;
+    border-color:#ff790b!important;
+  }
+  #view-admin>.admin-head{padding:12px 14px!important;background:#fffaf4;}
+  #view-admin>.role-banner{margin:10px 12px 12px!important;}
+  #view-admin .admin-overview-dashboard{background:#fffdfa;}
+  #view-admin .admin-overview-heading{min-height:132px;padding:18px!important;}
+  #view-admin .admin-overview-heading h2{font-size:1.35rem;}
+}
+@media(max-width:420px){
+  #view-admin>.admin-head{gap:6px;flex-wrap:wrap;}
+  #view-admin>.admin-head .page-title{font-size:1rem!important;}
+  #view-admin>.admin-head .mini-btn{padding:7px 10px;font-size:.72rem;}
+  #view-admin .admin-live-indicator{font-size:.62rem;padding:6px 8px;}
+}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&family=Poppins:wght@800;900&family=Noto+Sans+Bengali:wght@400;600&display=swap" rel="stylesheet">

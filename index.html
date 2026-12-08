@@ -4563,6 +4563,8 @@ window.addEventListener('popstate', e => {
   const productModal = document.getElementById('v4Modal');
   if (productModal && productModal.classList.contains('show')) {
     productModal.classList.remove('show');
+    // Release the background scroll lock when Android/browser Back dismisses the modal.
+    window.ORHANO_V4?.unlockPageScroll?.();
     return;
   }
   // A product-photo viewer is a temporary layer: device/browser Back must dismiss it
@@ -8982,9 +8984,9 @@ init();
 </script>
 
 <style id="orhano-v4-upgrade">
-.v4-modal{position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:100000;display:none;align-items:flex-end;justify-content:center}
+.v4-modal{position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:100000;display:none;align-items:flex-end;justify-content:center;overflow:hidden;overscroll-behavior:contain;touch-action:pan-y}
 .v4-modal.show{display:flex}
-.v4-sheet{background:#fff;width:min(760px,100%);max-height:92dvh;overflow:auto;border-radius:22px 22px 0 0;padding:20px}
+.v4-sheet{background:#fff;width:min(760px,100%);max-height:92dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;border-radius:22px 22px 0 0;padding:20px}
 .v4-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .v4-head h3{font-family:'Manrope',sans-serif;font-size:1.15rem;font-weight:800}
 .v4-close{border:0;background:#f1f2f4;width:36px;height:36px;border-radius:50%;font-size:1.2rem}
@@ -9128,6 +9130,37 @@ init();
 
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+  let v4PageScrollY = 0;
+  let v4PageScrollLocked = false;
+  function lockV4PageScroll() {
+    if (v4PageScrollLocked) return;
+    v4PageScrollY = window.scrollY || window.pageYOffset || 0;
+    const body = document.body;
+    body.dataset.v4ScrollLock = '1';
+    body.style.position = 'fixed';
+    body.style.top = '-' + v4PageScrollY + 'px';
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+    body.style.overflow = 'hidden';
+    document.documentElement.style.overscrollBehavior = 'none';
+    v4PageScrollLocked = true;
+  }
+  function unlockV4PageScroll() {
+    if (!v4PageScrollLocked) return;
+    const body = document.body;
+    body.style.position = '';
+    body.style.top = '';
+    body.style.left = '';
+    body.style.right = '';
+    body.style.width = '';
+    body.style.overflow = '';
+    document.documentElement.style.overscrollBehavior = '';
+    delete body.dataset.v4ScrollLock;
+    v4PageScrollLocked = false;
+    window.scrollTo(0, v4PageScrollY);
+  }
+
   function modal(title, body, onOpen) {
     let el = document.getElementById('v4Modal');
     if (!el) {
@@ -9146,6 +9179,7 @@ init();
     el.querySelector('#v4Title').textContent = title;
     el.querySelector('#v4Body').innerHTML = body;
     if (!wasOpen) {
+      lockV4PageScroll();
       el.classList.add('show');
       // Always create a dedicated Back entry for each newly opened V4 modal.
       // Do not skip this when the current entry is also a modal/gallery entry:
@@ -9172,6 +9206,7 @@ init();
       return;
     }
     el.classList.remove('show');
+    unlockV4PageScroll();
   }
 
   async function uploadProductImage(file, productIdHint='new') {
@@ -10321,6 +10356,7 @@ init();
   window.ORHANO_V4 = {
     openCheckout, openSellerProductEditor, openAdminSettings,
     uploadProductImage, uploadReviewPhoto, uploadChatPhoto, modal, closeModal, renderSellerV4,
+    unlockPageScroll: unlockV4PageScroll,
     refresh: async()=>{ await loadProductsFromDB(); renderHomeLists(); }
   };
 

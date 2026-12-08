@@ -9147,8 +9147,17 @@ init();
     el.querySelector('#v4Body').innerHTML = body;
     if (!wasOpen) {
       el.classList.add('show');
-      if (appHistoryReady && history.state?.type !== 'v4-modal') {
-        history.pushState({ orhano:true, type:'v4-modal', view:state.view || 'home' }, '', window.location.href);
+      // Always create a dedicated Back entry for each newly opened V4 modal.
+      // Do not skip this when the current entry is also a modal/gallery entry:
+      // that was allowing Android Back to pop the underlying product-page history.
+      if (appHistoryReady) {
+        history.pushState({
+          orhano:true,
+          type:'v4-modal',
+          modal:'product-editor-layer',
+          view:state.view || 'home',
+          parent:history.state || null
+        }, '', window.location.href);
       }
     }
     if (onOpen) onOpen(el);

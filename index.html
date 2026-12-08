@@ -1308,7 +1308,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
           <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="bkash_enabled"> Show bKash</label>
           <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="nagad_enabled"> Show Nagad</label>
-          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="card_enabled"> Show Credit / Debit Card</label>
+          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="card_enabled" disabled> Credit / Debit Card (gateway not integrated)</label>
           <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="rocket_enabled"> Show Rocket</label>
           <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="cod_enabled"> Show Cash on Delivery</label>
         </div>
@@ -5821,7 +5821,7 @@ function renderAdminPaymentSubmissions(){
 async function reviewPaymentSubmission(id,approved){
   const row=adminPaymentSubmissionsCache.find(x=>String(x.id)===String(id));
   if(!row||row.status!=='pending') return;
-  const note=approved?'':(window.prompt('Reason for rejecting this payment (optional):')||'');
+  const note=approved?'':window.prompt('Reason for rejecting this payment (optional):');
   if(!approved && note===null) return;
   const action=approved?'approve':'reject';
   if(!window.confirm((approved?'Approve':'Reject')+' Transaction ID for Order #'+row.order_id+'?')) return;
@@ -6398,8 +6398,15 @@ const ORHANO_PAYMENT_DEFAULTS = {
 async function readPublicPaymentSettings(){
   const {data,error}=await sb.from('platform_settings').select('value').eq('key',ORHANO_PAYMENT_SETTINGS_KEY).maybeSingle();
   if(error||!data?.value) return {...ORHANO_PAYMENT_DEFAULTS};
-  try { return {...ORHANO_PAYMENT_DEFAULTS,...JSON.parse(data.value)}; }
-  catch(e){ console.warn('Payment settings format invalid'); return {...ORHANO_PAYMENT_DEFAULTS}; }
+  try {
+    const cfg={...ORHANO_PAYMENT_DEFAULTS,...JSON.parse(data.value)};
+    // Never advertise a payment option that cannot actually be completed.
+    cfg.card_enabled=false; // Card gateway is not integrated.
+    cfg.bkash_enabled=cfg.bkash_enabled===true && !!String(cfg.bkash_number||'').trim();
+    cfg.nagad_enabled=cfg.nagad_enabled===true && !!String(cfg.nagad_number||'').trim();
+    cfg.rocket_enabled=cfg.rocket_enabled===true && !!String(cfg.rocket_number||'').trim();
+    return cfg;
+  } catch(e){ console.warn('Payment settings format invalid'); return {...ORHANO_PAYMENT_DEFAULTS}; }
 }
 async function loadAdminPaymentSettings(){
   const form=$('#adminPaymentSettingsForm');
@@ -6409,12 +6416,17 @@ async function loadAdminPaymentSettings(){
   const {data,error}=await sb.from('platform_settings').select('value').eq('key',ORHANO_PAYMENT_SETTINGS_KEY).maybeSingle();
   let cfg={...ORHANO_PAYMENT_DEFAULTS};
   if(!error && data?.value){try{cfg={...cfg,...JSON.parse(data.value)};}catch(e){}}
+  // Keep the unsupported card option visibly disabled; never trust an old saved flag.
+  cfg.card_enabled=false;
+  if(!String(cfg.rocket_number||'').trim()) cfg.rocket_enabled=false;
   Object.entries(cfg).forEach(([key,value])=>{
     const field=form.elements.namedItem(key);
     if(!field) return;
     if(field.type==='checkbox') field.checked=value===true;
     else field.value=String(value??'');
   });
+  const cardField=form.elements.namedItem('card_enabled');
+  if(cardField) cardField.disabled=true;
   if(notice) notice.textContent=error?'Could not load saved settings. Check Admin permission.':'Payment settings loaded.';
 }
 async function saveAdminPaymentSettings(event){
@@ -6427,6 +6439,14 @@ async function saveAdminPaymentSettings(event){
     const field=form.elements.namedItem(key);
     cfg[key]=field ? (field.type==='checkbox'?field.checked:String(field.value||'').trim()) : ORHANO_PAYMENT_DEFAULTS[key];
   });
+  cfg.card_enabled=false;
+  for(const method of ['bkash','nagad','rocket']){
+    if(cfg[method+'_enabled'] && !String(cfg[method+'_number']||'').trim()){
+      if(notice) notice.textContent='Enable '+method+' only after adding its receiving number.';
+      toast('Add the '+method+' receiving number before enabling it.');
+      return;
+    }
+  }
   const button=$('#paymentSettingsSaveBtn');
   if(button){button.disabled=true;button.textContent='Saving…';}
   if(notice) notice.textContent='Saving…';

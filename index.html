@@ -9616,6 +9616,97 @@ init();
 .v4-admin-stat strong{display:block;font-size:1.2rem}
 .v4-admin-stat span{font-size:.7rem;color:var(--ink-soft)}
 @media(min-width:640px){.v4-modal{align-items:center;padding:20px}.v4-sheet{border-radius:22px}.v4-admin-stat{grid-template-columns:repeat(4,1fr)}}
+
+/* ORHANO_ADMIN_REFERENCE_THEME_FINAL_ORDER_V3 */
+/* Put the final theme after every existing stylesheet so older rules cannot override it. */
+#view-admin{background:#fbf5ed!important;color:#241c15!important;min-height:100vh!important;}
+#view-admin>.admin-head{background:#fffaf4!important;border-bottom:1px solid #eadbca!important;padding:12px 26px 14px!important;min-height:68px!important;}
+#view-admin>.admin-head .page-title{font:850 1.2rem Manrope,system-ui,sans-serif!important;color:#211a14!important;}
+#view-admin>.admin-head .mini-btn{background:#fff!important;color:#241c15!important;border:1px solid #eadbca!important;border-radius:10px!important;}
+#view-admin>.admin-head .mini-btn[data-goto="account"]{background:#171717!important;color:#fff!important;border-color:#171717!important;}
+#view-admin>.role-banner{background:#fffaf4!important;border:1px solid #f0dfcf!important;color:#786656!important;border-radius:12px!important;}
+#view-admin>.admin-modern-nav{
+ background:#151515!important;border:1px solid #242424!important;
+ box-shadow:0 12px 32px rgba(0,0,0,.2)!important;
+}
+#view-admin>.admin-modern-nav:before{
+ content:"ORHANO\\A SELLER CENTRE"!important;white-space:pre!important;
+ display:block!important;color:#fff!important;border-bottom:1px solid rgba(255,255,255,.16)!important;
+ font:850 1.02rem/1.65 Manrope,system-ui,sans-serif!important;letter-spacing:.01em!important;
+}
+#view-admin>.admin-modern-nav .admin-nav-label{color:#aaa!important;}
+#view-admin>.admin-modern-nav button{
+ color:#f5f1ec!important;background:transparent!important;border:1px solid transparent!important;
+ border-radius:10px!important;text-align:left!important;
+}
+#view-admin>.admin-modern-nav button:before{background:#777!important;}
+#view-admin>.admin-modern-nav button:hover{background:#292929!important;border-color:#353535!important;}
+#view-admin>.admin-modern-nav button.is-active{
+ color:#fff!important;background:linear-gradient(110deg,#ff790b,#ff9b24)!important;
+ border-color:#ff790b!important;box-shadow:0 5px 14px rgba(255,107,0,.24)!important;
+}
+#view-admin>.admin-modern-nav button.is-active:before{background:#fff!important;}
+#view-admin .admin-overview-dashboard{
+ background:#fffdfa!important;border:1px solid #eadbca!important;
+ border-radius:20px!important;box-shadow:0 8px 26px rgba(50,35,20,.055)!important;
+}
+#view-admin .admin-overview-heading{
+ position:relative!important;overflow:hidden!important;min-height:150px!important;
+ padding:24px 26px!important;border:0!important;border-radius:15px!important;
+ color:#fff!important;
+ background:radial-gradient(circle at 78% 20%,rgba(255,139,25,.9),transparent 30%),linear-gradient(112deg,#111 0%,#1b1b1b 58%,#342015 100%)!important;
+}
+#view-admin .admin-overview-heading:after{
+ content:""!important;position:absolute!important;width:210px!important;height:210px!important;
+ right:8%!important;top:-105px!important;border:26px solid rgba(255,133,20,.22)!important;
+ border-radius:50%!important;pointer-events:none!important;
+}
+#view-admin .admin-overview-heading>div,#view-admin .admin-overview-heading>.admin-live-indicator{position:relative!important;z-index:1!important;}
+#view-admin .admin-overview-eyebrow{color:#ff9a28!important;}
+#view-admin .admin-overview-heading h2{color:#fff!important;font:900 clamp(1.55rem,3vw,2.15rem)/1.2 Manrope,system-ui,sans-serif!important;}
+#view-admin .admin-overview-heading p{color:#f0dfcf!important;}
+#view-admin .admin-live-indicator{color:#fff!important;background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.22)!important;}
+#view-admin .admin-live-indicator i{background:#46d483!important;}
+#view-admin .admin-overview-block-head h3,#view-admin .admin-overview-lists .section-head h2{font-family:Manrope,system-ui,sans-serif!important;font-weight:850!important;}
+#view-admin #adminOverviewMetrics .stat-card,#view-admin .admin-overview-dashboard .stat-row:not(#adminOverviewMetrics) .stat-card{
+ border:1px solid #efe2d4!important;border-radius:15px!important;
+ background:linear-gradient(145deg,#fff 0%,#fff8ef 100%)!important;
+ box-shadow:0 4px 14px rgba(55,35,18,.045)!important;
+}
+#view-admin .admin-overview-dashboard .admin-list{border:1px solid #efe2d4!important;border-radius:14px!important;background:#fff!important;}
+#view-admin [data-admin-panel="settings"]>section,#view-admin [data-admin-panel="delivery"]>section{
+ border-color:#eadbca!important;border-radius:16px!important;background:#fffdfa!important;
+ box-shadow:0 6px 22px rgba(50,35,20,.045)!important;
+}
+@media(min-width:900px){
+ #view-admin{padding:12px 22px 42px 0!important;background:#fbf5ed!important;}
+ #view-admin>.admin-modern-nav{left:12px!important;top:16px!important;bottom:16px!important;width:224px!important;padding:16px 12px!important;border-radius:18px!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;}
+ #view-admin>.admin-modern-nav:before{padding:10px 12px 18px!important;margin-bottom:10px!important;}
+ #view-admin>.admin-modern-nav button{width:100%!important;min-height:43px!important;padding:10px 13px!important;font-size:.8rem!important;}
+ #view-admin>*:not(.admin-modern-nav){margin-left:252px!important;width:calc(100% - 266px)!important;max-width:none!important;}
+ #view-admin>.admin-head{margin-top:0!important;padding-top:4px!important;}
+ #view-admin>.admin-overview-dashboard{margin-top:0!important;padding:20px!important;}
+}
+@media(max-width:899px){
+ #view-admin{padding-bottom:24px!important;background:#fbf5ed!important;}
+ #view-admin>.admin-modern-nav{position:sticky!important;top:0!important;left:auto!important;bottom:auto!important;width:100%!important;height:auto!important;max-width:100%!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;border:0!important;border-radius:0 0 14px 14px!important;padding:10px 12px!important;z-index:35!important;}
+ #view-admin>.admin-modern-nav:before{display:none!important;content:none!important;}
+ #view-admin>.admin-modern-nav .admin-nav-label{display:none!important;}
+ #view-admin>.admin-modern-nav button{flex:0 0 auto!important;width:auto!important;min-height:38px!important;padding:8px 13px!important;white-space:nowrap!important;}
+ #view-admin>.admin-modern-nav button.is-active{background:#ff790b!important;color:#fff!important;}
+ #view-admin>*:not(.admin-modern-nav){margin-left:0!important;width:100%!important;max-width:100%!important;}
+ #view-admin>.admin-head{padding:12px 14px!important;background:#fffaf4!important;}
+ #view-admin>.role-banner{margin:10px 12px 12px!important;}
+ #view-admin .admin-overview-dashboard{background:#fffdfa!important;}
+ #view-admin .admin-overview-heading{min-height:132px!important;padding:18px!important;}
+ #view-admin .admin-overview-heading h2{font-size:1.35rem!important;}
+}
+@media(max-width:420px){
+ #view-admin>.admin-head{gap:6px!important;flex-wrap:wrap!important;}
+ #view-admin>.admin-head .page-title{font-size:1rem!important;}
+ #view-admin>.admin-head .mini-btn{padding:7px 10px!important;font-size:.72rem!important;}
+}
+
 </style>
 
 <script id="orhano-v4-upgrade-js">

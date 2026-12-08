@@ -3904,8 +3904,8 @@ async function renderOrders(){
       const orderId=Number(form.dataset.paymentSubmit);
       const values=new FormData(form);
       const txn=String(values.get('transaction_id')||'').trim();
-      const sender=String(values.get('sender_number')||'').trim().replace(/[\\s-]/g,'');
-      if(sender.length<8||sender.length>20||!/^\\+?[0-9]+$/.test(sender)){toast('Enter the sender mobile number used for this transfer.');return;}
+      const sender=String(values.get('sender_number')||'').trim().replace(/[\s-]/g,'');
+      if(sender.length<8||sender.length>20||!/^\+?[0-9]+$/.test(sender)){toast('Enter the sender mobile number used for this transfer.');return;}
       if(txn.length<4||txn.length>120){toast('Enter a valid Transaction ID.');return;}
       const button=form.querySelector('button');button.disabled=true;button.textContent='Submitting…';
       const order=manualOrders.find(o=>Number(o.id)===orderId);

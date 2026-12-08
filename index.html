@@ -4648,10 +4648,10 @@ async function checkAdminAccess(){
       'Admin role verification'
     );
 
-    // Ignore stale responses if the user signed out or navigated away mid-check.
+    // Ignore only an actual navigation away. The initial restored session
+    // already identified this user; a second getSession() call here can return
+    // transiently empty during token refresh and strand the UI on the spinner.
     if (state.view !== 'admin-gate') return;
-    const { data: currentSession } = await withTimeout(sb.auth.getSession(), 'Session recheck');
-    if (currentSession?.session?.user?.id !== user.id) return;
 
     if (error) {
       console.error('Admin role verification failed:', error);

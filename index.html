@@ -1738,6 +1738,7 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
     </div>
     <div data-admin-panel="finance" hidden>
     <div class="stat-row">
+      <div class="stat-card"><strong id="adminCommRate">—</strong><span>Commission Rate</span></div>
       <div class="stat-card"><strong id="adminCommPlatform">—</strong><span>Platform Commission</span></div>
       <div class="stat-card"><strong id="adminCommSeller">—</strong><span>Seller Earnings</span></div>
     </div>
@@ -1760,28 +1761,6 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
     </div>
     <div class="admin-list" id="adminPayoutsList"></div>
     <div class="admin-list" id="adminPayoutRequestsList"></div>
-    <div class="section-head" style="padding:14px 16px 0;">
-      <h2 style="font-size:1rem;">Sales trend</h2>
-    </div>
-    <div style="display:flex;gap:8px;padding:10px 16px 0;flex-wrap:wrap;">
-      <button class="mini-btn admin-period-btn" data-admin-period="today">Today</button>
-      <button class="mini-btn admin-period-btn" data-admin-period="7d">7 Days</button>
-      <button class="mini-btn admin-period-btn" data-admin-period="30d">30 Days</button>
-      <button class="mini-btn admin-period-btn primary" data-admin-period="all">All Time</button>
-    </div>
-    <div class="stat-row">
-      <div class="stat-card"><strong id="adminTrendOrders">—</strong><span>Orders</span></div>
-      <div class="stat-card"><strong id="adminTrendSales">—</strong><span>Sales</span></div>
-      <div class="stat-card"><strong id="adminTrendCompleted">—</strong><span>Completed Orders</span></div>
-    </div>
-    <div class="section-head" style="padding:14px 16px 0;">
-      <h2 style="font-size:1rem;">Top sellers</h2>
-    </div>
-    <div class="admin-list" id="adminTopSellers"></div>
-    <div class="section-head" style="padding:14px 16px 0;">
-      <h2 style="font-size:1rem;">Top products</h2>
-    </div>
-    <div class="admin-list" id="adminTopProducts"></div>
     </div>
     <div data-admin-panel="products" hidden>
     <div class="section-head" id="adminProductsAnchor" style="padding:14px 16px 0;">
@@ -1895,6 +1874,8 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
     <p class="muted" style="padding:0 16px;font-size:.72rem;">Review buyer Transaction IDs. Approve only after checking the actual merchant account transaction.</p>
     <div id="paymentSubmissionsNotice" class="muted" role="status" aria-live="polite" style="padding:0 16px;font-size:.78rem;"></div>
     <div class="admin-list" id="paymentSubmissionsList"></div>
+    </div>
+    <div data-admin-panel="refunds" hidden>
     <div class="section-head" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Cancelled &amp; returned orders</h2>
     </div>
@@ -1909,8 +1890,6 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       </select>
     </div>
     <div class="admin-list" id="adminRefundsList"></div>
-    </div>
-    <div data-admin-panel="refunds" hidden>
     <div class="section-head" id="adminRefundsAnchor" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Refund requests</h2>
     </div>

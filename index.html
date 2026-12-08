@@ -1048,6 +1048,13 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:1
 #view-admin>.admin-modern-nav button.is-active:before{background:#173b70!important;}
 @media(max-width:899px){#view-admin>.admin-modern-nav{background:#173b70!important;border-color:#173b70!important;}#view-admin>.admin-modern-nav button{background:transparent!important;color:#eaf2ff!important;}#view-admin>.admin-modern-nav button.is-active{background:#fff!important;color:#173b70!important;}}
 
+
+
+/* Keep the storefront chrome outside the Admin workspace while an admin view is open. */
+body:has(#view-admin.active) .topbar,
+body:has(#view-admin.active) .bottomnav{display:none!important;}
+body:has(#view-admin.active) .app{padding-bottom:0!important;}
+@media(min-width:900px){body:has(#view-admin.active) #view-admin>.admin-modern-nav{top:16px;bottom:16px;}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&family=Poppins:wght@800;900&family=Noto+Sans+Bengali:wght@400;600&display=swap" rel="stylesheet">
@@ -11238,7 +11245,7 @@ init();
   admin.dataset.workspaceNavReady='1';
   const targets={
     overview:admin.querySelector('#adminOverviewDashboard'),
-    finance:admin.querySelector('#adminFinanceAnchor'),
+    finance:admin.querySelector('#adminSellerEarnings'),
     products:admin.querySelector('#adminProductsAnchor'),
     sellers:admin.querySelector('#adminSellersAnchor'),
     orders:admin.querySelector('#adminOrdersAnchor'),
@@ -11253,10 +11260,13 @@ init();
     if(!button) return;
     const target=targets[button.dataset.adminJump];
     if(!target) return;
-    admin.querySelectorAll('.admin-modern-nav button').forEach(b=>b.classList.toggle('is-active',b===button));
-    const body=document.body;
-    const top=target.getBoundingClientRect().top+body.scrollTop-92;
-    body.scrollTo({top:Math.max(0,top),behavior:'smooth'});
+    admin.querySelectorAll('.admin-modern-nav button').forEach(b=>{
+      const active=b===button;
+      b.classList.toggle('is-active',active);
+      if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+    });
+    const top=window.scrollY+target.getBoundingClientRect().top-92;
+    window.scrollTo({top:Math.max(0,top),behavior:'smooth'});
   });
   // Always open the workspace at the Overview rather than retaining a previous section's scroll position.
   const accountEntry=admin.querySelector('.admin-modern-nav [data-admin-jump="overview"]');

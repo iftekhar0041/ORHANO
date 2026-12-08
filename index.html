@@ -4966,9 +4966,13 @@ async function checkAdminAccess(){
   $('#view-admin').classList.add('active');
   // The app is a single-page view: reset the previous page's scroll position
   // so Admin always opens at the top of its Overview workspace.
-  window.scrollTo({top:0,left:0,behavior:'instant'});
-  requestAnimationFrame(() => window.scrollTo({top:0,left:0,behavior:'instant'}));
-  renderAdmin();
+  // Wait for the dashboard data/layout to finish rendering, then move the
+  // actual Overview section into view (window scroll alone can miss nested layouts).
+  await renderAdmin();
+  const overview = $('#adminOverviewDashboard');
+  if (overview) {
+    requestAnimationFrame(() => overview.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  }
 }
 
 /* ---------- auth (real, via Supabase) ---------- */

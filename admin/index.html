@@ -54,6 +54,7 @@
             <button type="button" class="nav-btn" data-panel="reviewsPanel">Reviews</button>
             <button type="button" class="nav-btn" data-panel="reportsPanel">Product Reports</button>
             <button type="button" class="nav-btn" data-panel="ordersPanel">Orders & History</button>
+            <button type="button" class="nav-btn" data-panel="paymentsPanel">Payments & Refunds</button>
           </nav>
           <section id="overviewPanel" class="admin-panel">
             <div class="dash-head"><h2>Overview</h2><button id="refreshDashboard" type="button">Refresh</button></div>
@@ -126,6 +127,30 @@
               <div id="deletedOrderAuditStatus" class="status" role="status" aria-live="polite">Audit history is hidden.</div>
               <div id="deletedOrdersRows" class="admin-list" hidden></div>
             </section>
+          </section>
+          <section id="paymentsPanel" class="admin-panel" hidden>
+            <div class="dash-head"><h2>Payments &amp; Refunds</h2><button id="refreshPayments" type="button">Refresh all</button></div>
+            <section class="application-detail">
+              <div class="dash-head"><h3>Payment Settings</h3><button id="refreshPaymentSettings" type="button">Reload</button></div>
+              <p class="notice">Buyer checkout methods and merchant numbers. Card gateway remains disabled until separately integrated. Never enter API secret keys here.</p>
+              <div id="paymentSettingsStatus" class="status" role="status" aria-live="polite"></div>
+              <form id="adminPaymentSettingsForm">
+                <div class="detail-grid">
+                  <label><input type="checkbox" name="bkash_enabled"> Show bKash</label><label><input type="checkbox" name="nagad_enabled"> Show Nagad</label><label><input type="checkbox" name="rocket_enabled"> Show Rocket</label><label><input type="checkbox" name="card_enabled"> Show Card</label><label><input type="checkbox" name="cod_enabled"> Show Cash on Delivery</label>
+                </div>
+                <div class="detail-grid">
+                  <label>bKash number<input name="bkash_number" maxlength="32" autocomplete="off"></label><label>Nagad number<input name="nagad_number" maxlength="32" autocomplete="off"></label><label>Rocket number<input name="rocket_number" maxlength="32" autocomplete="off"></label><label>Card note<input name="card_note" maxlength="160"></label>
+                </div>
+                <label>Buyer instructions<textarea name="instructions" rows="3" maxlength="1000" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit"></textarea></label>
+                <button class="action-btn" id="savePaymentSettings" type="submit">Save Payment Settings</button>
+              </form>
+            </section>
+            <section class="application-detail">
+              <h3>Payment Orders</h3><div class="filter-row"><label for="paymentOrderSearch">Search order # or buyer</label><input id="paymentOrderSearch" type="search"><label for="paymentOrderStatus">Payment status</label><select id="paymentOrderStatus"><option value="">All</option><option>pending</option><option>unpaid</option><option>paid</option><option>failed</option></select></div>
+              <div id="paymentOrdersStatus" class="status" role="status" aria-live="polite"></div><div id="paymentOrdersRows" class="admin-list"></div>
+            </section>
+            <section class="application-detail"><div class="dash-head"><h3>Manual Payment Verification</h3><button id="refreshPaymentSubmissions" type="button">Refresh</button></div><p class="notice">Approve only after independently checking the actual merchant account transaction.</p><div id="paymentSubmissionsStatus" class="status" role="status" aria-live="polite"></div><div id="paymentSubmissionsRows" class="admin-list"></div></section>
+            <section class="application-detail"><div class="dash-head"><h3>Refund Requests</h3><button id="refreshRefunds" type="button">Refresh</button></div><label for="refundStatusFilter">Refund status</label><select id="refundStatusFilter"><option value="">All statuses</option><option value="requested">Requested</option><option value="under_review">Under review</option><option value="approved">Approved — awaiting transfer</option><option value="processed">Processed</option><option value="rejected">Rejected</option></select><div id="refundsStatus" class="status" role="status" aria-live="polite"></div><div id="refundRequestsRows" class="admin-list"></div></section>
           </section>
         </div>
         <button id="signOutButton" type="button">Sign out</button>
@@ -535,6 +560,85 @@
     $('reportStatusFilter').addEventListener('change',renderReports);
     $('productSearch').addEventListener('input',renderProducts);
     $('sellerSearch').addEventListener('input',renderSellers);
+
+    const PAYMENT_SETTINGS_KEY='payment_methods_config';
+    const PAYMENT_DEFAULTS={bkash_enabled:false,nagad_enabled:false,card_enabled:false,rocket_enabled:false,cod_enabled:true,bkash_number:'',nagad_number:'',rocket_number:'',card_note:'Gateway setup pending',instructions:''};
+    let paymentOrdersCache=[],paymentSubmissionsCache=[],refundRequestsCache=[];
+    const paymentMoney=v=>'৳'+Number(v||0).toLocaleString('en-BD',{maximumFractionDigits:2});
+    async function loadPaymentSettings(){
+      $('paymentSettingsStatus').textContent='Loading payment settings…';
+      const {data,error}=await supabase.from('platform_settings').select('value').eq('key',PAYMENT_SETTINGS_KEY).maybeSingle();
+      let cfg={...PAYMENT_DEFAULTS};if(data?.value){try{cfg={...cfg,...JSON.parse(data.value)};}catch(e){$('paymentSettingsStatus').textContent='Saved settings format is invalid.';return;}}
+      Object.entries(cfg).forEach(([k,v])=>{const f=$('adminPaymentSettingsForm').elements.namedItem(k);if(f){if(f.type==='checkbox')f.checked=v===true;else f.value=String(v??'');}});
+      $('paymentSettingsStatus').textContent=error?'Could not load settings: '+error.message:'Payment settings loaded from Staging.';
+    }
+    async function savePaymentSettings(e){
+      e.preventDefault();const form=$('adminPaymentSettingsForm'),cfg={};
+      Object.keys(PAYMENT_DEFAULTS).forEach(k=>{const f=form.elements.namedItem(k);cfg[k]=f?(f.type==='checkbox'?f.checked:String(f.value||'').trim()):PAYMENT_DEFAULTS[k];});
+      if((cfg.bkash_enabled&&!cfg.bkash_number)||(cfg.nagad_enabled&&!cfg.nagad_number)||(cfg.rocket_enabled&&!cfg.rocket_number)){$('paymentSettingsStatus').textContent='Enabled bKash/Nagad/Rocket methods require a merchant number.';return;}
+      $('savePaymentSettings').disabled=true;$('paymentSettingsStatus').textContent='Saving…';
+      const {error}=await supabase.from('platform_settings').upsert({key:PAYMENT_SETTINGS_KEY,value:JSON.stringify(cfg),updated_at:new Date().toISOString()},{onConflict:'key'});
+      $('savePaymentSettings').disabled=false;$('paymentSettingsStatus').textContent=error?'Save failed: '+error.message:'Payment settings saved. Buyer checkout will use these settings.';
+    }
+    function renderPaymentOrders(){
+      const q=$('paymentOrderSearch').value.trim().toLowerCase(),st=$('paymentOrderStatus').value;
+      const rows=paymentOrdersCache.filter(o=>(!q||String(o.id).includes(q)||(o.profiles?.full_name||'').toLowerCase().includes(q))&&(!st||o.payment_status===st));
+      $('paymentOrdersStatus').textContent=rows.length+' payment order(s) shown.';
+      $('paymentOrdersRows').innerHTML=rows.length?rows.map(o=>{const canCod=String(o.payment_method||'').toLowerCase()==='cod'&&o.status==='delivered'&&['pending','unpaid'].includes(String(o.payment_status||'').toLowerCase());return '<article class="admin-row"><div style="flex:1"><strong>Order #'+escOrder(o.id)+' · '+escOrder(o.profiles?.full_name||'Buyer')+'</strong><div class="muted">'+paymentMoney(o.total)+' · '+escOrder(o.payment_method||'—')+' · '+escOrder(o.payment_status||'—')+' · Order '+escOrder(o.status||'—')+'</div></div>'+(canCod?'<button type="button" class="action-btn" data-cod-reconcile="'+escOrder(o.id)+'">Confirm COD received</button>':'')+'</article>';}).join(''):'<p class="notice">No matching payment orders.</p>';
+    }
+    async function loadPaymentOrders(){
+      $('paymentOrdersStatus').textContent='Loading payment orders…';const {data,error}=await supabase.from('orders').select('id,total,status,payment_method,payment_status,created_at,profiles(full_name)').order('created_at',{ascending:false}).limit(300);
+      if(error){$('paymentOrdersStatus').textContent='Could not load payment orders: '+error.message;return;}paymentOrdersCache=data||[];renderPaymentOrders();
+    }
+    function renderPaymentSubmissions(){
+      const rows=paymentSubmissionsCache;$('paymentSubmissionsStatus').textContent=rows.length+' submission(s) · '+rows.filter(x=>x.status==='pending').length+' awaiting review.';
+      $('paymentSubmissionsRows').innerHTML=rows.length?rows.map(x=>'<article class="admin-row"><div style="flex:1"><strong>Order #'+escOrder(x.order_id)+' · '+escOrder(x.buyer_name||'Buyer')+'</strong><div class="muted">'+escOrder(String(x.payment_method||'').toUpperCase())+' · Txn ID: '+escOrder(x.transaction_id)+'<br>Sender: '+escOrder(x.sender_number||'—')+' · '+escOrder(x.created_at?new Date(x.created_at).toLocaleString():'—')+'<br>Status: '+escOrder(x.status)+' · '+escOrder(x.admin_note||'')+'</div></div>'+(x.status==='pending'?'<div><button type="button" class="action-btn" data-payment-approve="'+escOrder(x.id)+'">Approve</button><button type="button" class="action-btn danger" data-payment-reject="'+escOrder(x.id)+'">Reject</button></div>':'')+'</article>').join(''):'<p class="notice">No manual payment submissions.</p>';
+    }
+    async function loadPaymentSubmissions(){
+      $('paymentSubmissionsStatus').textContent='Loading submissions…';const {data,error}=await supabase.from('payment_submissions').select('id,order_id,user_id,payment_method,transaction_id,sender_number,status,admin_note,created_at').order('created_at',{ascending:false}).limit(200);
+      if(error){$('paymentSubmissionsStatus').textContent='Could not load submissions: '+error.message;return;}
+      const ids=[...new Set((data||[]).map(x=>x.user_id).filter(Boolean))],{data:profiles,error:pe}=ids.length?await supabase.from('profiles').select('id,full_name').in('id',ids):{data:[],error:null};
+      if(pe){$('paymentSubmissionsStatus').textContent='Could not resolve buyer names: '+pe.message;return;}
+      const names=Object.fromEntries((profiles||[]).map(p=>[p.id,p.full_name||'Buyer']));paymentSubmissionsCache=(data||[]).map(x=>({...x,buyer_name:names[x.user_id]||'Buyer'}));renderPaymentSubmissions();
+    }
+    async function reviewPayment(id,approve){
+      const row=paymentSubmissionsCache.find(x=>x.id===id);if(!row||row.status!=='pending')return;
+      const note=approve?null:prompt('Reason for rejecting this payment (optional):');if(!approve&&note===null)return;
+      if(!confirm((approve?'Approve':'Reject')+' payment for Order #'+row.order_id+'? Approve only after verifying the merchant transaction.'))return;
+      const {error}=await supabase.rpc('admin_review_payment_submission',{p_submission_id:id,p_approve:approve,p_admin_note:note||null});
+      if(error){alert('Payment review failed: '+error.message);return;}await Promise.all([loadPaymentSubmissions(),loadPaymentOrders(),loadDashboard()]);
+    }
+    function renderRefundRequests(){
+      const filter=$('refundStatusFilter').value,rows=refundRequestsCache.filter(r=>!filter||r.status===filter);$('refundsStatus').textContent=rows.length+' refund request(s) shown.';
+      $('refundRequestsRows').innerHTML=rows.length?rows.map(r=>{const actions=['requested','under_review'].includes(r.status)?'<button type="button" class="action-btn" data-refund-action="'+r.id+'" data-refund-next="under_review">Under review</button><button type="button" class="action-btn" data-refund-action="'+r.id+'" data-refund-next="approve">Approve</button><button type="button" class="action-btn danger" data-refund-action="'+r.id+'" data-refund-next="reject">Reject</button>':r.status==='approved'?'<button type="button" class="action-btn" data-refund-action="'+r.id+'" data-refund-next="processed">Mark processed</button>':'';return '<article class="admin-row"><div style="flex:1"><strong>Refund #'+r.id+' · Order #'+escOrder(r.order_id)+' · '+paymentMoney(r.amount)+'</strong><div class="muted">'+escOrder(r.buyer_name||'Buyer')+' · '+escOrder(r.reason)+'<br>Status: '+escOrder(r.status)+' · '+escOrder(r.refund_method||'')+' '+escOrder(r.refund_reference||'')+'<br>'+escOrder(r.admin_note||'')+'</div></div><div>'+actions+'</div></article>';}).join(''):'<p class="notice">No refund requests for this filter.</p>';
+    }
+    async function loadRefundRequests(){
+      $('refundsStatus').textContent='Loading refund requests…';const {data,error}=await supabase.from('refund_requests').select('id,order_id,buyer_id,amount,reason,status,admin_note,refund_method,refund_reference,requested_at').order('requested_at',{ascending:false}).limit(200);
+      if(error){$('refundsStatus').textContent='Could not load refund requests: '+error.message;return;}
+      const ids=[...new Set((data||[]).map(x=>x.buyer_id).filter(Boolean))],{data:profiles,error:pe}=ids.length?await supabase.from('profiles').select('id,full_name').in('id',ids):{data:[],error:null};
+      if(pe){$('refundsStatus').textContent='Could not resolve buyer names: '+pe.message;return;}
+      const names=Object.fromEntries((profiles||[]).map(p=>[p.id,p.full_name||'Buyer']));refundRequestsCache=(data||[]).map(x=>({...x,buyer_name:names[x.buyer_id]||'Buyer'}));renderRefundRequests();
+    }
+    async function refundAction(id,action){
+      const row=refundRequestsCache.find(x=>Number(x.id)===Number(id));if(!row)return;
+      if(action==='processed'){
+        if(row.status!=='approved')return;const method=prompt('Refund transfer method (bKash / Nagad / Bank):');if(!method||method.trim().length<2)return;
+        const ref=prompt('Actual refund transaction reference (required):');if(!ref||ref.trim().length<3)return;
+        if(!confirm('Confirm refund #'+id+' has actually been transferred to the buyer?'))return;
+        const {error}=await supabase.rpc('admin_mark_refund_processed',{p_refund_id:Number(id),p_refund_method:method.trim(),p_refund_reference:ref.trim(),p_admin_note:null});if(error){alert('Refund processing failed: '+error.message);return;}
+      }else{
+        const note=prompt('Admin note (optional):');if(note===null)return;const rpcAction=action==='under_review'?'under_review':action==='approve'?'approve':'reject';
+        if(!confirm('Update refund #'+id+' to '+rpcAction+'?'))return;
+        const {error}=await supabase.rpc('admin_review_refund_request',{p_refund_id:Number(id),p_action:rpcAction,p_admin_note:note||null});if(error){alert('Refund review failed: '+error.message);return;}
+      }await Promise.all([loadRefundRequests(),loadDashboard()]);
+    }
+    async function loadPaymentsAndRefunds(){await Promise.all([loadPaymentSettings(),loadPaymentOrders(),loadPaymentSubmissions(),loadRefundRequests()]);}
+    $('adminPaymentSettingsForm').addEventListener('submit',savePaymentSettings);$('refreshPaymentSettings').addEventListener('click',loadPaymentSettings);$('refreshPaymentSubmissions').addEventListener('click',loadPaymentSubmissions);$('refreshRefunds').addEventListener('click',loadRefundRequests);$('refreshPayments').addEventListener('click',loadPaymentsAndRefunds);
+    $('paymentOrderSearch').addEventListener('input',renderPaymentOrders);$('paymentOrderStatus').addEventListener('change',renderPaymentOrders);$('refundStatusFilter').addEventListener('change',renderRefundRequests);
+    $('paymentSubmissionsRows').addEventListener('click',async e=>{const a=e.target.closest('[data-payment-approve]'),b=e.target.closest('[data-payment-reject]');if(a)await reviewPayment(a.dataset.paymentApprove,true);if(b)await reviewPayment(b.dataset.paymentReject,false);});
+    $('refundRequestsRows').addEventListener('click',async e=>{const b=e.target.closest('[data-refund-action]');if(b)await refundAction(b.dataset.refundAction,b.dataset.refundNext);});
+    $('paymentOrdersRows').addEventListener('click',async e=>{const b=e.target.closest('[data-cod-reconcile]');if(!b)return;const id=Number(b.dataset.codReconcile),ref=prompt('COD collection receipt / courier remittance reference (required):');if(!Number.isSafeInteger(id)||!ref||ref.trim().length<3)return;if(!confirm('Confirm COD money for delivered order #'+id+' has actually been received?'))return;const {error}=await supabase.rpc('admin_mark_cod_payment_received',{p_order_id:id,p_payment_reference:ref.trim()});if(error){alert('COD reconciliation failed: '+error.message);return;}await Promise.all([loadPaymentOrders(),loadDashboard()]);});
+
     document.querySelectorAll('.admin-nav [data-panel]').forEach(button=>{
       button.addEventListener('click',()=>{
         document.querySelectorAll('.admin-nav [data-panel]').forEach(b=>b.classList.toggle('active',b===button));
@@ -545,6 +649,7 @@
         if(button.dataset.panel==='reviewsPanel'&&!reviewCache.length) loadReviews();
         if(button.dataset.panel==='reportsPanel'&&!reportCache.length) loadReports();
         if(button.dataset.panel==='ordersPanel'&&!adminOrdersCache.length) loadOrders();
+        if(button.dataset.panel==='paymentsPanel') loadPaymentsAndRefunds();
       });
     });
     async function verifyAdmin(session) {

@@ -11888,70 +11888,28 @@ async function loadLiveStorefrontPromos(){
 </script>
 
 
-<script>
+<script id="orhano-admin-nav-delegate-v7">
 (function(){
-  if(window.__orhanoAdminNavDelegateV5) return;
-  window.__orhanoAdminNavDelegateV5=true;
-  const root=document.getElementById('view-admin');
-  if(!root) return;
-  const nav=root.querySelector('.admin-modern-nav');
-  if(!nav) return;
+  if(window.__orhanoAdminNavDelegateV7) return;
+  window.__orhanoAdminNavDelegateV7=true;
 
-  function activate(name){
-    const panels=Array.from(root.querySelectorAll('[data-admin-panel]'));
-    const target=panels.find(panel=>panel.dataset.adminPanel===name);
-    if(!target) return false;
-    panels.forEach(panel=>{panel.hidden=panel!==target;});
-    nav.querySelectorAll('button[data-admin-jump]').forEach(button=>{
-      const active=button.dataset.adminJump===name;
-      button.classList.toggle('is-active',active);
-      if(active) button.setAttribute('aria-current','page');
-      else button.removeAttribute('aria-current');
-    });
-    root.dataset.activeAdminPanel=name;
-    return true;
-  }
-
-  function bindButtons(){
-    nav.querySelectorAll('button[data-admin-jump]').forEach(button=>{
-      if(button.dataset.directAdminNav==='1') return;
-      button.dataset.directAdminNav='1';
-      const run=()=>activate(button.dataset.adminJump);
-      // Direct handlers avoid dependence on document-level delegated click handlers.
-      button.addEventListener('pointerup',run,{passive:true});
-      button.addEventListener('click',run);
-      button.style.touchAction='manipulation';
-    });
-  }
-  bindButtons();
-  const current=nav.querySelector('button.is-active[data-admin-jump]');
-  const initial=current&&root.querySelector('[data-admin-panel="'+current.dataset.adminJump+'"]')
-    ?current.dataset.adminJump:'overview';
-  activate(initial);
-
-  // Re-bind if the Admin navigation is ever re-rendered.
-  const observer=new MutationObserver(bindButtons);
-  observer.observe(nav,{childList:true,subtree:true});
-})();
-</script>
-<script id="orhano-admin-nav-delegate-v6">
-(function(){
-  if(window.__orhanoAdminNavDelegateV6) return;
-  window.__orhanoAdminNavDelegateV6=true;
-
+  // One delegated click handler replaces the competing V5/V6 pointer and
+  // click handlers. This works for touch, mouse, keyboard and re-rendered nav.
   function activateAdminPanel(button){
     const root=document.getElementById('view-admin');
-    if(!root||!button||!root.contains(button)) return;
+    if(!root || !button || !root.contains(button)) return;
     const nav=button.closest('.admin-modern-nav');
-    if(!nav||!root.contains(nav)) return;
+    if(!nav || !root.contains(nav)) return;
+
     const key=button.getAttribute('data-admin-jump');
     if(!key) return;
     const panels=Array.from(root.querySelectorAll('[data-admin-panel]'));
-    const target=panels.find(panel=>panel.getAttribute('data-admin-panel')===key);
-    if(!target) {
-      console.error('[ORHANO Admin] Missing panel for navigation key:',key);
+    const matches=panels.filter(panel=>panel.getAttribute('data-admin-panel')===key);
+    if(matches.length!==1){
+      console.error('[ORHANO Admin] Navigation target must resolve to exactly one panel:',key,'matches:',matches.length);
       return;
     }
+    const target=matches[0];
 
     panels.forEach(panel=>{
       const active=panel===target;
@@ -11962,34 +11920,26 @@ async function loadLiveStorefrontPromos(){
     nav.querySelectorAll('button[data-admin-jump]').forEach(item=>{
       const active=item===button;
       item.classList.toggle('is-active',active);
-      if(active){item.setAttribute('aria-current','page');}
-      else{item.removeAttribute('aria-current');}
+      if(active) item.setAttribute('aria-current','page');
+      else item.removeAttribute('aria-current');
     });
     root.dataset.activeAdminPanel=key;
     root.classList.remove('orhano-drawer-open');
+    document.getElementById('orhanoAdminMenu')?.setAttribute('aria-expanded','false');
+    document.getElementById('orhanoAdminMenu')?.setAttribute('aria-label','Open navigation');
 
-    // Re-render legacy data-backed panels when selected. Existing working
-    // Finance/Sellers/Payments/Delivery handlers remain in place.
+    // Refresh existing data-backed panels when selected. Do not replace
+    // their established data loaders or modify their backend workflows.
     window.setTimeout(()=>{
       try{
         if(key==='reports' && typeof window.renderAdminReports==='function') window.renderAdminReports();
         if(key==='catalog' && typeof window.renderAdminCatalog==='function') window.renderAdminCatalog();
         if(key==='customer' && typeof window.renderAdminUsers==='function') window.renderAdminUsers();
-      }catch(error){console.error('[ORHANO Admin] Panel refresh failed:',key,error);}
+      }catch(error){ console.error('[ORHANO Admin] Panel refresh failed:',key,error); }
     },0);
   }
 
-  // Document-level delegation survives sidebar re-renders and works for
-  // both touch-generated clicks and mouse/keyboard activation.
   document.addEventListener('click',function(event){
-    const button=event.target && event.target.closest
-      ? event.target.closest('#view-admin .admin-modern-nav button[data-admin-jump]')
-      : null;
-    if(button) activateAdminPanel(button);
-  },true);
-
-  document.addEventListener('pointerup',function(event){
-    if(event.pointerType!=='touch') return;
     const button=event.target && event.target.closest
       ? event.target.closest('#view-admin .admin-modern-nav button[data-admin-jump]')
       : null;

@@ -11908,6 +11908,17 @@ async function loadLiveStorefrontPromos(){
     });
     return true;
   }
+  function activateFromPointer(event){
+    const button=event.target&&event.target.closest?event.target.closest('button[data-admin-jump]'):null;
+    if(!button)return;
+    const nav=button.closest('.admin-modern-nav');
+    if(!nav||!getAdmin()?.contains(nav))return;
+    const admin=getAdmin();
+    if(!activate(admin,button.dataset.adminJump))return;
+    // Touch/pointer activation changes the visible panel before click handlers run.
+    // The panel observer then triggers the corresponding module loader.
+  }
+  document.addEventListener('pointerdown',activateFromPointer,true);
   document.addEventListener('click',function(event){
     const button=event.target&&event.target.closest?event.target.closest('#view-admin .admin-modern-nav button[data-admin-jump]'):null;
     if(!button)return;

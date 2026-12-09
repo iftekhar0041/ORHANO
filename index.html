@@ -1344,6 +1344,17 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
 <!-- Cloudflare Turnstile (explicit rendering). Only used once TURNSTILE_SITE_KEY is configured. -->
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <style>.delivery-district-folder[open] .delivery-chevron{transform:rotate(180deg);}</style>
+<style id="orhano-settings-fullscreen-fix">
+#view-admin.orhano-fullscreen-active{position:fixed!important;inset:0!important;z-index:200000!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#f4f5f8!important;}
+#view-admin.orhano-fullscreen-active>:not(.orhano-panel-fullscreen){display:none!important;}
+#view-admin .orhano-panel-fullscreen{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;margin:0!important;padding:0!important;overflow-y:auto!important;overflow-x:hidden!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#f4f5f8!important;overscroll-behavior:contain;}
+#view-admin .orhano-panel-fullscreen>.orhano-settings-fullscreen-head{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;min-height:62px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:#fff;border-bottom:1px solid #e8e9ed;}
+.orhano-settings-fullscreen-head button{border:0;background:transparent;font-size:30px;line-height:1;width:38px;height:38px;padding:0;color:#292929;}
+.orhano-settings-fullscreen-head strong{font:800 18px Manrope,system-ui,sans-serif;color:#242428;}
+#view-admin .orhano-panel-fullscreen>#orhanoSettingsHub{margin:0!important;padding:16px!important;min-height:calc(100dvh - 62px);width:100%!important;box-sizing:border-box;border:0!important;border-radius:0!important;box-shadow:none!important;background:#f4f5f8!important;}
+#view-admin .orhano-panel-fullscreen #orhanoSettingsEditor{min-height:calc(100dvh - 100px)!important;}
+#view-admin .orhano-panel-fullscreen #orhanoSettingsEditorClose{display:none!important;}
+</style>
 </head>
 <body>
 
@@ -12312,27 +12323,40 @@ async function loadLiveStorefrontPromos(){
  {id:'fraud-check-api',name:'Fraud Check API',icon:'⬟',bg:'#f0efff',fg:'#5c4cdb',desc:'Fraud screening provider metadata',external:'Fraud screening is not enforced until a verified server-side API integration and policy are deployed.',fields:[['provider','Fraud provider','text'],['endpoint','API endpoint','url'],['mode','Screening mode','select:Off,Manual review,On (backend required)'],['threshold','Review threshold','number']]}
  ];
  let active=null;
+ const admin=document.getElementById('view-admin');
+ let fullscreenPanel=null, fullscreenHeader=null;
  const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const settingKey=id=>'settings_module_'+id.replace(/-/g,'_');
+ function leaveFullscreen(){
+   if(!fullscreenPanel)return;
+   fullscreenHeader?.remove();fullscreenHeader=null;
+   fullscreenPanel.classList.remove('orhano-panel-fullscreen','orhano-settings-fullview');
+   admin?.classList.remove('orhano-fullscreen-active');
+   root.classList.remove('is-editing');
+   editor.hidden=true;active=null;fullscreenPanel=null;
+   window.scrollTo({top:0,behavior:'instant'});
+ }
+ function enterFullscreen(panel,label){
+   if(!panel||!admin)return;
+   if(fullscreenPanel&&fullscreenPanel!==panel)leaveFullscreen();
+   fullscreenPanel=panel;admin.classList.add('orhano-fullscreen-active');
+   panel.classList.add('orhano-panel-fullscreen');
+   fullscreenHeader=document.createElement('div');
+   fullscreenHeader.className='orhano-settings-fullscreen-head';
+   fullscreenHeader.innerHTML='<button type="button" aria-label="Back">‹</button><strong></strong>';
+   fullscreenHeader.querySelector('strong').textContent=label||'Settings';
+   fullscreenHeader.querySelector('button').addEventListener('click',leaveFullscreen,{once:true});
+   panel.prepend(fullscreenHeader);
+   panel.scrollTop=0;
+ }
  function render(){const q=(search.value||'').trim().toLowerCase();cards.innerHTML=M.filter(m=>(m.name+' '+m.desc).toLowerCase().includes(q)).map(m=>'<button type="button" class="orhano-settings-card" data-settings-module="'+m.id+'" style="background:'+m.bg+'"><span class="orhano-settings-icon" style="color:'+m.fg+'">'+m.icon+'</span><span class="orhano-settings-copy"><strong>'+esc(m.name)+'</strong><small>Manage →</small></span></button>').join('')||'<p class="muted">No matching settings.</p>';}
  function go(route){const target=route==='payments'?'payments':'settings';const b=document.querySelector('#view-admin .admin-modern-nav [data-admin-jump="'+target+'"]');if(b)b.click();if(route==='platform'||route==='commission'){const section=document.getElementById('adminPlatformSettings');section?.scrollIntoView({behavior:'smooth',block:'start'});}}
  function makeField(spec,value){const [id,label,type]=spec,v=value[id]??(type==='check'?false:'');if(type==='check')return '<label class="orhano-settings-field" style="display:flex;align-items:center;gap:9px"><input type="checkbox" name="'+id+'" '+(v===true?'checked':'')+'><span>'+esc(label)+'</span></label>';if(type==='area')return '<label class="orhano-settings-field">'+esc(label)+'<textarea name="'+id+'" rows="3" maxlength="2000">'+esc(v)+'</textarea></label>';if(type.startsWith('select:'))return '<label class="orhano-settings-field">'+esc(label)+'<select name="'+id+'">'+type.slice(7).split(',').map(o=>'<option value="'+esc(o)+'" '+(String(v)===o?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select></label>';return '<label class="orhano-settings-field">'+esc(label)+'<input name="'+id+'" type="'+(type==='url'?'url':type==='number'?'number':'text')+'" '+(type==='number'?'min="0" step="any"':'')+' value="'+esc(v)+'" maxlength="1000"></label>';}
- async function openModule(m){active=m;if(m.route){editor.hidden=true;go(m.route);status.textContent='Opened the existing '+m.name+' settings section.';return;}if(!window.supabase||typeof sb==='undefined'){status.textContent='Database client is not ready. Reload the page and try again.';return;}const panel=root.closest('[data-admin-panel="settings"]');panel?.classList.add('orhano-settings-fullview');root.classList.add('is-editing');title.textContent=m.name;note.textContent=m.desc+(m.external?' '+m.external:'');editor.hidden=false;form.innerHTML='<p class="muted">Loading settings…</p>';status.textContent='Loading '+m.name+'…';window.scrollTo({top:0,behavior:'smooth'});try{const {data,error}=await sb.from('platform_settings').select('value').eq('key',settingKey(m.id)).maybeSingle();if(error)throw error;let value={};if(data?.value){value=typeof data.value==='string'?JSON.parse(data.value):data.value;}form.innerHTML=m.fields.map(f=>makeField(f,value)).join('');status.textContent='Settings loaded.';}catch(e){form.innerHTML='';status.textContent='Could not load settings: '+(e?.message||e);}}
+ async function openModule(m){active=m;const panel=root.closest('[data-admin-panel="settings"]');if(m.route){editor.hidden=true;go(m.route);const target=admin?.querySelector('[data-admin-panel="'+(m.route==='payments'?'payments':'settings')+'"]');if(target){enterFullscreen(target,m.name);if(m.route==='platform'||m.route==='commission')document.getElementById('adminPlatformSettings')?.scrollIntoView({block:'start'});}status.textContent='Opened the existing '+m.name+' settings section.';return;}if(!window.supabase&&typeof sb==='undefined'){status.textContent='Database client is not ready. Reload the page and try again.';return;}enterFullscreen(panel,m.name);panel?.classList.add('orhano-settings-fullview');root.classList.add('is-editing');title.textContent=m.name;note.textContent=m.desc+(m.external?' '+m.external:'');editor.hidden=false;form.innerHTML='<p class="muted">Loading settings…</p>';status.textContent='Loading '+m.name+'…';try{const {data,error}=await sb.from('platform_settings').select('value').eq('key',settingKey(m.id)).maybeSingle();if(error)throw error;let value={};if(data?.value){value=typeof data.value==='string'?JSON.parse(data.value):data.value;}form.innerHTML=m.fields.map(f=>makeField(f,value)).join('');status.textContent='Settings loaded.';}catch(e){form.innerHTML='';status.textContent='Could not load settings: '+(e?.message||e);}}
  async function saveModule(){if(!active||active.route)return;if(typeof sb==='undefined'){status.textContent='Database client is not ready.';return;}const value={};for(const [id,label,type] of active.fields){const el=form.elements.namedItem(id);if(el)value[id]=type==='check'?el.checked:el.value.trim();}if(active.id==='delivery-charge'){for(const id of ['inside_city','outside_city','free_over'])if(value[id]!==''&&(!Number.isFinite(Number(value[id]))||Number(value[id])<0)){status.textContent='Delivery charges must be valid non-negative numbers.';return;}}if(active.id==='blog-settings'&&value.posts_per_page!==''&&(!Number.isInteger(Number(value.posts_per_page))||Number(value.posts_per_page)<1||Number(value.posts_per_page)>100)){status.textContent='Posts per page must be between 1 and 100.';return;}save.disabled=true;status.textContent='Saving settings…';try{const {error}=await sb.from('platform_settings').upsert({key:settingKey(active.id),value:JSON.stringify(value),updated_at:new Date().toISOString()},{onConflict:'key'});if(error)throw error;status.textContent='Saved '+active.name+' settings.';if(typeof toast==='function')toast(active.name+' settings saved.');}catch(e){status.textContent='Save failed: '+(e?.message||e); }finally{save.disabled=false;}}
  cards.addEventListener('click',e=>{const b=e.target.closest('[data-settings-module]');if(!b)return;const m=M.find(x=>x.id===b.dataset.settingsModule);if(m)openModule(m);});
- search.addEventListener('input',render);$('orhanoSettingsSearchBtn').addEventListener('click',render);save.addEventListener('click',saveModule);$('orhanoSettingsReload').addEventListener('click',()=>active&&openModule(active));$('orhanoSettingsEditorClose').addEventListener('click',()=>{editor.hidden=true;active=null;root.classList.remove('is-editing');root.closest('[data-admin-panel="settings"]')?.classList.remove('orhano-settings-fullview');window.scrollTo({top:0,behavior:'smooth'});});render();status.textContent='20 settings modules ready.';
+ search.addEventListener('input',render);$('orhanoSettingsSearchBtn').addEventListener('click',render);save.addEventListener('click',saveModule);$('orhanoSettingsReload').addEventListener('click',()=>active&&openModule(active));$('orhanoSettingsEditorClose').addEventListener('click',leaveFullscreen);render();status.textContent='20 settings modules ready.';
 })();
 </script>
 </body>
 </html>
-
-/* Full-screen Settings workspace; keeps existing settings controls and save logic intact. */
-.v4-modal.v4-settings-fullscreen{position:fixed;inset:0;z-index:100000;background:#f4f5f8;display:none;align-items:stretch;justify-content:stretch;overflow:hidden}
-.v4-modal.v4-settings-fullscreen.show{display:flex}
-.v4-settings-fullscreen .v4-sheet{width:100%;height:100dvh;max-height:100dvh;max-width:none;border-radius:0;padding:0;overflow-y:auto;background:#f4f5f8}
-.v4-settings-fullscreen .v4-head{position:sticky;top:0;z-index:2;background:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid #e8e9ed;margin:0;min-height:60px;justify-content:flex-start}
-.v4-settings-fullscreen .v4-head h3{flex:1;font-size:1.2rem}
-.v4-settings-back{border:0;background:transparent;color:#333;font-size:2.1rem;line-height:1;width:38px;height:38px;padding:0;flex:0 0 38px}
-.v4-settings-back[hidden]{display:none}
-.v4-settings-fullscreen #v4Body{padding:18px 16px calc(28px + env(safe-area-inset-bottom));max-width:900px;width:100%;margin:0 auto}
-@media(min-width:760px){.v4-settings-fullscreen #v4Body{padding:28px 32px 40px}.v4-settings-fullscreen .v4-head{padding-left:32px;padding-right:32px}}

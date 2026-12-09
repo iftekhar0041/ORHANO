@@ -1852,17 +1852,42 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
     </div>
     <div class="role-banner">Access here is controlled by the "role" column on your profile in the database — only rows you set to <code>admin</code> in Supabase can see this page. There's no separate password to leak.</div>
     <nav class="admin-modern-nav" aria-label="Admin section navigation">
+      <div class="orhano-admin-brand" aria-label="ORHANO Seller Centre">
+        <span class="orhano-brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="orhanoBrandGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a00"/><stop offset="1" stop-color="#ed2b12"/></linearGradient></defs><path d="M20 22v-5a12 12 0 0 1 24 0v5" fill="none" stroke="url(#orhanoBrandGradient)" stroke-width="6" stroke-linecap="round"/><path d="M10 22h44l4 34H6z" fill="url(#orhanoBrandGradient)" rx="7"/><circle cx="32" cy="39" r="12" fill="none" stroke="#fff" stroke-width="5"/></svg></span>
+        <span class="orhano-brand-wordmark"><strong>ORHANO</strong><small>SELLER CENTRE</small></span>
+      </div>
       <span class="admin-nav-label">WORKSPACE</span>
-      <button type="button" data-admin-jump="overview" class="is-active" aria-current="page">Dashboard</button>
-      <button type="button" data-admin-jump="finance">Finance</button>
-      <button type="button" data-admin-jump="products">Products</button>
-      <button type="button" data-admin-jump="sellers">Sellers</button>
-      <button type="button" data-admin-jump="orders">Orders</button>
-      <button type="button" data-admin-jump="payments">Payments</button>
-      <button type="button" data-admin-jump="refunds">Refunds</button>
-      <button type="button" data-admin-jump="reviews">Reviews</button>
-      <button type="button" data-admin-jump="delivery">Delivery</button>
-      <button type="button" data-admin-jump="settings">Settings</button>
+      <button type="button" data-admin-jump="overview" class="is-active" aria-current="page">▦ <span>Dashboard</span></button>
+      <button type="button" data-admin-jump="orders">▤ <span>Orders</span></button>
+      <button type="button" data-admin-jump="products">▣ <span>Products</span></button>
+      <button type="button" data-admin-jump="procurement">▥ <span>Procurement</span></button>
+      <button type="button" data-admin-jump="reports">▤ <span>Reports</span></button>
+      <button type="button" data-admin-jump="campaign">◈ <span>Campaign</span></button>
+      <button type="button" data-admin-jump="settings">⚙ <span>Settings</span></button>
+      <button type="button" data-admin-jump="finance">৳ <span>Finance</span></button>
+      <button type="button" data-admin-jump="customization">◫ <span>Customization</span></button>
+      <button type="button" data-admin-jump="catalog">▦ <span>Catalog</span></button>
+      <button type="button" data-admin-jump="post-category">▧ <span>Post Category</span></button>
+      <button type="button" data-admin-jump="addresses">⌖ <span>Addresses</span></button>
+      <button type="button" data-admin-jump="coupon">％ <span>Coupon</span></button>
+      <button type="button" data-admin-jump="landing-page">▱ <span>Landing Page</span></button>
+      <button type="button" data-admin-jump="offer-page">◇ <span>Offer Page</span></button>
+      <button type="button" data-admin-jump="reviews">☆ <span>Review</span></button>
+      <button type="button" data-admin-jump="customer">♙ <span>Customer</span></button>
+      <button type="button" data-admin-jump="ip-block">⊘ <span>IP Block</span></button>
+      <button type="button" data-admin-jump="call-center">☎ <span>Call Center</span></button>
+      <button type="button" data-admin-jump="gallery">▧ <span>Gallery</span></button>
+      <button type="button" data-admin-jump="additional-pages">▤ <span>Additional Pages</span></button>
+      <button type="button" data-admin-jump="admin-control">♙ <span>Admin Control</span></button>
+      <button type="button" data-admin-jump="vendor-control">♧ <span>Vendor Control</span></button>
+      <button type="button" data-admin-jump="complain">⚑ <span>Complain</span></button>
+      <button type="button" data-admin-jump="client-automation">⟳ <span>Client Automation</span></button>
+      <button type="button" data-admin-jump="profile">♙ <span>Profile</span></button>
+      <button type="button" data-admin-jump="sellers">♧ <span>Sellers</span></button>
+      <button type="button" data-admin-jump="payments">৳ <span>Payments</span></button>
+      <button type="button" data-admin-jump="refunds">↩ <span>Refunds</span></button>
+      <button type="button" data-admin-jump="delivery">▱ <span>Delivery</span></button>
+      <button type="button" data-goto="account" class="orhano-admin-logout">⇥ <span>Logout</span></button>
     </nav>
     <section data-admin-panel="overview" id="adminOverviewDashboard" class="admin-overview-dashboard" aria-label="Admin dashboard">
       <div class="admin-overview-heading"><div><span class="admin-overview-eyebrow">ORHANO SELLER CENTRE</span><h2>Dashboard</h2><p>Marketplace performance at a glance</p></div><span class="admin-live-indicator"><i></i> Live data</span></div>
@@ -2191,7 +2216,27 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
     </div>
     <div class="admin-list" id="adminReviews"><p class="muted">Loading reviews…</p></div>
     </div>
-  </main>
+  <section data-admin-panel="procurement" hidden class="admin-module-placeholder"><h2>Procurement</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="reports" hidden class="admin-module-placeholder"><h2>Reports</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="campaign" hidden class="admin-module-placeholder"><h2>Campaign</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="customization" hidden class="admin-module-placeholder"><h2>Customization</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="catalog" hidden class="admin-module-placeholder"><h2>Catalog</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="post-category" hidden class="admin-module-placeholder"><h2>Post Category</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="addresses" hidden class="admin-module-placeholder"><h2>Addresses</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="coupon" hidden class="admin-module-placeholder"><h2>Coupon</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="landing-page" hidden class="admin-module-placeholder"><h2>Landing Page</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="offer-page" hidden class="admin-module-placeholder"><h2>Offer Page</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="customer" hidden class="admin-module-placeholder"><h2>Customer</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="ip-block" hidden class="admin-module-placeholder"><h2>IP Block</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="call-center" hidden class="admin-module-placeholder"><h2>Call Center</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="gallery" hidden class="admin-module-placeholder"><h2>Gallery</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="additional-pages" hidden class="admin-module-placeholder"><h2>Additional Pages</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="admin-control" hidden class="admin-module-placeholder"><h2>Admin Control</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="vendor-control" hidden class="admin-module-placeholder"><h2>Vendor Control</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="complain" hidden class="admin-module-placeholder"><h2>Complain</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="client-automation" hidden class="admin-module-placeholder"><h2>Client Automation</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="profile" hidden class="admin-module-placeholder"><h2>Profile</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+</main>
 
 </div>
 
@@ -9706,6 +9751,45 @@ init();
  #view-admin>.admin-head .page-title{font-size:1rem!important;}
  #view-admin>.admin-head .mini-btn{padding:7px 10px!important;font-size:.72rem!important;}
 }
+
+
+/* ORHANO Seller Centre video-style sidebar — keeps existing brand variables and page surfaces. */
+#view-admin{position:relative!important;padding-left:282px!important;min-height:100vh;}
+#view-admin>.admin-modern-nav{
+ position:fixed!important;z-index:40!important;left:0!important;top:0!important;bottom:0!important;
+ width:260px!important;height:100vh!important;max-height:100vh!important;overflow-y:auto!important;overflow-x:hidden!important;
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;
+ padding:18px 14px 22px!important;margin:0!important;border-radius:0!important;
+ background:var(--card,#fff)!important;border:1px solid var(--line)!important;
+ box-shadow:5px 0 22px rgba(36,28,21,.07)!important;
+}
+#view-admin>.admin-modern-nav:before,#view-admin>.admin-modern-nav:after{display:none!important;content:none!important;}
+#view-admin>.admin-modern-nav .orhano-admin-brand{display:flex;align-items:center;gap:11px;padding:6px 8px 18px;margin-bottom:10px;border-bottom:1px solid var(--line);flex:0 0 auto;}
+#view-admin .orhano-brand-mark{width:45px;height:45px;display:grid;place-items:center;flex:0 0 45px;}
+#view-admin .orhano-brand-mark svg{width:100%;height:100%;}
+#view-admin .orhano-brand-wordmark{display:flex;flex-direction:column;gap:2px;line-height:1;}
+#view-admin .orhano-brand-wordmark strong{font:900 1.12rem Manrope,sans-serif;letter-spacing:.045em;color:var(--ink,#171717);}
+#view-admin .orhano-brand-wordmark small{font:800 .58rem Manrope,sans-serif;letter-spacing:.13em;color:#f04a1b;}
+#view-admin>.admin-modern-nav .admin-nav-label{display:block!important;padding:8px 10px 6px!important;margin:0!important;color:var(--muted)!important;font-size:.62rem!important;}
+#view-admin>.admin-modern-nav button{display:flex!important;align-items:center!important;gap:12px!important;width:100%!important;min-height:40px!important;flex:0 0 auto!important;padding:9px 12px!important;border:1px solid transparent!important;border-radius:9px!important;text-align:left!important;white-space:nowrap!important;background:transparent!important;color:var(--ink)!important;font:700 .78rem Manrope,sans-serif!important;box-shadow:none!important;}
+#view-admin>.admin-modern-nav button span{overflow:hidden;text-overflow:ellipsis;}
+#view-admin>.admin-modern-nav button:before{display:none!important;}
+#view-admin>.admin-modern-nav button:hover{background:rgba(255,107,0,.08)!important;border-color:rgba(255,107,0,.15)!important;}
+#view-admin>.admin-modern-nav button.is-active{background:rgba(255,107,0,.13)!important;border-color:rgba(255,107,0,.2)!important;color:#e94a17!important;box-shadow:none!important;}
+#view-admin>.admin-modern-nav .orhano-admin-logout{margin-top:12px!important;border-top:1px solid var(--line)!important;border-radius:0!important;padding-top:14px!important;}
+#view-admin>.admin-overview-dashboard,#view-admin>[data-admin-panel]:not(.admin-overview-dashboard){margin-left:18px!important;margin-right:18px!important;}
+#view-admin .admin-module-placeholder{margin:16px 20px;padding:24px;border:1px solid var(--line);border-radius:16px;background:var(--card);}
+#view-admin .admin-module-placeholder h2{margin:0 0 8px;color:var(--ink);}
+#view-admin .admin-module-placeholder p{margin:0;color:var(--muted);font-size:.86rem;line-height:1.6;}
+@media(max-device-width:899px){
+ #view-admin{padding:0 0 28px!important;}
+ #view-admin>.admin-modern-nav{position:relative!important;left:auto!important;top:auto!important;bottom:auto!important;width:100%!important;height:auto!important;max-height:none!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:6px!important;padding:10px 12px!important;overflow-x:auto!important;overflow-y:hidden!important;}
+ #view-admin>.admin-modern-nav .orhano-admin-brand{min-width:205px;padding:2px 8px 2px 0;margin:0 4px 0 0;border:0;border-right:1px solid var(--line);}
+ #view-admin>.admin-modern-nav .admin-nav-label{display:none!important;}
+ #view-admin>.admin-modern-nav button{width:auto!important;min-width:max-content!important;}
+ #view-admin>*:not(.admin-modern-nav){margin-left:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;}
+}
+@media(min-device-width:900px){#view-admin>.admin-modern-nav{display:flex!important;}}
 
 </style>
 

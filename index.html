@@ -2116,6 +2116,48 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
     </section>
     </div>
     <div data-admin-panel="settings" hidden>
+    <div data-admin-panel="settings" hidden>
+      <section id="orhanoSettingsHub" style="margin:14px 0;padding:14px;border:1px solid #e8e8ee;border-radius:12px;background:#fff;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <h2 style="font:800 1.08rem Manrope,sans-serif;margin:0;color:#333;">Settings</h2>
+          <span style="font-size:.72rem;color:#777;">20 management modules</span>
+        </div>
+        <div style="display:flex;gap:0;max-width:430px;margin-bottom:18px;border:1px solid #e5e5ed;border-radius:7px;overflow:hidden;background:#f7f6fc;">
+          <input id="orhanoSettingsSearch" type="search" placeholder="Search settings…" aria-label="Search settings" style="flex:1;min-width:0;border:0;outline:0;background:transparent;padding:12px 13px;font:500 .82rem Manrope,sans-serif;color:#333;">
+          <button id="orhanoSettingsSearchBtn" type="button" aria-label="Search" style="width:54px;border:0;background:#d9ccff;color:#704bd0;font-size:1.05rem;">⌕</button>
+        </div>
+        <div id="orhanoSettingsCards" class="orhano-settings-grid">
+          <p class="muted">Loading settings modules…</p>
+        </div>
+        <div id="orhanoSettingsEditor" hidden style="margin-top:18px;padding:15px;border:1px solid #e7e7ee;border-radius:10px;background:#fff;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+            <h3 id="orhanoSettingsEditorTitle" style="font:800 1rem Manrope,sans-serif;margin:0;"></h3>
+            <button id="orhanoSettingsEditorClose" type="button" style="border:0;border-radius:7px;background:#f1f1f5;padding:8px 12px;color:#555;">Close ×</button>
+          </div>
+          <p id="orhanoSettingsEditorNote" style="font-size:.76rem;line-height:1.5;color:#777;margin:0 0 12px;"></p>
+          <form id="orhanoSettingsEditorForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;"></form>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+            <button id="orhanoSettingsSave" type="button" style="border:0;border-radius:7px;background:#168b4c;color:#fff;padding:10px 18px;font-weight:800;">Save Settings</button>
+            <button id="orhanoSettingsReload" type="button" style="border:1px solid #ddd;border-radius:7px;background:#fff;color:#555;padding:10px 14px;font-weight:700;">Reload</button>
+            <span id="orhanoSettingsStatus" role="status" aria-live="polite" style="align-self:center;font-size:.75rem;color:#666;"></span>
+          </div>
+        </div>
+      </section>
+      <style id="orhano-settings-hub-css">
+        #orhanoSettingsHub .orhano-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+        #orhanoSettingsHub .orhano-settings-card{display:flex;align-items:center;gap:13px;min-height:82px;width:100%;padding:13px 14px;border:0;border-radius:5px;text-align:left;color:#454545;cursor:pointer;transition:filter .15s,transform .15s;}
+        #orhanoSettingsHub .orhano-settings-card:active{transform:scale(.99);}
+        #orhanoSettingsHub .orhano-settings-icon{width:48px;height:48px;flex:0 0 48px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.72);border:1px dotted rgba(70,90,130,.35);font-size:1.35rem;}
+        #orhanoSettingsHub .orhano-settings-copy{min-width:0;display:flex;flex-direction:column;gap:5px;}
+        #orhanoSettingsHub .orhano-settings-copy strong{font:800 .88rem/1.25 Manrope,system-ui,sans-serif;color:#454545;}
+        #orhanoSettingsHub .orhano-settings-copy small{font:600 .7rem Manrope,sans-serif;color:#777;}
+        #orhanoSettingsHub .orhano-settings-card:hover{filter:saturate(1.08) brightness(.985);}
+        #orhanoSettingsHub .orhano-settings-field{display:flex;flex-direction:column;gap:6px;font:700 .76rem Manrope,sans-serif;color:#555;}
+        #orhanoSettingsHub .orhano-settings-field input,#orhanoSettingsHub .orhano-settings-field select,#orhanoSettingsHub .orhano-settings-field textarea{width:100%;min-width:0;border:1px solid #ddd;border-radius:7px;padding:10px;background:#fff;color:#333;font:500 .82rem Manrope,sans-serif;}
+        #orhanoSettingsHub .orhano-settings-field input[type=checkbox]{width:18px;height:18px;}
+        @media(max-width:560px){#orhanoSettingsHub{padding:10px!important;}#orhanoSettingsHub .orhano-settings-grid{gap:10px;}#orhanoSettingsHub .orhano-settings-card{min-height:78px;padding:10px 8px;gap:8px;}#orhanoSettingsHub .orhano-settings-icon{width:38px;height:38px;flex-basis:38px;font-size:1.1rem;}#orhanoSettingsHub .orhano-settings-copy strong{font-size:.73rem;}#orhanoSettingsHub .orhano-settings-copy small{font-size:.64rem;}}
+        @media(max-width:350px){#orhanoSettingsHub .orhano-settings-grid{grid-template-columns:1fr;}}
+      </style>
     <section id="adminPlatformSettings" style="margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);">
       <div class="section-head" style="padding:0 0 8px;"><h2 style="font-size:1.05rem;">⚙ Platform Settings</h2><button type="button" class="mini-btn" id="platformSettingsRefreshBtn">Refresh</button></div>
       <p class="muted" style="font-size:.78rem;margin:0 0 12px;">Manage marketplace commission, seller payout rules, default currency and maintenance mode.</p>

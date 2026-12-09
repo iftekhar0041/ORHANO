@@ -7344,10 +7344,15 @@ async function renderAdmin(){
     fetchAdminReports(),
   ]);
 
+  // Do not let the optional full-history analytics request blank the whole
+  // Admin workspace. Core panels can still render from the recent-orders
+  // query; only all-time analytics/search are limited until the query recovers.
+  const adminOrdersSource = allOrdersForRevenueError
+    ? (ordersData || [])
+    : (allOrdersForRevenue || []);
   if (allOrdersForRevenueError) {
-    console.error('Could not load all orders for Admin analytics:', allOrdersForRevenueError);
-    toast('Admin analytics could not load all orders: ' + allOrdersForRevenueError.message);
-    return;
+    console.error('Full Admin order history unavailable; using recent orders for module rendering:', allOrdersForRevenueError);
+    toast('Order analytics are temporarily limited to recent orders. Other Admin sections are loading normally.');
   }
 
   $('#adminUsers').textContent = userCount ?? '—';
@@ -7359,7 +7364,7 @@ async function renderAdmin(){
 
   // Task 13B-1: total now sums every order (respecting the same
   // archived/unarchived toggle), not just the 20 shown in the list below.
-  const revenueOrders = (allOrdersForRevenue || []).filter(o => state.adminShowArchived || o.status !== 'archived');
+  const revenueOrders = adminOrdersSource.filter(o => state.adminShowArchived || o.status !== 'archived');
   const revenue = revenueOrders.reduce((sum, o) => sum + Number(o.total), 0);
   $('#adminRevenue').textContent = money(revenue);
 

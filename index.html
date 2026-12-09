@@ -2240,7 +2240,15 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
 </section>
 <section data-admin-panel="campaign" hidden class="admin-module-placeholder"><h2>Campaign</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
 <section data-admin-panel="customization" hidden class="admin-module-placeholder"><h2>Customization</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
-<section data-admin-panel="catalog" hidden class="admin-module-placeholder"><h2>Catalog</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+<section data-admin-panel="catalog" hidden>
+  <div class="section-head" style="padding:14px 16px 0;"><h2 style="font-size:1rem;">Product Catalog</h2></div>
+  <div style="padding:8px 16px 16px;">
+    <p class="muted" style="margin:4px 0 12px;">Live category overview from existing product records. Category values are read-only here; product edits remain in Products.</p>
+    <div id="adminCatalogSummary" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;"></div>
+    <input id="adminCatalogSearch" type="search" placeholder="Search category or product" aria-label="Search catalog" style="width:100%;box-sizing:border-box;padding:10px 13px;border:1px solid var(--line);border-radius:12px;font-size:.85rem;margin-bottom:10px;">
+    <div id="adminCatalogList" class="admin-list"><p class="muted">Catalog data loads with Admin Products.</p></div>
+  </div>
+</section>
 <section data-admin-panel="post-category" hidden class="admin-module-placeholder"><h2>Post Category</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
 <section data-admin-panel="addresses" hidden class="admin-module-placeholder"><h2>Addresses</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
 <section data-admin-panel="coupon" hidden class="admin-module-placeholder"><h2>Coupon</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
@@ -6336,6 +6344,30 @@ function renderAdminProducts(){
     : `<p class="muted">${q || sellerId || reviewFilter ? 'No matching products.' : 'No products yet.'}</p>`;
 }
 
+
+function renderAdminCatalog(){
+  const listEl = $('#adminCatalogList');
+  const summaryEl = $('#adminCatalogSummary');
+  if (!listEl || !summaryEl) return;
+  const products = adminProductsCache || [];
+  const categories = new Map();
+  products.forEach(p => {
+    const name = String(p.category || '').trim() || 'Uncategorized';
+    if (!categories.has(name)) categories.set(name, []);
+    categories.get(name).push(p);
+  });
+  const activeCount = products.filter(p => p.is_active !== false).length;
+  summaryEl.innerHTML = [['Products', products.length], ['Categories', categories.size], ['Active', activeCount]]
+    .map(([label, value]) => '<div style="flex:1;min-width:92px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);"><div class="muted" style="font-size:.72rem;">'+label+'</div><strong style="font-size:1.15rem;">'+value+'</strong></div>').join('');
+  const q = ($('#adminCatalogSearch')?.value || '').trim().toLowerCase();
+  const rows = [...categories.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([name, items])=>({name,items}))
+    .filter(group => !q || group.name.toLowerCase().includes(q) || group.items.some(p => String(p.name || '').toLowerCase().includes(q)));
+  listEl.innerHTML = rows.length ? rows.map(group => {
+    const active = group.items.filter(p => p.is_active !== false).length;
+    return '<div class="admin-row" style="align-items:flex-start;"><div style="flex:1;min-width:0;"><strong>'+escapeHtml(group.name)+'</strong><div class="pcard-meta">'+group.items.length+' products · '+active+' active · '+(group.items.length-active)+' inactive</div><div class="pcard-meta" style="white-space:normal;margin-top:4px;">'+group.items.slice(0,4).map(p=>escapeHtml(p.name || 'Untitled product')).join(' · ')+(group.items.length>4?' · +'+(group.items.length-4)+' more':'')+'</div></div></div>';
+  }).join('') : '<p class="muted">'+(q?'No matching catalog categories or products.':'No catalog products found.')+'</p>';
+}
+
 function populateAdminProductSellerFilter(){
   const select = $('#adminProductSellerFilter');
   if (!select) return;
@@ -7109,7 +7141,7 @@ async function renderSeller(){
 async function fetchAdminProducts(){
   // products has no image_urls column. The photo list is derived below from the description
   // marker and image_url, exactly as the storefront does, so the details view keeps its photos.
-  let columns = ['id', 'name', 'seller_id', 'price', 'is_active', 'stock_quantity', 'review_status', 'admin_suspended', 'image_url', 'description'];
+  let columns = ['id', 'name', 'category', 'seller_id', 'price', 'is_active', 'stock_quantity', 'review_status', 'admin_suspended', 'image_url', 'description'];
   const optional = ['is_active', 'stock_quantity', 'review_status', 'admin_suspended'];
   const defaults = { is_active: true, stock_quantity: null, review_status: 'approved', admin_suspended: false };
   const withAdminImages = (p) => {
@@ -7450,6 +7482,7 @@ async function renderAdmin(){
   adminProductsCache = productsData || [];
   populateAdminProductSellerFilter();
   renderAdminProducts();
+  renderAdminCatalog();
 
   // Task 13E-2/13H-3: Reported products — cached so search/status filter
   // can re-render instantly, reusing this same query result (no new query).
@@ -9304,6 +9337,7 @@ $('#adminReportSearch')?.addEventListener('input', () => renderAdminReports());
 $('#adminReportStatusFilter')?.addEventListener('change', () => renderAdminReports());
 $('#adminSellerSearch')?.addEventListener('input', () => renderAdminSellers());
 $('#adminProductSearch')?.addEventListener('input', () => renderAdminProducts());
+$('#adminCatalogSearch')?.addEventListener('input', () => renderAdminCatalog());
 $('#adminProductSellerFilter')?.addEventListener('change', () => renderAdminProducts());
 $('#adminProductReviewFilter')?.addEventListener('change', () => renderAdminProducts());
 if (toggleArchivedEl) {

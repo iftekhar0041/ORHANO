@@ -2116,7 +2116,31 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
     </section>
     </div>
     <div data-admin-panel="settings" hidden>
-    <section id="adminPlatformSettings" style="margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);">
+    
+<section id="orhanoSettingsHub" style="margin:14px 0 18px;padding:14px;border:1px solid var(--line);border-radius:16px;background:#fffdfa;box-shadow:0 6px 22px rgba(50,35,20,.045);">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;"><h2 style="font-size:1.05rem;margin:0;">Settings</h2><span style="font-size:.7rem;color:var(--muted);">20 management modules</span></div>
+ <div style="display:flex;gap:8px;margin-bottom:12px;"><input id="orhanoSettingsSearch" type="search" placeholder="Search settings..." style="flex:1;min-width:0;padding:10px 12px;border:1px solid #e9e3dc;border-radius:9px;background:#f8f6ff;font-size:.8rem;"><button type="button" id="orhanoSettingsSearchBtn" class="mini-btn" aria-label="Search settings">⌕</button></div>
+ <div id="orhanoSettingsCards" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;"></div>
+ <div id="orhanoSettingsStatus" role="status" aria-live="polite" style="font-size:.75rem;color:var(--muted);margin-top:10px;"></div>
+ <section id="orhanoSettingsEditor" hidden style="margin-top:14px;padding:14px;border:1px solid #eadbca;border-radius:12px;background:white;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><h3 id="orhanoSettingsEditorTitle" style="font-size:1rem;margin:0;">Module settings</h3><button type="button" id="orhanoSettingsEditorClose" class="mini-btn">Close</button></div>
+  <p id="orhanoSettingsEditorNote" class="muted" style="font-size:.75rem;margin:8px 0 12px;"></p>
+  <form id="orhanoSettingsEditorForm" style="display:grid;gap:10px;"></form>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" id="orhanoSettingsSave" class="mini-btn primary">Save Settings</button><button type="button" id="orhanoSettingsReload" class="mini-btn">Reload</button></div>
+ </section>
+</section>
+<style>
+#orhanoSettingsHub .orhano-settings-card{display:flex;align-items:center;gap:10px;min-width:0;min-height:70px;padding:10px;border:1px solid rgba(30,30,30,.035);border-radius:9px;text-align:left;cursor:pointer;color:#353535;box-shadow:0 2px 5px rgba(20,20,20,.025);}
+#orhanoSettingsHub .orhano-settings-card:active{transform:scale(.985);}
+#orhanoSettingsHub .orhano-settings-icon{width:36px;height:36px;flex:0 0 36px;border:1px dotted currentColor;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.7);font-size:18px;font-weight:800;}
+#orhanoSettingsHub .orhano-settings-copy{display:grid;gap:5px;min-width:0;}
+#orhanoSettingsHub .orhano-settings-copy strong{font-size:.78rem;line-height:1.25;overflow-wrap:anywhere;}
+#orhanoSettingsHub .orhano-settings-copy small{font-size:.68rem;color:#777;}
+#orhanoSettingsHub .orhano-settings-field{display:grid;gap:5px;font-size:.78rem;color:#555;}
+#orhanoSettingsHub .orhano-settings-field input:not([type=checkbox]),#orhanoSettingsHub .orhano-settings-field textarea,#orhanoSettingsHub .orhano-settings-field select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #e5ddd4;border-radius:8px;background:#fff;font:inherit;}
+@media(max-width:380px){#orhanoSettingsHub .orhano-settings-card{gap:7px;padding:8px;}#orhanoSettingsHub .orhano-settings-icon{width:30px;height:30px;flex-basis:30px;font-size:15px;}#orhanoSettingsHub .orhano-settings-copy strong{font-size:.7rem;}}
+</style>
+<section id="adminPlatformSettings" style="margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);">
       <div class="section-head" style="padding:0 0 8px;"><h2 style="font-size:1.05rem;">⚙ Platform Settings</h2><button type="button" class="mini-btn" id="platformSettingsRefreshBtn">Refresh</button></div>
       <p class="muted" style="font-size:.78rem;margin:0 0 12px;">Manage marketplace commission, seller payout rules, default currency and maintenance mode.</p>
       <div id="platformSettingsNotice" class="muted" role="status" aria-live="polite" style="font-size:.8rem;margin:8px 0;">Loading platform settings…</div>
@@ -12244,5 +12268,46 @@ async function loadLiveStorefrontPromos(){
 })();
 </script>
 
+
+<script id="orhano-settings-modules-v2">
+(function(){
+ if(window.__orhanoSettingsModulesV2)return;
+ const root=document.getElementById('orhanoSettingsHub');if(!root)return;
+ window.__orhanoSettingsModulesV2=true;
+ const $=id=>root.querySelector('#'+id),cards=$('orhanoSettingsCards'),editor=$('orhanoSettingsEditor'),form=$('orhanoSettingsEditorForm'),title=$('orhanoSettingsEditorTitle'),note=$('orhanoSettingsEditorNote'),status=$('orhanoSettingsStatus'),save=$('orhanoSettingsSave'),search=$('orhanoSettingsSearch');
+ const M=[
+ {id:'delivery-charge',name:'Delivery Charge',icon:'🚚',bg:'#edf2ff',fg:'#3987df',desc:'Delivery pricing and free-delivery threshold',fields:[['enabled','Enable delivery charge','check'],['inside_city','Inside-city charge (৳)','number'],['outside_city','Outside-city charge (৳)','number'],['free_over','Free delivery above (৳)','number'],['note','Customer-facing note','area']]},
+ {id:'invoice-setting',name:'Invoice Setting',icon:'▤',bg:'#e2f5ff',fg:'#13a7d1',desc:'Invoice identity and footer',fields:[['store_name','Store name','text'],['address','Business address','area'],['phone','Contact phone','text'],['prefix','Invoice number prefix','text'],['footer','Invoice footer note','area'],['show_logo','Show store logo','check']]},
+ {id:'sms',name:'SMS',icon:'▣',bg:'#fff4e7',fg:'#f28a24',desc:'SMS provider configuration',external:'SMS delivery requires an SMS provider account and secure server-side API credentials. This form stores configuration metadata only.',fields:[['enabled','Enable SMS notifications','check'],['provider','SMS provider name','text'],['sender_id','Approved sender ID','text'],['endpoint','Provider API endpoint','url']]},
+ {id:'custom-sms',name:'Send Custom SMS',icon:'▤',bg:'#f4efff',fg:'#8745d7',desc:'Custom SMS templates',fields:[['template','Message template','area'],['max_length','Maximum message length','number'],['admin_note','Internal note','text']]},
+ {id:'courier',name:'Courier',icon:'📦',bg:'#f3edff',fg:'#9146d9',desc:'Courier provider settings',external:'Live booking and tracking require a courier API integration and credentials. This form does not create bookings.',fields:[['provider','Preferred courier','select:Manual,Pathao,Steadfast,RedX,Other'],['account_name','Courier account name','text'],['tracking_url','Tracking URL template','url'],['auto_create','Auto-create courier bookings','check']]},
+ {id:'payment-methods',name:'Payment Methods',icon:'▣',bg:'#e9fbf1',fg:'#20a765',desc:'Buyer payment methods',route:'payments'},
+ {id:'social-login',name:'Social Login',icon:'G',bg:'#ffeded',fg:'#df4c4c',desc:'Social login provider settings',external:'OAuth client credentials and redirect URLs must also be configured in Supabase Authentication.',fields:[['google','Google sign-in enabled','check'],['facebook','Facebook sign-in enabled','check'],['apple','Apple sign-in enabled','check'],['note','Setup note','area']]},
+ {id:'google-analytics',name:'Google Analytics',icon:'▥',bg:'#fff8e8',fg:'#e6a500',desc:'GA4 measurement configuration',fields:[['measurement_id','GA4 Measurement ID','text'],['enabled','Enable analytics tag','check']]},
+ {id:'tag-manager',name:'Tag Manager, Analytics and Data Layer',icon:'◇',bg:'#eaf0fb',fg:'#3985df',desc:'Google Tag Manager container settings',fields:[['container_id','GTM Container ID','text'],['data_layer_name','Data layer name','text'],['enabled','Enable container','check']]},
+ {id:'facebook-pixel',name:'Facebook Pixel',icon:'f',bg:'#e7f1ff',fg:'#1877df',desc:'Meta Pixel configuration',fields:[['pixel_id','Meta Pixel ID','text'],['enabled','Enable pixel','check']]},
+ {id:'tiktok-pixel',name:'TikTok Pixel',icon:'♪',bg:'#f2f2f2',fg:'#222',desc:'TikTok Pixel configuration',fields:[['pixel_id','TikTok Pixel ID','text'],['enabled','Enable pixel','check']]},
+ {id:'facebook-catalog',name:'Facebook Catalog',icon:'f',bg:'#e7f1ff',fg:'#1877df',desc:'Meta product catalog feed',external:'Catalog sync requires a valid product feed and Meta Commerce Manager connection.',fields:[['catalog_id','Catalog ID','text'],['feed_url','Product feed URL','url'],['enabled','Enable catalog feed','check']]},
+ {id:'google-search-console',name:'Google Search Console',icon:'▣',bg:'#e3f1ff',fg:'#3987df',desc:'Site verification and sitemap',fields:[['verification','HTML verification token','text'],['sitemap_url','Sitemap URL','url'],['note','Verification note','area']]},
+ {id:'chat-manage',name:'Chat Manage',icon:'◉',bg:'#edf5ff',fg:'#2589dc',desc:'Customer support contact settings',fields:[['whatsapp','WhatsApp number','text'],['support_email','Support email','text'],['hours','Support hours','text'],['welcome','Welcome message','area'],['enabled','Show chat contact','check']]},
+ {id:'shop-currency-country',name:'Shop Currency & Country',icon:'$',bg:'#fff6e8',fg:'#ee8a2b',desc:'Store country and currency',route:'platform'},
+ {id:'vendor-manage',name:'Vendor Manage',icon:'⚑',bg:'#eef2ff',fg:'#5687d8',desc:'Seller registration and approval rules',fields:[['approval_required','Require admin approval','check'],['allow_registration','Allow seller registration','check'],['seller_terms','Seller onboarding note','area']]},
+ {id:'commission',name:'Commission',icon:'％',bg:'#eef9ef',fg:'#26934d',desc:'Platform commission and seller payout settings',route:'commission'},
+ {id:'vendor-payment-instruction',name:'Vendor Payment Instruction',icon:'％',bg:'#eff8ed',fg:'#26934d',desc:'Seller payout instructions',fields:[['payout_cycle','Payout schedule','select:Weekly,Biweekly,Monthly,Manual'],['methods','Supported payout methods','text'],['instructions','Instructions for sellers','area']]},
+ {id:'blog-settings',name:'Blog Settings',icon:'☻',bg:'#e2f2ff',fg:'#368ddd',desc:'Blog publishing defaults',fields:[['blog_title','Blog title','text'],['posts_per_page','Posts per page','number'],['moderation','Require post approval','check'],['meta_description','Default meta description','area']]},
+ {id:'fraud-check-api',name:'Fraud Check API',icon:'⬟',bg:'#f0efff',fg:'#5c4cdb',desc:'Fraud screening provider metadata',external:'Fraud screening is not enforced until a verified server-side API integration and policy are deployed.',fields:[['provider','Fraud provider','text'],['endpoint','API endpoint','url'],['mode','Screening mode','select:Off,Manual review,On (backend required)'],['threshold','Review threshold','number']]}
+ ];
+ let active=null;
+ const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const settingKey=id=>'settings_module_'+id.replace(/-/g,'_');
+ function render(){const q=(search.value||'').trim().toLowerCase();cards.innerHTML=M.filter(m=>(m.name+' '+m.desc).toLowerCase().includes(q)).map(m=>'<button type="button" class="orhano-settings-card" data-settings-module="'+m.id+'" style="background:'+m.bg+'"><span class="orhano-settings-icon" style="color:'+m.fg+'">'+m.icon+'</span><span class="orhano-settings-copy"><strong>'+esc(m.name)+'</strong><small>Manage →</small></span></button>').join('')||'<p class="muted">No matching settings.</p>';}
+ function go(route){const target=route==='payments'?'payments':'settings';const b=document.querySelector('#view-admin .admin-modern-nav [data-admin-jump="'+target+'"]');if(b)b.click();if(route==='platform'||route==='commission'){const section=document.getElementById('adminPlatformSettings');section?.scrollIntoView({behavior:'smooth',block:'start'});}}
+ function makeField(spec,value){const [id,label,type]=spec,v=value[id]??(type==='check'?false:'');if(type==='check')return '<label class="orhano-settings-field" style="display:flex;align-items:center;gap:9px"><input type="checkbox" name="'+id+'" '+(v===true?'checked':'')+'><span>'+esc(label)+'</span></label>';if(type==='area')return '<label class="orhano-settings-field">'+esc(label)+'<textarea name="'+id+'" rows="3" maxlength="2000">'+esc(v)+'</textarea></label>';if(type.startsWith('select:'))return '<label class="orhano-settings-field">'+esc(label)+'<select name="'+id+'">'+type.slice(7).split(',').map(o=>'<option value="'+esc(o)+'" '+(String(v)===o?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select></label>';return '<label class="orhano-settings-field">'+esc(label)+'<input name="'+id+'" type="'+(type==='url'?'url':type==='number'?'number':'text')+'" '+(type==='number'?'min="0" step="any"':'')+' value="'+esc(v)+'" maxlength="1000"></label>';}
+ async function openModule(m){active=m;if(m.route){editor.hidden=true;go(m.route);status.textContent='Opened the existing '+m.name+' settings section.';return;}if(!window.supabase||typeof sb==='undefined'){status.textContent='Database client is not ready. Reload the page and try again.';return;}title.textContent=m.name;note.textContent=m.desc+(m.external?' '+m.external:'');editor.hidden=false;form.innerHTML='<p class="muted">Loading settings…</p>';status.textContent='Loading '+m.name+'…';try{const {data,error}=await sb.from('platform_settings').select('value').eq('key',settingKey(m.id)).maybeSingle();if(error)throw error;let value={};if(data?.value){value=typeof data.value==='string'?JSON.parse(data.value):data.value;}form.innerHTML=m.fields.map(f=>makeField(f,value)).join('');status.textContent='Settings loaded.';}catch(e){form.innerHTML='';status.textContent='Could not load settings: '+(e?.message||e);}}
+ async function saveModule(){if(!active||active.route)return;if(typeof sb==='undefined'){status.textContent='Database client is not ready.';return;}const value={};for(const [id,label,type] of active.fields){const el=form.elements.namedItem(id);if(el)value[id]=type==='check'?el.checked:el.value.trim();}if(active.id==='delivery-charge'){for(const id of ['inside_city','outside_city','free_over'])if(value[id]!==''&&(!Number.isFinite(Number(value[id]))||Number(value[id])<0)){status.textContent='Delivery charges must be valid non-negative numbers.';return;}}if(active.id==='blog-settings'&&value.posts_per_page!==''&&(!Number.isInteger(Number(value.posts_per_page))||Number(value.posts_per_page)<1||Number(value.posts_per_page)>100)){status.textContent='Posts per page must be between 1 and 100.';return;}save.disabled=true;status.textContent='Saving settings…';try{const {error}=await sb.from('platform_settings').upsert({key:settingKey(active.id),value:JSON.stringify(value),updated_at:new Date().toISOString()},{onConflict:'key'});if(error)throw error;status.textContent='Saved '+active.name+' settings.';if(typeof toast==='function')toast(active.name+' settings saved.');}catch(e){status.textContent='Save failed: '+(e?.message||e); }finally{save.disabled=false;}}
+ cards.addEventListener('click',e=>{const b=e.target.closest('[data-settings-module]');if(!b)return;const m=M.find(x=>x.id===b.dataset.settingsModule);if(m)openModule(m);});
+ search.addEventListener('input',render);$('orhanoSettingsSearchBtn').addEventListener('click',render);save.addEventListener('click',saveModule);$('orhanoSettingsReload').addEventListener('click',()=>active&&openModule(active));$('orhanoSettingsEditorClose').addEventListener('click',()=>{editor.hidden=true;active=null;});render();status.textContent='20 settings modules ready.';
+})();
+</script>
 </body>
 </html>

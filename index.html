@@ -1876,6 +1876,7 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       <button type="button" data-admin-jump="reports">▤ <span>Reports</span></button>
       <button type="button" data-admin-jump="campaign">◈ <span>Campaign</span></button>
 
+      <button type="button" data-admin-jump="settings">⚙ <span>Settings</span></button>
       <button type="button" data-admin-jump="finance">৳ <span>Finance</span></button>
       <button type="button" data-admin-jump="customization">◫ <span>Customization</span></button>
       <button type="button" data-admin-jump="catalog">▦ <span>Catalog</span></button>
@@ -2114,7 +2115,7 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       </div>
     </section>
     </div>
-    <div data-admin-panel="payments" hidden>
+    <div data-admin-panel="settings" hidden>
     <section id="adminPlatformSettings" style="margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);">
       <div class="section-head" style="padding:0 0 8px;"><h2 style="font-size:1.05rem;">⚙ Platform Settings</h2><button type="button" class="mini-btn" id="platformSettingsRefreshBtn">Refresh</button></div>
       <p class="muted" style="font-size:.78rem;margin:0 0 12px;">Manage marketplace commission, seller payout rules, default currency and maintenance mode.</p>
@@ -2131,6 +2132,8 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
         <button type="submit" class="mini-btn" id="platformSettingsSaveBtn">Save Platform Settings</button>
       </form>
     </section>
+    </div>
+    <div data-admin-panel="payments" hidden>
     <section id="adminPaymentSettings" style="margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);">
       <div class="section-head" style="padding:0 0 8px;"><h2 style="font-size:1.05rem;">💳 Payment Settings</h2><button type="button" class="mini-btn" id="paymentSettingsRefreshBtn">Refresh</button></div>
       <p class="muted" style="font-size:.78rem;margin:0 0 12px;">Configure which payment options buyers can see, merchant numbers and payment instructions. Online gateway settlement remains disabled until separately integrated and verified.</p>

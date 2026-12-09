@@ -7317,7 +7317,6 @@ async function renderAdmin(){
   $('#adminAllSellers').innerHTML = '';
 
   const adminQueryResults = await Promise.all([
-[
     sb.from('profiles').select('*', { count: 'exact', head: true }),
     // Task 13B-3: added id/name/profiles(full_name) to this SAME query (used
     // since 13B-2 for seller count) so Top Sellers/Products can resolve

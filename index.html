@@ -11890,33 +11890,46 @@ async function loadLiveStorefrontPromos(){
 
 <script>
 (function(){
-  const admin=document.getElementById('view-admin');
-  if(!admin) return;
-  const nav=admin.querySelector('.admin-modern-nav');
-  if(!nav || nav.dataset.workspaceNavReady==='3') return;
-  nav.dataset.workspaceNavReady='3';
-  const panels=Array.from(admin.querySelectorAll('[data-admin-panel]'));
-  const valid=new Set(panels.map(panel=>panel.dataset.adminPanel));
-  function activate(name){
-    if(!valid.has(name)) return;
-    panels.forEach(panel=>{panel.hidden=panel.dataset.adminPanel!==name;});
+  if(window.__orhanoAdminNavDelegateV4) return;
+  window.__orhanoAdminNavDelegateV4=true;
+  function getAdmin(){return document.getElementById('view-admin');}
+  function activate(admin,name){
+    const nav=admin&&admin.querySelector('.admin-modern-nav');
+    if(!admin||!nav)return false;
+    const panels=Array.from(admin.querySelectorAll('[data-admin-panel]'));
+    const target=panels.find(panel=>panel.dataset.adminPanel===name);
+    if(!target)return false;
+    panels.forEach(panel=>{panel.hidden=panel!==target;});
     nav.querySelectorAll('button[data-admin-jump]').forEach(button=>{
       const active=button.dataset.adminJump===name;
       button.classList.toggle('is-active',active);
-      if(active) button.setAttribute('aria-current','page');
+      if(active)button.setAttribute('aria-current','page');
       else button.removeAttribute('aria-current');
     });
-    window.scrollTo({top:0,behavior:'auto'});
-    admin.scrollIntoView({block:'start',behavior:'auto'});
+    return true;
   }
-  nav.addEventListener('click',event=>{
-    const button=event.target.closest('button[data-admin-jump]');
-    if(!button || !nav.contains(button)) return;
+  document.addEventListener('click',function(event){
+    const button=event.target&&event.target.closest?event.target.closest('#view-admin .admin-modern-nav button[data-admin-jump]'):null;
+    if(!button)return;
+    const admin=getAdmin();
+    if(!activate(admin,button.dataset.adminJump))return;
     event.preventDefault();
-    activate(button.dataset.adminJump);
-  });
-  const initial=nav.querySelector('button[data-admin-jump="overview"]');
-  activate(initial ? initial.dataset.adminJump : 'overview');
+    event.stopPropagation();
+    if(typeof event.stopImmediatePropagation==='function')event.stopImmediatePropagation();
+  },true);
+  function initialize(){
+    const admin=getAdmin();
+    if(!admin)return;
+    const nav=admin.querySelector('.admin-modern-nav');
+    if(!nav)return;
+    const current=nav.querySelector('button.is-active[data-admin-jump]');
+    const requested=current&&admin.querySelector('[data-admin-panel="'+current.dataset.adminJump+'"]')?current.dataset.adminJump:'overview';
+    activate(admin,requested);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize,{once:true});
+  else initialize();
+  const observer=new MutationObserver(()=>initialize());
+  observer.observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
 <script>

@@ -4746,6 +4746,20 @@ async function checkout(){
   }
   if (items.length === 0) return;
 
+  let couponCode = null, couponDiscount = 0;
+  const enteredCoupon = window.prompt('Enter coupon code (leave blank to continue without a coupon):');
+  if (enteredCoupon === null) return;
+  if (enteredCoupon.trim()) {
+    couponCode = enteredCoupon.trim().toUpperCase();
+    const { data: couponResult, error: couponError } = await sb.rpc('calculate_coupon_discount', {
+      p_coupon_code: couponCode, p_subtotal: total, p_user_id: authState.user.id
+    });
+    if (couponError) { toast('Coupon validation failed: ' + couponError.message); return; }
+    if (!couponResult?.valid) { toast(couponResult?.message || 'Coupon is not valid'); return; }
+    couponDiscount = Number(couponResult.discount_amount || 0);
+    if (!Number.isFinite(couponDiscount) || couponDiscount < 0 || couponDiscount > total) { toast('Invalid coupon discount returned.'); return; }
+    toast('Coupon applied: you save ' + money(couponDiscount));
+  }
   const paymentMethod = await choosePaymentMethod(shipTo);
   if (paymentMethod === '__edit_shipping__') { showAddressPicker(); return; }
   if (!paymentMethod) return;
@@ -4780,7 +4794,7 @@ async function checkout(){
       toast('Delivery charge quote is invalid. Please try again.');
       return;
     }
-    const grandTotal = total + deliveryFee;
+    const grandTotal = total - couponDiscount + deliveryFee;
     let manualPaymentDetails = null;
     if (manualPaymentConfig) {
       const transactionId = window.prompt(
@@ -4800,6 +4814,7 @@ async function checkout(){
     const summary = [
       'ORDER SUMMARY',
       'Items subtotal: ' + money(total),
+      ...(couponDiscount > 0 ? ['Coupon (' + couponCode + '): -' + money(couponDiscount)] : []),
       'Delivery charge: ' + money(deliveryFee),
       paymentLabels[paymentMethod] + ' total: ' + money(grandTotal),
       'Deliver to: ' + destinationLabel,
@@ -4809,10 +4824,11 @@ async function checkout(){
     ].join('\\n');
     if (!window.confirm(summary)) return;
 
-    const { data: rpcResult, error: rpcErr } = await sb.rpc('place_order_with_delivery', {
+    const { data: rpcResult, error: rpcErr } = await sb.rpc('place_order_with_coupon_and_delivery', {
       p_items: items.map(it => ({ product_id: it.product_id, quantity: it.quantity })),
       p_shipping_address: shippingAddress,
-      p_payment_method: paymentMethod
+      p_payment_method: paymentMethod,
+      p_coupon_code: couponCode
     });
     if (rpcErr) { toast('Order failed: ' + rpcErr.message); return; }
     const orderId = Array.isArray(rpcResult) ? rpcResult[0]?.order_id : rpcResult?.order_id;
@@ -4834,7 +4850,7 @@ async function checkout(){
     // not only the earlier preview quote.
     const { data: savedOrder, error: savedOrderErr } = await sb
       .from('orders')
-      .select('delivery_fee,total')
+      .select('delivery_fee,total,discount_amount,coupon_code')
       .eq('id', orderId)
       .eq('user_id', authState.user.id)
       .maybeSingle();
@@ -4848,7 +4864,7 @@ async function checkout(){
     } else {
       const savedFee = Number(savedOrder.delivery_fee || 0);
       const savedTotal = Number(savedOrder.total || 0);
-      toast(`Order #${orderId} placed! Items ${money(savedTotal - savedFee)} + Delivery ${money(savedFee)} = Total ${money(savedTotal)}`);
+      toast(`Order #${orderId} placed! Items ${money(savedTotal - savedFee + Number(savedOrder.discount_amount||0))} - Discount ${money(savedOrder.discount_amount||0)} + Delivery ${money(savedFee)} = Total ${money(savedTotal)}`);
     }
   } catch (err) {
     console.error('Checkout error:', err);
@@ -12006,8 +12022,13 @@ async function loadLiveStorefrontPromos(){
   const box=el('adminModuleBody-'+key),[setting,initial]=configModules[key];note(box,'Loading saved configuration…');
   const {data,error}=await sb.from('platform_settings').select('value').eq('key',setting).maybeSingle();
   if(error){note(box,'Could not load configuration: '+error.message,true);return;}
-  const value=data?.value||initial;
-  box.innerHTML='<label style="display:block;font-size:.8rem;margin:8px 0;">Configuration (JSON)<textarea data-admin-config-editor="'+key+'" rows="10" spellcheck="false" style="width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:12px/1.5 monospace;">'+esc(value)+'</textarea></label><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="mini-btn primary" data-admin-config-save="'+key+'">Save configuration</button><button type="button" class="mini-btn" data-admin-config-reset="'+key+'">Load default template</button></div><p class="muted" style="font-size:.72rem;margin-top:10px;">Saved to Staging platform settings. This does not activate buyer-facing functionality until the relevant storefront/checkout integration is implemented.</p>';
+  let parsedValue;try{parsedValue=typeof value==='string'?JSON.parse(value):value;}catch(_){parsedValue={coupons:[]};}
+  if(key==='coupon'){
+   const coupons=Array.isArray(parsedValue?.coupons)?parsedValue.coupons:[];
+   box.innerHTML='<p class="muted">Create active or scheduled coupons. Checkout revalidates each coupon on the server and records successful redemption.</p><form data-coupon-add style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;"><input name="code" required maxlength="32" placeholder="Coupon code (SAVE10)"><select name="type"><option value="percentage">Percentage (%)</option><option value="fixed">Fixed amount (৳)</option></select><input name="value" type="number" min="0.01" step="0.01" required placeholder="Discount value"><input name="min_order" type="number" min="0" step="0.01" placeholder="Minimum order ৳"><input name="max_discount" type="number" min="0" step="0.01" placeholder="Max discount ৳"><input name="usage_limit" type="number" min="1" step="1" placeholder="Total use limit"><input name="per_user_limit" type="number" min="1" step="1" placeholder="Per buyer limit"><input name="start_at" type="datetime-local"><input name="end_at" type="datetime-local"><select name="status"><option value="active">Active</option><option value="draft">Draft</option></select><button type="submit" class="mini-btn primary">Add coupon</button></form><div style="display:grid;gap:7px;margin:12px 0;">'+(coupons.length?coupons.map((c,i)=>'<div class="admin-row" style="gap:8px;"><div style="flex:1;min-width:0;"><strong>'+esc(c.code||'Unnamed')+'</strong><div class="pcard-meta">'+esc(c.type||'percentage')+' · '+esc(c.value)+' · '+esc(c.status||'draft')+'</div></div><button type="button" class="mini-btn danger" data-coupon-remove="'+i+'">Remove</button></div>').join(''):'<p class="muted">No coupons configured.</p>')+'</div><label style="display:block;font-size:.8rem;margin:8px 0;">Coupon configuration<textarea data-admin-config-editor="coupon" rows="8" spellcheck="false" style="width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:12px/1.5 monospace;">'+esc(JSON.stringify(parsedValue,null,2))+'</textarea></label><button type="button" class="mini-btn primary" data-admin-config-save="coupon">Save coupon configuration</button>';
+   return;
+  }
+  box.innerHTML='<label style="display:block;font-size:.8rem;margin:8px 0;">Configuration (JSON)<textarea data-admin-config-editor="'+key+'" rows="10" spellcheck="false" style="width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:12px/1.5 monospace;">'+esc(typeof value==='string'?value:JSON.stringify(value,null,2))+'</textarea></label><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="mini-btn primary" data-admin-config-save="'+key+'">Save configuration</button><button type="button" class="mini-btn" data-admin-config-reset="'+key+'">Load default template</button></div><p class="muted" style="font-size:.72rem;margin-top:10px;">Saved to Staging platform settings.</p>';
  }
  async function loadModule(key){
   const box=el('adminModuleBody-'+key); if(!box)return;
@@ -12060,6 +12081,7 @@ async function loadLiveStorefrontPromos(){
  }
  root.addEventListener('click',async e=>{
   const refresh=e.target.closest('[data-admin-module-refresh]');if(refresh){await loadModule(refresh.dataset.adminModuleRefresh);return;}
+  const couponRemove=e.target.closest('[data-coupon-remove]');if(couponRemove){const editor=root.querySelector('[data-admin-config-editor="coupon"]');try{const cfg=JSON.parse(editor.value);cfg.coupons.splice(Number(couponRemove.dataset.couponRemove),1);editor.value=JSON.stringify(cfg,null,2);await loadConfig('coupon');const refreshed=root.querySelector('[data-admin-config-editor="coupon"]');refreshed.value=JSON.stringify(cfg,null,2);toast('Coupon removed from the draft. Save to apply.');}catch(err){toast('Could not update coupons: '+err.message);}return;}
   const save=e.target.closest('[data-admin-config-save]');if(save){
    const key=save.dataset.adminConfigSave,[setting]=configModules[key],editor=root.querySelector('[data-admin-config-editor="'+key+'"]');
    let parsed;try{parsed=JSON.parse(editor.value);}catch(_){alert('Invalid JSON. Please correct the configuration before saving.');return;}
@@ -12075,6 +12097,7 @@ async function loadLiveStorefrontPromos(){
   const report=e.target.closest('[data-report-status]');if(report){report.disabled=true;try{const status=report.dataset.reportStatus;const {error}=await sb.from('product_reports').update({status,resolved_at:status==='resolved'?new Date().toISOString():null}).eq('id',report.dataset.report);if(error)throw error;toast('Report status updated.');await loadModule('complain');}catch(err){toast('Report update failed: '+(err?.message||err));report.disabled=false;}return;}
  });
  root.addEventListener('submit',async e=>{
+  const couponForm=e.target.closest('[data-coupon-add]');if(couponForm){e.preventDefault();const fd=new FormData(couponForm),editor=root.querySelector('[data-admin-config-editor="coupon"]');let cfg;try{cfg=JSON.parse(editor.value);}catch(_){toast('Coupon configuration JSON is invalid.');return;}const code=String(fd.get('code')||'').trim().toUpperCase(),type=String(fd.get('type')||'percentage'),value=Number(fd.get('value'));if(!/^[A-Z0-9_-]{3,32}$/.test(code)||!Number.isFinite(value)||value<=0||(type==='percentage'&&value>100)){toast('Enter a valid code and discount value.');return;}if(cfg.coupons.some(c=>String(c.code||'').toUpperCase()===code)){toast('This coupon code already exists.');return;}const optionalNumber=n=>String(fd.get(n)||'').trim()===''?null:Number(fd.get(n));const iso=n=>String(fd.get(n)||'').trim()?new Date(String(fd.get(n))).toISOString():null;cfg.coupons.push({code,type,value,min_order:optionalNumber('min_order'),max_discount:optionalNumber('max_discount'),usage_limit:optionalNumber('usage_limit'),per_user_limit:optionalNumber('per_user_limit'),start_at:iso('start_at'),end_at:iso('end_at'),status:String(fd.get('status')||'draft')});await loadConfig('coupon');const next=root.querySelector('[data-admin-config-editor="coupon"]');next.value=JSON.stringify(cfg,null,2);toast('Coupon added to draft. Click Save coupon configuration to activate it.');return;}
   const categoryForm=e.target.closest('[data-category-product]');if(categoryForm){e.preventDefault();const productId=categoryForm.dataset.categoryProduct,category=String(new FormData(categoryForm).get('category')||'').trim();if(!category){toast('Enter a category name.');return;}const btn=categoryForm.querySelector('button[type="submit"]');btn.disabled=true;try{const {data,error}=await sb.from('products').update({category,updated_at:new Date().toISOString()}).eq('id',productId).select('id');if(error)throw error;if(!data?.length)throw new Error('No product updated. Check admin permissions.');toast('Product category updated.');await loadModule('post-category');}catch(err){toast('Category update failed: '+(err?.message||err));btn.disabled=false;}return;}
   const supportReply=e.target.closest('[data-support-reply]');if(supportReply){e.preventDefault();const thread=el('adminSupportThread'),conversationId=thread?.dataset.conversationId,message=String(new FormData(supportReply).get('message')||'').trim();if(!conversationId||!message)return;const btn=supportReply.querySelector('button[type="submit"]');btn.disabled=true;const {error}=await sb.functions.invoke('admin-support-inbox',{body:{action:'reply',conversationId,message}});if(error){toast('Reply failed: '+error.message);btn.disabled=false;return;}toast('Support reply sent.');const opener=root.querySelector('[data-support-open="'+conversationId+'"]');if(opener)opener.click();await loadModule('call-center');return;}
   const zoneForm=e.target.closest('[data-admin-zone-form]');if(zoneForm){e.preventDefault();const fd=new FormData(zoneForm);const name=String(fd.get('name')||'').trim(),code=String(fd.get('code')||'').trim().toLowerCase().replace(/\\s+/g,'-');if(name.length<2||!/^[a-z0-9][a-z0-9_-]{1,79}$/.test(code)){toast('Enter a zone name and valid unique code (2–80 characters).');return;}const btn=zoneForm.querySelector('button[type="submit"]');btn.disabled=true;try{const {error}=await sb.from('delivery_zones').insert({name,code,division:String(fd.get('division')||'').trim()||null,district:String(fd.get('district')||'').trim()||null,upazila:String(fd.get('upazila')||'').trim()||null,zone_type:String(fd.get('zone_type')||'district'),is_active:true,priority:100,updated_at:new Date().toISOString()});if(error)throw error;toast('Delivery zone added.');await loadModule('addresses');}catch(err){toast('Could not add zone: '+(err?.message||err));btn.disabled=false;}return;}

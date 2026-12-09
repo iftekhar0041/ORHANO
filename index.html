@@ -7297,11 +7297,23 @@ async function renderAdmin(){
   if (!authState.user) return;
   const { data: selfProfile, error: selfErr } = await sb.from('profiles').select('role').eq('id', authState.user.id).single();
   if (selfErr || selfProfile?.role !== 'admin') return;
-  await loadAdminPaymentSettings();
-  await loadAdminPaymentSubmissions();
-  const {data:hiddenRows,error:hiddenErr}=await sb.from('admin_hidden_orders').select('order_id');
-  if(hiddenErr){console.error('Hidden admin orders load failed:',hiddenErr);window.adminHiddenOrderIds=new Set();}
-  else window.adminHiddenOrderIds=new Set((hiddenRows||[]).map(x=>String(x.order_id)));
+  // Optional finance/payment widgets must never block the core Admin modules.
+  try { await loadAdminPaymentSettings(); } catch (error) {
+    console.error('Admin payment settings initialization failed:', error);
+  }
+  try { await loadAdminPaymentSubmissions(); } catch (error) {
+    console.error('Admin payment submissions initialization failed:', error);
+    const notice = $('#paymentSubmissionsNotice');
+    if (notice) notice.textContent = 'Payment submissions could not be loaded. Other Admin modules will remain available.';
+  }
+  try {
+    const {data:hiddenRows,error:hiddenErr}=await sb.from('admin_hidden_orders').select('order_id');
+    if(hiddenErr){console.error('Hidden admin orders load failed:',hiddenErr);window.adminHiddenOrderIds=new Set();}
+    else window.adminHiddenOrderIds=new Set((hiddenRows||[]).map(x=>String(x.order_id)));
+  } catch (error) {
+    console.error('Hidden admin orders initialization failed:', error);
+    window.adminHiddenOrderIds=new Set();
+  }
 
   $('#adminUsers').textContent = '…';
   $('#adminSellers').textContent = '…';
@@ -7469,11 +7481,18 @@ async function renderAdmin(){
   // Task 13D-1: cached so loadAdminUsers can re-render this with
   // email/mobile once the admin-users Edge Function data arrives.
   adminSellerAppsCache = sellerApps || [];
-  await loadAdminSellerApplications();
+  try { await loadAdminSellerApplications(); } catch (error) {
+    console.error('Seller applications initialization failed:', error);
+    adminSellerApplicationsCache = [];
+  }
   renderAdminSellerApps();
 
   // Load and render seller account closure requests for Admin review.
-  await loadAdminSellerClosureRequests();
+  try { await loadAdminSellerClosureRequests(); } catch (error) {
+    console.error('Seller closure requests initialization failed:', error);
+    const host = $('#adminSellerClosures');
+    if (host) host.innerHTML = '<p class="muted">Seller closure requests could not be loaded.</p>';
+  }
 
   // Task 13D-2: cache for the search box below (see renderAdminSellers).
   adminAllSellersCache = allSellers || [];

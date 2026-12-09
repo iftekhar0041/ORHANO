@@ -1387,6 +1387,8 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
 
   <!-- ===================== HOME VIEW ===================== -->
   <main id="view-home" class="view active">
+    <section id="orhanoLivePromo" aria-live="polite" hidden style="margin:12px 16px 0;padding:12px 14px;border-radius:14px;background:var(--accent,#F36B21);color:#fff;display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;"><div style="min-width:0;flex:1;"><strong id="orhanoLivePromoTitle" style="display:block;font-size:.92rem;"></strong><span id="orhanoLivePromoText" style="display:block;font-size:.78rem;opacity:.94;margin-top:3px;"></span></div><button id="orhanoLivePromoAction" type="button" class="btn-primary" style="background:#fff;color:#241C15;white-space:nowrap;">Browse deals</button></section>
+    <div id="orhanoLiveAnnouncement" hidden style="padding:9px 16px;text-align:center;background:var(--paper-2);color:var(--ink);font-size:.8rem;"></div>
 
     <section class="hero">
       <div class="hero-copy">
@@ -9691,6 +9693,7 @@ async function init(){
     if (blocked) return;
     const ok = await loadProductsFromDB();
     if (ok) renderHomeLists();
+    loadLiveStorefrontPromos();
     if (state.view !== 'home') showView(state.view);
   } catch (err) {
     console.error('Startup error:', err);
@@ -11670,6 +11673,40 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
 
 
 <script>
+/* ORHANO live campaign, offer and storefront settings */
+async function loadLiveStorefrontPromos(){
+  const promo=document.getElementById('orhanoLivePromo');
+  const announcement=document.getElementById('orhanoLiveAnnouncement');
+  if(!promo&&!announcement)return;
+  try{
+    const {data,error}=await sb.functions.invoke('public-storefront-promos');
+    if(error)throw error;
+    const campaign=data?.campaign,offer=data?.offer;
+    const item=campaign||offer;
+    if(item&&item.title){
+      document.getElementById('orhanoLivePromoTitle').textContent=item.title;
+      document.getElementById('orhanoLivePromoText').textContent=item.description||'';
+      document.getElementById('orhanoLivePromoAction').textContent=item.cta||'Browse deals';
+      document.getElementById('orhanoLivePromoAction').onclick=()=>{goto('search');};
+      promo.hidden=false;promo.style.display='flex';
+    }else{promo.hidden=true;promo.style.display='none';}
+    if(data?.announcement){
+      announcement.textContent=data.announcement;announcement.hidden=false;announcement.style.display='block';
+    }else{announcement.hidden=true;announcement.style.display='none';}
+    if(data?.homepage_heading){
+      const heading=document.querySelector('#view-home .hero h1');
+      if(heading)heading.textContent=data.homepage_heading;
+    }
+    if(data?.homepage_subheading){
+      const sub=document.querySelector('#view-home .hero-copy p');
+      if(sub)sub.textContent=data.homepage_subheading;
+    }
+  }catch(err){
+    console.warn('Live storefront promotions unavailable:',err?.message||err);
+    if(promo){promo.hidden=true;promo.style.display='none';}
+    if(announcement){announcement.hidden=true;announcement.style.display='none';}
+  }
+}
 /* ORHANO Seller pickup address management */
 (function(){
   const byId=id=>document.getElementById(id);

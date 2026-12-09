@@ -7286,17 +7286,11 @@ document.addEventListener('click',event=>{
 });
 
 async function renderAdmin(){
-  // Defense-in-depth: renderAdmin() no longer trusts that its caller already
-  // verified admin access (checkAdminAccess does, but someone could call
-  // this function directly from the browser console, bypassing that gate).
-  // This check costs nothing extra in normal use — a real admin's own
-  // profile row already says role='admin' — but it means a non-admin who
-  // triggers this function directly gets nothing back. The actual data
-  // protection is still Supabase RLS (see the "admin-panel-rls-check" note),
-  // this is a second line of defense, not a replacement for it.
-  if (!authState.user) return;
-  const { data: selfProfile, error: selfErr } = await sb.from('profiles').select('role').eq('id', authState.user.id).single();
-  if (selfErr || selfProfile?.role !== 'admin') return;
+  // Admin access is verified by checkAdminAccess() before the Admin view
+  // is shown. Do not repeat the profiles role query here: a transient failure
+  // in this duplicate request silently returned before any Admin list rendered.
+  // Supabase RLS remains the data-access enforcement for every query below.
+  if (!authState.user || state.view !== 'admin') return;
   // Optional finance/payment widgets must never block the core Admin modules.
   try { await loadAdminPaymentSettings(); } catch (error) {
     console.error('Admin payment settings initialization failed:', error);

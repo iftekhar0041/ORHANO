@@ -2082,7 +2082,6 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       </select>
     </div>
     <div class="admin-list" id="adminProductsList"></div>
-    </div>
     <div data-admin-panel="sellers" hidden>
     <div class="section-head" id="adminSellersAnchor" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Seller applications</h2>
@@ -7286,28 +7285,22 @@ document.addEventListener('click',event=>{
 });
 
 async function renderAdmin(){
-  // Admin access is verified by checkAdminAccess() before the Admin view
-  // is shown. Do not repeat the profiles role query here: a transient failure
-  // in this duplicate request silently returned before any Admin list rendered.
-  // Supabase RLS remains the data-access enforcement for every query below.
-  if (!authState.user || state.view !== 'admin') return;
-  // Optional finance/payment widgets must never block the core Admin modules.
-  try { await loadAdminPaymentSettings(); } catch (error) {
-    console.error('Admin payment settings initialization failed:', error);
-  }
-  try { await loadAdminPaymentSubmissions(); } catch (error) {
-    console.error('Admin payment submissions initialization failed:', error);
-    const notice = $('#paymentSubmissionsNotice');
-    if (notice) notice.textContent = 'Payment submissions could not be loaded. Other Admin modules will remain available.';
-  }
-  try {
-    const {data:hiddenRows,error:hiddenErr}=await sb.from('admin_hidden_orders').select('order_id');
-    if(hiddenErr){console.error('Hidden admin orders load failed:',hiddenErr);window.adminHiddenOrderIds=new Set();}
-    else window.adminHiddenOrderIds=new Set((hiddenRows||[]).map(x=>String(x.order_id)));
-  } catch (error) {
-    console.error('Hidden admin orders initialization failed:', error);
-    window.adminHiddenOrderIds=new Set();
-  }
+  // Defense-in-depth: renderAdmin() no longer trusts that its caller already
+  // verified admin access (checkAdminAccess does, but someone could call
+  // this function directly from the browser console, bypassing that gate).
+  // This check costs nothing extra in normal use — a real admin's own
+  // profile row already says role='admin' — but it means a non-admin who
+  // triggers this function directly gets nothing back. The actual data
+  // protection is still Supabase RLS (see the "admin-panel-rls-check" note),
+  // this is a second line of defense, not a replacement for it.
+  if (!authState.user) return;
+  const { data: selfProfile, error: selfErr } = await sb.from('profiles').select('role').eq('id', authState.user.id).single();
+  if (selfErr || selfProfile?.role !== 'admin') return;
+  await loadAdminPaymentSettings();
+  await loadAdminPaymentSubmissions();
+  const {data:hiddenRows,error:hiddenErr}=await sb.from('admin_hidden_orders').select('order_id');
+  if(hiddenErr){console.error('Hidden admin orders load failed:',hiddenErr);window.adminHiddenOrderIds=new Set();}
+  else window.adminHiddenOrderIds=new Set((hiddenRows||[]).map(x=>String(x.order_id)));
 
   $('#adminUsers').textContent = '…';
   $('#adminSellers').textContent = '…';
@@ -7316,7 +7309,7 @@ async function renderAdmin(){
   $('#adminSellerApps').innerHTML = '';
   $('#adminAllSellers').innerHTML = '';
 
-  const adminQueryResults = await Promise.all([
+  const [{ count: userCount }, { data: productsData }, { data: ordersData }, { data: allOrdersForRevenue, error: allOrdersForRevenueError }, { data: sellerApps }, { data: allSellers }, { data: reportedProducts }] = await Promise.all([
     sb.from('profiles').select('*', { count: 'exact', head: true }),
     // Task 13B-3: added id/name/profiles(full_name) to this SAME query (used
     // since 13B-2 for seller count) so Top Sellers/Products can resolve
@@ -7349,30 +7342,12 @@ async function renderAdmin(){
     // Task 13E-2: reported products (product_reports table + SQL already
     // run). Degrades gracefully below if it somehow isn't there.
     fetchAdminReports(),
-  ].map((request) => Promise.resolve(request).catch((error) => ({ data: null, error }))));
-  const [
-    { count: userCount },
-    { data: productsData, error: productsQueryError },
-    { data: ordersData, error: ordersQueryError },
-    { data: allOrdersForRevenue, error: allOrdersForRevenueError },
-    { data: sellerApps, error: sellerAppsError },
-    { data: allSellers, error: allSellersError },
-    { data: reportedProducts, error: reportedProductsError }
-  ] = adminQueryResults;
-  for (const [label, error] of [
-    ['Products', productsQueryError], ['Recent orders', ordersQueryError],
-    ['Seller applications', sellerAppsError], ['Seller list', allSellersError],
-    ['Reported products', reportedProductsError]
-  ]) {
-    if (error) console.error('Admin ' + label + ' query failed:', error);
-  }
+  ]);
 
   if (allOrdersForRevenueError) {
-    // Analytics pagination is supplemental. Do not abort the entire Admin
-    // workspace: Sellers, recent Orders, Payments and Reviews have their
-    // own data/render paths and must remain available if this query fails.
     console.error('Could not load all orders for Admin analytics:', allOrdersForRevenueError);
-    toast('Full order analytics could not load. Recent orders and other Admin modules will still be shown.');
+    toast('Admin analytics could not load all orders: ' + allOrdersForRevenueError.message);
+    return;
   }
 
   $('#adminUsers').textContent = userCount ?? '—';
@@ -7384,8 +7359,7 @@ async function renderAdmin(){
 
   // Task 13B-1: total now sums every order (respecting the same
   // archived/unarchived toggle), not just the 20 shown in the list below.
-  const revenueSourceOrders = allOrdersForRevenueError ? (ordersData || []) : (allOrdersForRevenue || []);
-  const revenueOrders = revenueSourceOrders.filter(o => state.adminShowArchived || o.status !== 'archived');
+  const revenueOrders = (allOrdersForRevenue || []).filter(o => state.adminShowArchived || o.status !== 'archived');
   const revenue = revenueOrders.reduce((sum, o) => sum + Number(o.total), 0);
   $('#adminRevenue').textContent = money(revenue);
 
@@ -7491,18 +7465,11 @@ async function renderAdmin(){
   // Task 13D-1: cached so loadAdminUsers can re-render this with
   // email/mobile once the admin-users Edge Function data arrives.
   adminSellerAppsCache = sellerApps || [];
-  try { await loadAdminSellerApplications(); } catch (error) {
-    console.error('Seller applications initialization failed:', error);
-    adminSellerApplicationsCache = [];
-  }
+  await loadAdminSellerApplications();
   renderAdminSellerApps();
 
   // Load and render seller account closure requests for Admin review.
-  try { await loadAdminSellerClosureRequests(); } catch (error) {
-    console.error('Seller closure requests initialization failed:', error);
-    const host = $('#adminSellerClosures');
-    if (host) host.innerHTML = '<p class="muted">Seller closure requests could not be loaded.</p>';
-  }
+  await loadAdminSellerClosureRequests();
 
   // Task 13D-2: cache for the search box below (see renderAdminSellers).
   adminAllSellersCache = allSellers || [];
@@ -11835,7 +11802,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
   const valid=new Set(panels.map(panel=>panel.dataset.adminPanel));
   function activate(name){
     if(!valid.has(name)) return;
-    panels.forEach(panel=>{const selected=panel.dataset.adminPanel===name;panel.hidden=!selected;panel.style.display=selected?'block':'none';});
+    panels.forEach(panel=>{panel.hidden=panel.dataset.adminPanel!==name;});
     nav.querySelectorAll('button[data-admin-jump]').forEach(button=>{
       const active=button.dataset.adminJump===name;
       button.classList.toggle('is-active',active);

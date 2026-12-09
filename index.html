@@ -10119,19 +10119,24 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
 
   function modal(title, body, onOpen) {
     let el = document.getElementById('v4Modal');
+    const isSettingsFullscreen = /settings/i.test(String(title || ''));
     if (!el) {
       el = document.createElement('div');
       el.id = 'v4Modal';
       el.className = 'v4-modal';
       el.innerHTML = `<div class="v4-sheet">
-        <div class="v4-head"><h3 id="v4Title"></h3><button class="v4-close" id="v4Close">×</button></div>
+        <div class="v4-head"><button class="v4-settings-back" id="v4SettingsBack" type="button" aria-label="Back">‹</button><h3 id="v4Title"></h3><button class="v4-close" id="v4Close">×</button></div>
         <div id="v4Body"></div>
       </div>`;
       document.body.appendChild(el);
       el.addEventListener('click', e => { if (e.target === el) closeModal(); });
       el.querySelector('#v4Close').onclick = () => closeModal();
+      el.querySelector('#v4SettingsBack').onclick = () => closeModal();
     }
     const wasOpen = el.classList.contains('show');
+    el.classList.toggle('v4-settings-fullscreen', isSettingsFullscreen);
+    el.querySelector('#v4SettingsBack').hidden = !isSettingsFullscreen;
+    el.querySelector('#v4Close').hidden = isSettingsFullscreen;
     el.querySelector('#v4Title').textContent = title;
     el.querySelector('#v4Body').innerHTML = body;
     if (!wasOpen) {
@@ -12320,3 +12325,14 @@ async function loadLiveStorefrontPromos(){
 </script>
 </body>
 </html>
+
+/* Full-screen Settings workspace; keeps existing settings controls and save logic intact. */
+.v4-modal.v4-settings-fullscreen{position:fixed;inset:0;z-index:100000;background:#f4f5f8;display:none;align-items:stretch;justify-content:stretch;overflow:hidden}
+.v4-modal.v4-settings-fullscreen.show{display:flex}
+.v4-settings-fullscreen .v4-sheet{width:100%;height:100dvh;max-height:100dvh;max-width:none;border-radius:0;padding:0;overflow-y:auto;background:#f4f5f8}
+.v4-settings-fullscreen .v4-head{position:sticky;top:0;z-index:2;background:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid #e8e9ed;margin:0;min-height:60px;justify-content:flex-start}
+.v4-settings-fullscreen .v4-head h3{flex:1;font-size:1.2rem}
+.v4-settings-back{border:0;background:transparent;color:#333;font-size:2.1rem;line-height:1;width:38px;height:38px;padding:0;flex:0 0 38px}
+.v4-settings-back[hidden]{display:none}
+.v4-settings-fullscreen #v4Body{padding:18px 16px calc(28px + env(safe-area-inset-bottom));max-width:900px;width:100%;margin:0 auto}
+@media(min-width:760px){.v4-settings-fullscreen #v4Body{padding:28px 32px 40px}.v4-settings-fullscreen .v4-head{padding-left:32px;padding-right:32px}}

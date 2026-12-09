@@ -7316,7 +7316,8 @@ async function renderAdmin(){
   $('#adminSellerApps').innerHTML = '';
   $('#adminAllSellers').innerHTML = '';
 
-  const [{ count: userCount }, { data: productsData }, { data: ordersData }, { data: allOrdersForRevenue, error: allOrdersForRevenueError }, { data: sellerApps }, { data: allSellers }, { data: reportedProducts }] = await Promise.all([
+  const adminQueryResults = await Promise.all([
+[
     sb.from('profiles').select('*', { count: 'exact', head: true }),
     // Task 13B-3: added id/name/profiles(full_name) to this SAME query (used
     // since 13B-2 for seller count) so Top Sellers/Products can resolve
@@ -7349,7 +7350,23 @@ async function renderAdmin(){
     // Task 13E-2: reported products (product_reports table + SQL already
     // run). Degrades gracefully below if it somehow isn't there.
     fetchAdminReports(),
-  ]);
+  ].map((request) => Promise.resolve(request).catch((error) => ({ data: null, error }))));
+  const [
+    { count: userCount },
+    { data: productsData, error: productsQueryError },
+    { data: ordersData, error: ordersQueryError },
+    { data: allOrdersForRevenue, error: allOrdersForRevenueError },
+    { data: sellerApps, error: sellerAppsError },
+    { data: allSellers, error: allSellersError },
+    { data: reportedProducts, error: reportedProductsError }
+  ] = adminQueryResults;
+  for (const [label, error] of [
+    ['Products', productsQueryError], ['Recent orders', ordersQueryError],
+    ['Seller applications', sellerAppsError], ['Seller list', allSellersError],
+    ['Reported products', reportedProductsError]
+  ]) {
+    if (error) console.error('Admin ' + label + ' query failed:', error);
+  }
 
   if (allOrdersForRevenueError) {
     // Analytics pagination is supplemental. Do not abort the entire Admin

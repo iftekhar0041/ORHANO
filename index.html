@@ -7346,9 +7346,11 @@ async function renderAdmin(){
   ]);
 
   if (allOrdersForRevenueError) {
+    // Analytics pagination is supplemental. Do not abort the entire Admin
+    // workspace: Sellers, recent Orders, Payments and Reviews have their
+    // own data/render paths and must remain available if this query fails.
     console.error('Could not load all orders for Admin analytics:', allOrdersForRevenueError);
-    toast('Admin analytics could not load all orders: ' + allOrdersForRevenueError.message);
-    return;
+    toast('Full order analytics could not load. Recent orders and other Admin modules will still be shown.');
   }
 
   $('#adminUsers').textContent = userCount ?? '—';
@@ -7360,7 +7362,8 @@ async function renderAdmin(){
 
   // Task 13B-1: total now sums every order (respecting the same
   // archived/unarchived toggle), not just the 20 shown in the list below.
-  const revenueOrders = (allOrdersForRevenue || []).filter(o => state.adminShowArchived || o.status !== 'archived');
+  const revenueSourceOrders = allOrdersForRevenueError ? (ordersData || []) : (allOrdersForRevenue || []);
+  const revenueOrders = revenueSourceOrders.filter(o => state.adminShowArchived || o.status !== 'archived');
   const revenue = revenueOrders.reduce((sum, o) => sum + Number(o.total), 0);
   $('#adminRevenue').textContent = money(revenue);
 

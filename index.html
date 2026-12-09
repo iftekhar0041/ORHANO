@@ -1345,15 +1345,20 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <style>.delivery-district-folder[open] .delivery-chevron{transform:rotate(180deg);}</style>
 <style id="orhano-settings-fullscreen-fix">
-#view-admin.orhano-fullscreen-active{position:fixed!important;inset:0!important;z-index:200000!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#f4f5f8!important;}
-#view-admin.orhano-fullscreen-active>:not(.orhano-panel-fullscreen){display:none!important;}
-#view-admin .orhano-panel-fullscreen{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;margin:0!important;padding:0!important;overflow-y:auto!important;overflow-x:hidden!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#f4f5f8!important;overscroll-behavior:contain;}
+/* Fullscreen the selected settings panel itself; do not depend on admin DOM child layout. */
+#view-admin.orhano-fullscreen-active{overflow:visible!important;}
+#view-admin.orhano-fullscreen-active .orhano-admin-topbar,
+#view-admin.orhano-fullscreen-active .admin-modern-nav,
+#view-admin.orhano-fullscreen-active #orhanoAdminMenu,
+#view-admin.orhano-fullscreen-active [data-admin-panel]:not(.orhano-panel-fullscreen){display:none!important;}
+#view-admin .orhano-panel-fullscreen{display:block!important;position:fixed!important;inset:0!important;z-index:2147483000!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;overflow-y:auto!important;overflow-x:hidden!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#f4f5f8!important;overscroll-behavior:contain;}
 #view-admin .orhano-panel-fullscreen>.orhano-settings-fullscreen-head{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;min-height:62px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:#fff;border-bottom:1px solid #e8e9ed;}
 .orhano-settings-fullscreen-head button{border:0;background:transparent;font-size:30px;line-height:1;width:38px;height:38px;padding:0;color:#292929;}
 .orhano-settings-fullscreen-head strong{font:800 18px Manrope,system-ui,sans-serif;color:#242428;}
 #view-admin .orhano-panel-fullscreen>#orhanoSettingsHub{margin:0!important;padding:16px!important;min-height:calc(100dvh - 62px);width:100%!important;box-sizing:border-box;border:0!important;border-radius:0!important;box-shadow:none!important;background:#f4f5f8!important;}
 #view-admin .orhano-panel-fullscreen #orhanoSettingsEditor{min-height:calc(100dvh - 100px)!important;}
 #view-admin .orhano-panel-fullscreen #orhanoSettingsEditorClose{display:none!important;}
+@media(min-width:760px){#view-admin .orhano-panel-fullscreen>#orhanoSettingsHub{padding:28px 32px!important;}}
 </style>
 </head>
 <body>

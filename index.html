@@ -12058,7 +12058,7 @@ async function loadLiveStorefrontPromos(){
    }
    if(key==='customer'){
     note(box,'Loading customer accounts…');
-    const {data,error}=await sb.from('profiles').select('id,full_name,role,created_at').eq('role','user').order('created_at',{ascending:false}).limit(500);
+    const {data,error}=await sb.from('profiles').select('id,full_name,role,created_at').eq('role','buyer').order('created_at',{ascending:false}).limit(500);
     if(error)throw error;
     const rows=data||[];
     box.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;"><strong>'+rows.length+' customer account(s)</strong><input type="search" data-customer-search placeholder="Search customer name or ID…" style="flex:1;min-width:180px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);"></div><div data-customer-list>'+(rows.length?rows.map(p=>'<article class="admin-row" data-customer-row="'+esc((p.full_name||'')+' '+p.id).toLowerCase()+'" style="display:block;"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><strong>'+esc(p.full_name||'Unnamed customer')+'</strong><span class="badge">Customer</span></div><div class="pcard-meta">ID: '+esc(p.id)+' · Joined '+esc(p.created_at?new Date(p.created_at).toLocaleDateString():'—')+'</div></article>').join(''):'<p class="muted">No customer accounts found.</p>')+'</div>';

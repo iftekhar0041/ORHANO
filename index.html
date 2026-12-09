@@ -12327,6 +12327,19 @@ async function loadLiveStorefrontPromos(){
  let fullscreenPanel=null, fullscreenHeader=null;
  const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const settingKey=id=>'settings_module_'+id.replace(/-/g,'_');
+ function setAdminPanel(key){
+   if(!admin)return null;
+   const panels=Array.from(admin.querySelectorAll('[data-admin-panel]'));
+   const target=panels.find(p=>p.dataset.adminPanel===key);
+   if(!target)return null;
+   panels.forEach(p=>{const on=p===target;p.hidden=!on;if(on)p.removeAttribute('aria-hidden');else p.setAttribute('aria-hidden','true');});
+   admin.querySelectorAll('.admin-modern-nav button[data-admin-jump]').forEach(b=>{
+     const on=b.dataset.adminJump===key;b.classList.toggle('is-active',on);
+     if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+   });
+   admin.dataset.activeAdminPanel=key;
+   return target;
+ }
  function leaveFullscreen(){
    if(!fullscreenPanel)return;
    fullscreenHeader?.remove();fullscreenHeader=null;
@@ -12334,18 +12347,18 @@ async function loadLiveStorefrontPromos(){
    admin?.classList.remove('orhano-fullscreen-active');
    root.classList.remove('is-editing');
    editor.hidden=true;active=null;fullscreenPanel=null;
-   /* Always return to the Settings hub, never the dashboard overview. */
-   const settingsTab=admin?.querySelector('.admin-modern-nav [data-admin-jump="settings"]');
-   if(settingsTab)settingsTab.click();
-   const settingsPanel=admin?.querySelector('[data-admin-panel="settings"]');
-   if(settingsPanel)settingsPanel.hidden=false;
-   root.hidden=false;
+   /* Restore the Settings hub directly; do not synthesize a nav click. */
+   const settingsPanel=setAdminPanel('settings');
+   if(settingsPanel){settingsPanel.hidden=false;root.hidden=false;}
    window.scrollTo({top:0,behavior:'instant'});
  }
  function enterFullscreen(panel,label){
    if(!panel||!admin)return;
    if(fullscreenPanel&&fullscreenPanel!==panel)leaveFullscreen();
-   fullscreenPanel=panel;admin.classList.add('orhano-fullscreen-active');
+   fullscreenPanel=panel;
+   const key=panel.dataset.adminPanel||'settings';
+   setAdminPanel(key);
+   admin.classList.add('orhano-fullscreen-active');
    panel.classList.add('orhano-panel-fullscreen');
    fullscreenHeader=document.createElement('div');
    fullscreenHeader.className='orhano-settings-fullscreen-head';
@@ -12356,9 +12369,9 @@ async function loadLiveStorefrontPromos(){
    panel.scrollTop=0;
  }
  function render(){const q=(search.value||'').trim().toLowerCase();cards.innerHTML=M.filter(m=>(m.name+' '+m.desc).toLowerCase().includes(q)).map(m=>'<button type="button" class="orhano-settings-card" data-settings-module="'+m.id+'" style="background:'+m.bg+'"><span class="orhano-settings-icon" style="color:'+m.fg+'">'+m.icon+'</span><span class="orhano-settings-copy"><strong>'+esc(m.name)+'</strong><small>Manage →</small></span></button>').join('')||'<p class="muted">No matching settings.</p>';}
- function go(route){const target=route==='payments'?'payments':'settings';const b=admin?.querySelector('.admin-modern-nav [data-admin-jump="'+target+'"]');if(b)b.click();const panel=admin?.querySelector('[data-admin-panel="'+target+'"]');if(panel)panel.hidden=false;if(route==='platform'||route==='commission'){const section=document.getElementById('adminPlatformSettings');section?.scrollIntoView({behavior:'smooth',block:'start'});}}
+ function go(route){const key=route==='payments'?'payments':'settings';const panel=setAdminPanel(key);if(panel)panel.hidden=false;if(route==='platform'||route==='commission'){const section=document.getElementById('adminPlatformSettings');section?.scrollIntoView({behavior:'smooth',block:'start'});}return panel;}
  function makeField(spec,value){const [id,label,type]=spec,v=value[id]??(type==='check'?false:'');if(type==='check')return '<label class="orhano-settings-field" style="display:flex;align-items:center;gap:9px"><input type="checkbox" name="'+id+'" '+(v===true?'checked':'')+'><span>'+esc(label)+'</span></label>';if(type==='area')return '<label class="orhano-settings-field">'+esc(label)+'<textarea name="'+id+'" rows="3" maxlength="2000">'+esc(v)+'</textarea></label>';if(type.startsWith('select:'))return '<label class="orhano-settings-field">'+esc(label)+'<select name="'+id+'">'+type.slice(7).split(',').map(o=>'<option value="'+esc(o)+'" '+(String(v)===o?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select></label>';return '<label class="orhano-settings-field">'+esc(label)+'<input name="'+id+'" type="'+(type==='url'?'url':type==='number'?'number':'text')+'" '+(type==='number'?'min="0" step="any"':'')+' value="'+esc(v)+'" maxlength="1000"></label>';}
- async function openModule(m){active=m;const panel=root.closest('[data-admin-panel="settings"]');if(m.route){editor.hidden=true;go(m.route);const target=admin?.querySelector('[data-admin-panel="'+(m.route==='payments'?'payments':'settings')+'"]');if(target){enterFullscreen(target,m.name);if(m.route==='platform'||m.route==='commission')document.getElementById('adminPlatformSettings')?.scrollIntoView({block:'start'});}status.textContent='Opened the existing '+m.name+' settings section.';return;}if(!window.supabase&&typeof sb==='undefined'){status.textContent='Database client is not ready. Reload the page and try again.';return;}enterFullscreen(panel,m.name);panel?.classList.add('orhano-settings-fullview');root.classList.add('is-editing');title.textContent=m.name;note.textContent=m.desc+(m.external?' '+m.external:'');editor.hidden=false;form.innerHTML='<p class="muted">Loading settings…</p>';status.textContent='Loading '+m.name+'…';try{const {data,error}=await sb.from('platform_settings').select('value').eq('key',settingKey(m.id)).maybeSingle();if(error)throw error;let value={};if(data?.value){value=typeof data.value==='string'?JSON.parse(data.value):data.value;}form.innerHTML=m.fields.map(f=>makeField(f,value)).join('');status.textContent='Settings loaded.';}catch(e){form.innerHTML='';status.textContent='Could not load settings: '+(e?.message||e);}}
+ async function openModule(m){active=m;const panel=root.closest('[data-admin-panel="settings"]');if(m.route){editor.hidden=true;const target=go(m.route);if(target){enterFullscreen(target,m.name);if(m.route==='platform'||m.route==='commission')document.getElementById('adminPlatformSettings')?.scrollIntoView({block:'start'});}status.textContent='Opened the existing '+m.name+' settings section.';return;}enterFullscreen(panel,m.name);panel?.classList.add('orhano-settings-fullview');root.classList.add('is-editing');title.textContent=m.name;note.textContent=m.desc+(m.external?' '+m.external:'');editor.hidden=false;form.innerHTML='<p class="muted">Loading settings…</p>';status.textContent='Loading '+m.name+'…';if(typeof sb==='undefined'){form.innerHTML='<p class="muted">Database client is not ready. Reload the page and try again.</p>';status.textContent='Settings screen opened, but the database client is not ready.';return;}try{const {data,error}=await sb.from('platform_settings').select('value').eq('key',settingKey(m.id)).maybeSingle();if(error)throw error;let value={};if(data?.value){value=typeof data.value==='string'?JSON.parse(data.value):data.value;}form.innerHTML=m.fields.map(f=>makeField(f,value)).join('');status.textContent='Settings loaded.';}catch(e){form.innerHTML='<p class="muted">Unable to load settings. '+esc(e?.message||e)+'</p>';status.textContent='Could not load settings: '+(e?.message||e);}}
  async function saveModule(){if(!active||active.route)return;if(typeof sb==='undefined'){status.textContent='Database client is not ready.';return;}const value={};for(const [id,label,type] of active.fields){const el=form.elements.namedItem(id);if(el)value[id]=type==='check'?el.checked:el.value.trim();}if(active.id==='delivery-charge'){for(const id of ['inside_city','outside_city','free_over'])if(value[id]!==''&&(!Number.isFinite(Number(value[id]))||Number(value[id])<0)){status.textContent='Delivery charges must be valid non-negative numbers.';return;}}if(active.id==='blog-settings'&&value.posts_per_page!==''&&(!Number.isInteger(Number(value.posts_per_page))||Number(value.posts_per_page)<1||Number(value.posts_per_page)>100)){status.textContent='Posts per page must be between 1 and 100.';return;}save.disabled=true;status.textContent='Saving settings…';try{const {error}=await sb.from('platform_settings').upsert({key:settingKey(active.id),value:JSON.stringify(value),updated_at:new Date().toISOString()},{onConflict:'key'});if(error)throw error;status.textContent='Saved '+active.name+' settings.';if(typeof toast==='function')toast(active.name+' settings saved.');}catch(e){status.textContent='Save failed: '+(e?.message||e); }finally{save.disabled=false;}}
  cards.addEventListener('click',e=>{const b=e.target.closest('[data-settings-module]');if(!b)return;const m=M.find(x=>x.id===b.dataset.settingsModule);if(m)openModule(m);});
  search.addEventListener('input',render);$('orhanoSettingsSearchBtn').addEventListener('click',render);save.addEventListener('click',saveModule);$('orhanoSettingsReload').addEventListener('click',()=>active&&openModule(active));$('orhanoSettingsEditorClose').addEventListener('click',leaveFullscreen);render();status.textContent='20 settings modules ready.';

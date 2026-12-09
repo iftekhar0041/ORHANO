@@ -11835,7 +11835,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
   const valid=new Set(panels.map(panel=>panel.dataset.adminPanel));
   function activate(name){
     if(!valid.has(name)) return;
-    panels.forEach(panel=>{panel.hidden=panel.dataset.adminPanel!==name;});
+    panels.forEach(panel=>{const selected=panel.dataset.adminPanel===name;panel.hidden=!selected;panel.style.display=selected?'block':'none';});
     nav.querySelectorAll('button[data-admin-jump]').forEach(button=>{
       const active=button.dataset.adminJump===name;
       button.classList.toggle('is-active',active);

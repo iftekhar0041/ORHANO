@@ -1851,7 +1851,7 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       <button type="button" class="orhano-admin-menu" id="orhanoAdminMenu" aria-label="Open navigation" aria-expanded="false">☰</button>
       <a class="orhano-admin-website" href="/" aria-label="Go to Website">◎ <span>Go to Website</span></a>
       <div class="orhano-admin-top-actions">
-        <button type="button" data-v4-admin-settings>⚙ Settings</button>
+        
         <button type="button" data-goto="account" aria-label="Profile">♙</button>
       </div>
     </div>
@@ -1859,7 +1859,7 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
     
     <div class="admin-head">
       <h2 class="page-title" style="padding:0;">Admin panel</h2>
-      <button class="mini-btn" data-v4-admin-settings>⚙️ Settings</button>
+      
       <button class="mini-btn" data-goto="account">Exit</button>
     </div>
     <div class="role-banner">Access here is controlled by the "role" column on your profile in the database — only rows you set to <code>admin</code> in Supabase can see this page. There's no separate password to leak.</div>
@@ -1875,7 +1875,7 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       <button type="button" data-admin-jump="procurement">▥ <span>Procurement</span></button>
       <button type="button" data-admin-jump="reports">▤ <span>Reports</span></button>
       <button type="button" data-admin-jump="campaign">◈ <span>Campaign</span></button>
-      <button type="button" data-admin-jump="settings">⚙ <span>Settings</span></button>
+
       <button type="button" data-admin-jump="finance">৳ <span>Finance</span></button>
       <button type="button" data-admin-jump="customization">◫ <span>Customization</span></button>
       <button type="button" data-admin-jump="catalog">▦ <span>Catalog</span></button>
@@ -1895,7 +1895,7 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       <button type="button" data-admin-jump="client-automation">⟳ <span>Client Automation</span></button>
       <button type="button" data-admin-jump="profile">♙ <span>Profile</span></button>
       <button type="button" data-admin-jump="sellers">♧ <span>Sellers</span></button>
-      <button type="button" data-admin-jump="payments">৳ <span>Payments</span></button>
+      <button type="button" data-admin-jump="payments">৳ <span>Payment Settings</span></button>
       <button type="button" data-admin-jump="refunds">↩ <span>Refunds</span></button>
       <button type="button" data-admin-jump="delivery">▱ <span>Delivery Management</span></button>
       <button type="button" data-goto="account" class="orhano-admin-logout">⇥ <span>Logout</span></button>
@@ -1942,30 +1942,6 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       </div>
     </section>
 
-    <div data-admin-panel="settings" hidden>
-    <section id="adminPaymentSettings" style="margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);">
-      <div class="section-head" style="padding:0 0 8px;"><h2 style="font-size:1.05rem;">💳 Payment Settings</h2><button type="button" class="mini-btn" id="paymentSettingsRefreshBtn">Refresh</button></div>
-      <p class="muted" style="font-size:.78rem;margin:0 0 12px;">Configure which payment options buyers can see, merchant numbers and payment instructions. Online gateway settlement remains disabled until separately integrated and verified.</p>
-      <div id="paymentSettingsNotice" class="muted" role="status" aria-live="polite" style="font-size:.8rem;margin:8px 0;"></div>
-      <form id="adminPaymentSettingsForm" style="display:grid;gap:10px;">
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
-          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="bkash_enabled"> Show bKash</label>
-          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="nagad_enabled"> Show Nagad</label>
-          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="card_enabled" disabled> Credit / Debit Card (gateway not integrated)</label>
-          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="rocket_enabled"> Show Rocket</label>
-          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="cod_enabled"> Show Cash on Delivery</label>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
-          <label class="pcard-meta">bKash Merchant Number<input name="bkash_number" type="tel" maxlength="32" autocomplete="off" placeholder="Enter merchant number" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
-          <label class="pcard-meta">Nagad Merchant Number<input name="nagad_number" type="tel" maxlength="32" autocomplete="off" placeholder="Enter merchant number" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
-          <label class="pcard-meta">Rocket Merchant Number<input name="rocket_number" type="tel" maxlength="32" autocomplete="off" placeholder="Enter merchant number" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
-          <label class="pcard-meta">Card payment note<input name="card_note" type="text" maxlength="160" autocomplete="off" placeholder="Gateway setup pending" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
-        </div>
-        <label class="pcard-meta">Buyer payment instructions<textarea name="instructions" rows="3" maxlength="1000" placeholder="Payment instructions shown to buyers when configured" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></textarea></label>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><button type="submit" class="mini-btn" id="paymentSettingsSaveBtn">Save Payment Settings</button><span class="pcard-meta">Settings are stored in Supabase; never enter API secret keys here.</span></div>
-      </form>
-    </section>
-    </div>
     <div data-admin-panel="delivery" hidden>
     <section id="adminDeliveryManagement" style="margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);">
       <div class="section-head" style="padding:0 0 8px;"><h2 style="font-size:1.05rem;">🚚 Delivery Management</h2><button type="button" class="mini-btn" id="deliveryRefreshBtn">Refresh</button></div>
@@ -2139,8 +2115,47 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
     </section>
     </div>
     <div data-admin-panel="payments" hidden>
+    <section id="adminPlatformSettings" style="margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);">
+      <div class="section-head" style="padding:0 0 8px;"><h2 style="font-size:1.05rem;">⚙ Platform Settings</h2><button type="button" class="mini-btn" id="platformSettingsRefreshBtn">Refresh</button></div>
+      <p class="muted" style="font-size:.78rem;margin:0 0 12px;">Manage marketplace commission, seller payout rules, default currency and maintenance mode.</p>
+      <div id="platformSettingsNotice" class="muted" role="status" aria-live="polite" style="font-size:.8rem;margin:8px 0;">Loading platform settings…</div>
+      <form id="adminPlatformSettingsForm" style="display:grid;gap:10px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+          <label class="pcard-meta">Platform commission (%)<input name="commission_rate" type="number" min="0" max="100" step="0.1" required style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
+          <label class="pcard-meta">Seller balance hold (days)<input name="commission_hold_days" type="number" min="0" max="90" step="1" required style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
+          <label class="pcard-meta">Minimum seller payout (BDT ৳)<input name="min_payout_amount" type="number" min="1" max="10000000" step="1" required style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
+          <label class="pcard-meta">Default currency / country<select name="default_currency" required style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;">${Object.entries(CURRENCIES).map(([code,c])=>`<option value="${code}">${c.flag} ${c.country} (${code})</option>`).join('')}</select></label>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;"><input name="maintenance_mode" type="checkbox"> Maintenance mode</label>
+        <p class="muted" style="font-size:.75rem;margin:0;">Commission is earned when an order becomes Delivered. Maintenance mode restricts the storefront to administrators.</p>
+        <button type="submit" class="mini-btn" id="platformSettingsSaveBtn">Save Platform Settings</button>
+      </form>
+    </section>
+    <section id="adminPaymentSettings" style="margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);">
+      <div class="section-head" style="padding:0 0 8px;"><h2 style="font-size:1.05rem;">💳 Payment Settings</h2><button type="button" class="mini-btn" id="paymentSettingsRefreshBtn">Refresh</button></div>
+      <p class="muted" style="font-size:.78rem;margin:0 0 12px;">Configure which payment options buyers can see, merchant numbers and payment instructions. Online gateway settlement remains disabled until separately integrated and verified.</p>
+      <div id="paymentSettingsNotice" class="muted" role="status" aria-live="polite" style="font-size:.8rem;margin:8px 0;"></div>
+      <form id="adminPaymentSettingsForm" style="display:grid;gap:10px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
+          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="bkash_enabled"> Show bKash</label>
+          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="nagad_enabled"> Show Nagad</label>
+          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="card_enabled" disabled> Credit / Debit Card (gateway not integrated)</label>
+          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="rocket_enabled"> Show Rocket</label>
+          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="cod_enabled"> Show Cash on Delivery</label>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+          <label class="pcard-meta">bKash Merchant Number<input name="bkash_number" type="tel" maxlength="32" autocomplete="off" placeholder="Enter merchant number" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
+          <label class="pcard-meta">Nagad Merchant Number<input name="nagad_number" type="tel" maxlength="32" autocomplete="off" placeholder="Enter merchant number" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
+          <label class="pcard-meta">Rocket Merchant Number<input name="rocket_number" type="tel" maxlength="32" autocomplete="off" placeholder="Enter merchant number" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
+          <label class="pcard-meta">Card payment note<input name="card_note" type="text" maxlength="160" autocomplete="off" placeholder="Gateway setup pending" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
+        </div>
+        <label class="pcard-meta">Buyer payment instructions<textarea name="instructions" rows="3" maxlength="1000" placeholder="Payment instructions shown to buyers when configured" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></textarea></label>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><button type="submit" class="mini-btn" id="paymentSettingsSaveBtn">Save Payment Settings</button><span class="pcard-meta">Settings are stored in Supabase; never enter API secret keys here.</span></div>
+      </form>
+    </section>
+    </div>
     <div class="section-head" id="adminPaymentsAnchor" style="padding:14px 16px 0;">
-      <h2 style="font-size:1rem;">Payments</h2>
+      <h2 style="font-size:1rem;">Payment Settings &amp; Transactions</h2>
     </div>
     <div style="padding:8px 16px 0;display:flex;gap:8px;">
       <input id="adminPaymentSearch" type="text" placeholder="Search by order # or customer"
@@ -7301,6 +7316,31 @@ document.addEventListener('click',event=>{
   if(event.target?.closest('#paymentSettingsRefreshBtn')) loadAdminPaymentSettings();
 });
 
+async function loadAdminPlatformSettings(){
+ const form=$('#adminPlatformSettingsForm'),notice=$('#platformSettingsNotice');if(!form)return;if(notice)notice.textContent='Loading platform settings…';
+ const keys=['commission_rate','commission_hold_days','min_payout_amount','default_currency','maintenance_mode'];
+ const {data,error}=await sb.from('platform_settings').select('key,value').in('key',keys);
+ if(error){if(notice)notice.textContent='Could not load platform settings: '+error.message;return;}
+ const v=Object.fromEntries((data||[]).map(r=>[r.key,r.value]));
+ form.elements.namedItem('commission_rate').value=String(v.commission_rate??15);
+ form.elements.namedItem('commission_hold_days').value=String(v.commission_hold_days??7);
+ form.elements.namedItem('min_payout_amount').value=String(v.min_payout_amount??500);
+ form.elements.namedItem('default_currency').value=String(v.default_currency||state.currency||'BDT');
+ form.elements.namedItem('maintenance_mode').checked=String(v.maintenance_mode)==='true';
+ if(notice)notice.textContent='Platform settings loaded.';
+}
+async function saveAdminPlatformSettings(event){
+ event.preventDefault();const form=$('#adminPlatformSettingsForm'),notice=$('#platformSettingsNotice'),button=$('#platformSettingsSaveBtn');if(!form||!authState.user)return;
+ const rate=Number(form.elements.namedItem('commission_rate').value),hold=Number(form.elements.namedItem('commission_hold_days').value),min=Number(form.elements.namedItem('min_payout_amount').value),currency=form.elements.namedItem('default_currency').value,maintenance=form.elements.namedItem('maintenance_mode').checked;
+ if(!Number.isFinite(rate)||rate<0||rate>100||!Number.isInteger(hold)||hold<0||hold>90||!Number.isInteger(min)||min<1||!CURRENCIES[currency]){if(notice)notice.textContent='Enter valid commission, hold, payout and currency values.';toast('Please check the platform settings values.');return;}
+ if(button){button.disabled=true;button.textContent='Saving…';}if(notice)notice.textContent='Saving platform settings…';
+ try{const {error}=await sb.from('platform_settings').upsert([{key:'commission_rate',value:String(rate)},{key:'commission_trigger_status',value:'delivered'},{key:'commission_hold_days',value:String(hold)},{key:'min_payout_amount',value:String(min)},{key:'default_currency',value:currency},{key:'maintenance_mode',value:String(maintenance)}],{onConflict:'key'});if(error)throw error;V4.commissionRate=rate;localStorage.setItem('orhano_commission_rate',String(rate));if(notice)notice.textContent='Platform settings saved successfully.';toast('Platform settings saved');}
+ catch(err){if(notice)notice.textContent='Save failed: '+(err.message||'Please try again');toast('Could not save platform settings');}
+ finally{if(button){button.disabled=false;button.textContent='Save Platform Settings';}}
+}
+document.addEventListener('submit',event=>{if(event.target?.id==='adminPlatformSettingsForm')saveAdminPlatformSettings(event);});
+document.addEventListener('click',event=>{if(event.target?.closest('#platformSettingsRefreshBtn'))loadAdminPlatformSettings();});
+
 async function renderAdmin(){
   // Defense-in-depth: renderAdmin() no longer trusts that its caller already
   // verified admin access (checkAdminAccess does, but someone could call
@@ -7314,6 +7354,7 @@ async function renderAdmin(){
   const { data: selfProfile, error: selfErr } = await sb.from('profiles').select('role').eq('id', authState.user.id).single();
   if (selfErr || selfProfile?.role !== 'admin') return;
   await loadAdminPaymentSettings();
+  await loadAdminPlatformSettings();
   await loadAdminPaymentSubmissions();
   const {data:hiddenRows,error:hiddenErr}=await sb.from('admin_hidden_orders').select('order_id');
   if(hiddenErr){console.error('Hidden admin orders load failed:',hiddenErr);window.adminHiddenOrderIds=new Set();}
@@ -11302,11 +11343,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
     };
   }
 
-  // Add a safe admin settings action if the admin panel has a settings button.
-  document.addEventListener('click', e => {
-    const b=e.target.closest('[data-v4-admin-settings]');
-    if (b) openAdminSettings();
-  });
+  // Platform settings are now managed from the Payment Settings sidebar.
 
   // Cross-tab refresh for currency/session changes.
   window.addEventListener('storage', e => {

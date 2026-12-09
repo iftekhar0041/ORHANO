@@ -2216,7 +2216,24 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
     </div>
     <div class="admin-list" id="adminReviews"><p class="muted">Loading reviews…</p></div>
     </div>
-  <section data-admin-panel="procurement" hidden class="admin-module-placeholder"><h2>Procurement</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
+  <section data-admin-panel="procurement" hidden>
+  <div class="section-head" style="padding:14px 16px 0;"><h2 style="font-size:1rem;">Generate Purchase Orders</h2><button type="button" class="mini-btn" id="procurementRefresh">Refresh</button></div>
+  <p class="muted" style="padding:0 16px;font-size:.75rem;">Auto-generate purchase orders from confirmed seller orders. In ORHANO, Processing orders are treated as confirmed for this workflow. No order or inventory records are changed.</p>
+  <div style="margin:10px 16px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end;">
+    <label style="font-size:.75rem;">Select Vendor (Optional)<select id="procurementVendor" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);"><option value="">All Vendors</option></select></label>
+    <label style="font-size:.75rem;">From date<input id="procurementFrom" type="date" style="display:block;width:100%;margin-top:5px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);"></label>
+    <label style="font-size:.75rem;">To date<input id="procurementTo" type="date" style="display:block;width:100%;margin-top:5px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);"></label>
+    <button type="button" class="mini-btn" id="procurementApply" style="min-height:38px;">Apply filters</button>
+    <button type="button" id="procurementGenerateAll" style="min-height:38px;border:0;border-radius:8px;padding:8px 12px;background:#7047d7;color:white;font-weight:700;">Generate All Confirmed POs</button>
+  </div>
+  <div id="procurementNotice" class="muted" role="status" aria-live="polite" style="padding:0 16px;font-size:.78rem;">Loading confirmed orders…</div>
+  <div style="margin:10px 16px;border:1px solid var(--line);border-radius:12px;overflow:hidden;">
+    <div style="padding:12px;background:var(--card);"><strong style="font-size:.88rem;">Confirmed Orders Eligible for PO</strong><div class="muted" style="font-size:.7rem;">Select specific orders or generate purchase orders for all filtered confirmed orders.</div></div>
+    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.75rem;min-width:650px;"><thead><tr style="background:var(--card);text-align:left;"><th style="padding:10px;"><input type="checkbox" id="procurementSelectAll" aria-label="Select all orders"></th><th style="padding:10px;">Order ID</th><th style="padding:10px;">Order Date</th><th style="padding:10px;">Vendor</th><th style="padding:10px;">Items &amp; Quantities</th><th style="padding:10px;">Grand Total</th><th style="padding:10px;">Status</th></tr></thead><tbody id="procurementOrders"><tr><td colspan="7" style="padding:16px;">Loading…</td></tr></tbody></table></div>
+  </div>
+  <div style="padding:10px 16px;"><button type="button" class="mini-btn" id="procurementGenerateSelected">Generate Selected POs</button></div>
+  <div id="procurementOutput" style="padding:0 16px 20px;"></div>
+</section>
 <section data-admin-panel="reports" hidden class="admin-module-placeholder"><h2>Reports</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
 <section data-admin-panel="campaign" hidden class="admin-module-placeholder"><h2>Campaign</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
 <section data-admin-panel="customization" hidden class="admin-module-placeholder"><h2>Customization</h2><p>This section is being connected to its live ORHANO Seller Centre data and permissions. Existing modules remain unchanged.</p></section>
@@ -11748,5 +11765,78 @@ init();
   activate(initial ? initial.dataset.adminJump : 'overview');
 })();
 </script>
+<script>
+(function(){
+  const root=document.getElementById('view-admin');if(!root||root.dataset.procurementReady==='1')return;root.dataset.procurementReady='1';
+  const $=id=>document.getElementById(id);
+  let allRows=[],filteredRows=[],selected=new Set(),vendorNames={};
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money=v=>'৳'+(Number(v)||0).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2});
+  function notice(s,bad=false){const n=$('procurementNotice');if(n){n.textContent=s;n.style.color=bad?'#c0392b':'var(--muted)';}}
+  async function load(){
+    if(!window.sb||!window.authState?.user){notice('Admin sign-in is required to load procurement orders.',true);return;}
+    notice('Loading confirmed seller orders…');
+    const {data:orders,error}=await sb.from('orders').select('id,user_id,total,status,created_at').eq('status','processing').order('created_at',{ascending:false});
+    if(error){notice('Could not load eligible orders: '+error.message,true);return;}
+    const ids=(orders||[]).map(x=>x.id);
+    if(!ids.length){allRows=[];filteredRows=[];selected.clear();render();notice('No confirmed (Processing) orders are currently eligible for purchase orders.');return;}
+    const {data:items,error:itemErr}=await sb.from('order_items').select('id,order_id,product_id,quantity,price_at_purchase,seller_id').in('order_id',ids);
+    if(itemErr){notice('Could not load order items: '+itemErr.message,true);return;}
+    const productIds=[...new Set((items||[]).map(x=>x.product_id).filter(Boolean))];
+    const sellerIds=[...new Set((items||[]).map(x=>x.seller_id).filter(Boolean))];
+    const [{data:products,error:prodErr},{data:sellers,error:sellerErr}]=await Promise.all([
+      productIds.length?sb.from('products').select('id,name').in('id',productIds):Promise.resolve({data:[],error:null}),
+      sellerIds.length?sb.from('profiles').select('id,full_name').in('id',sellerIds):Promise.resolve({data:[],error:null})
+    ]);
+    if(prodErr||sellerErr){notice('Could not load vendor or product details: '+(prodErr||sellerErr).message,true);return;}
+    const pm=new Map((products||[]).map(x=>[String(x.id),x.name]));
+    vendorNames=Object.fromEntries((sellers||[]).map(x=>[x.id,x.full_name||'Seller']));
+    allRows=(orders||[]).map(o=>{
+      const oi=(items||[]).filter(x=>String(x.order_id)===String(o.id));
+      const grouped=new Map();
+      oi.forEach(x=>{const sid=x.seller_id||'unassigned';if(!grouped.has(sid))grouped.set(sid,[]);grouped.get(sid).push({...x,product_name:pm.get(String(x.product_id))||('Product #'+x.product_id)});});
+      return {...o,vendors:[...grouped.entries()].map(([seller_id,lines])=>({seller_id,name:vendorNames[seller_id]||'Unassigned vendor',lines,total:lines.reduce((a,x)=>a+Number(x.price_at_purchase||0)*Number(x.quantity||0),0)}))};
+    }).filter(x=>x.vendors.length);
+    const sel=$('procurementVendor');if(sel){const prior=sel.value;sel.innerHTML='<option value="">All Vendors</option>'+[...new Set(allRows.flatMap(r=>r.vendors.map(v=>v.seller_id)))].map(id=>'<option value="'+esc(id)+'">'+esc(vendorNames[id]||'Unassigned vendor')+'</option>').join('');sel.value=prior;}
+    selected.clear();apply();
+  }
+  function apply(){
+    const vendor=$('procurementVendor')?.value||'',from=$('procurementFrom')?.value||'',to=$('procurementTo')?.value||'';
+    filteredRows=allRows.filter(o=>(!from||o.created_at.slice(0,10)>=from)&&(!to||o.created_at.slice(0,10)<=to)&&(!vendor||o.vendors.some(v=>v.seller_id===vendor)));
+    const valid=new Set(filteredRows.map(x=>String(x.id)));selected=new Set([...selected].filter(x=>valid.has(x)));render();
+    notice(filteredRows.length+' confirmed order(s) available for purchase orders.');
+  }
+  function render(){
+    const body=$('procurementOrders');if(!body)return;
+    body.innerHTML=filteredRows.length?filteredRows.map(o=>{
+      const vendors=o.vendors.filter(v=>!$('procurementVendor')?.value||v.seller_id===$('procurementVendor').value);
+      const lines=vendors.flatMap(v=>v.lines.map(x=>esc(x.product_name)+' × '+Number(x.quantity||0))).join('<br>');
+      const total=vendors.reduce((a,v)=>a+v.total,0);
+      return '<tr style="border-top:1px solid var(--line);"><td style="padding:10px;"><input type="checkbox" data-procurement-order="'+esc(o.id)+'" '+(selected.has(String(o.id))?'checked':'')+'></td><td style="padding:10px;">#'+esc(o.id)+'</td><td style="padding:10px;">'+esc(new Date(o.created_at).toLocaleString())+'</td><td style="padding:10px;">'+esc(vendors.map(v=>v.name).join(', '))+'</td><td style="padding:10px;">'+lines+'</td><td style="padding:10px;">'+money(total)+'</td><td style="padding:10px;">Processing</td></tr>';
+    }).join(''):'<tr><td colspan="7" style="padding:18px;text-align:center;color:var(--muted);">No confirmed orders found for the selected filters.</td></tr>';
+    const sa=$('procurementSelectAll');if(sa)sa.checked=filteredRows.length>0&&filteredRows.every(x=>selected.has(String(x.id)));
+  }
+  function generate(useSelected){
+    const rows=filteredRows.filter(o=>!useSelected||selected.has(String(o.id)));
+    if(!rows.length){notice(useSelected?'Select at least one order first.':'No eligible confirmed orders to generate.',true);return;}
+    const groups=new Map();
+    rows.forEach(o=>o.vendors.forEach(v=>{if($('procurementVendor')?.value&&v.seller_id!==$('procurementVendor').value)return;const key=v.seller_id;if(!groups.has(key))groups.set(key,{name:v.name,orders:[],total:0});const g=groups.get(key);g.orders.push({order:o,lines:v.lines});g.total+=v.total;}));
+    const out=$('procurementOutput');out.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;"><strong>Generated Purchase Orders ('+groups.size+' vendor(s))</strong><button type="button" class="mini-btn" id="procurementPrint">Print / Save PDF</button></div>'+[...groups.entries()].map(([id,g],i)=>'<article style="border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;background:var(--card);"><div style="display:flex;justify-content:space-between;gap:8px;"><div><strong>Purchase Order #PO-'+new Date().getFullYear()+'-'+String(i+1).padStart(4,'0')+'</strong><div class="muted" style="font-size:.75rem;">Vendor: '+esc(g.name)+'</div></div><strong>'+money(g.total)+'</strong></div>'+g.orders.map(x=>'<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:8px;"><strong>Order #'+esc(x.order.id)+'</strong><div class="muted" style="font-size:.72rem;">'+esc(new Date(x.order.created_at).toLocaleString())+'</div>'+x.lines.map(l=>'<div style="display:flex;justify-content:space-between;gap:8px;font-size:.78rem;padding:4px 0;"><span>'+esc(l.product_name)+' × '+Number(l.quantity)+'</span><span>'+money(Number(l.price_at_purchase)*Number(l.quantity))+'</span></div>').join('')+'</div>').join('')+'</article>').join('');
+    $('procurementPrint')?.addEventListener('click',()=>window.print());
+    notice('Generated '+groups.size+' purchase order(s) for '+rows.length+' selected order(s). Preview only; no order status, stock, or payment data was changed.');
+    out.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  $('procurementRefresh')?.addEventListener('click',load);$('procurementApply')?.addEventListener('click',apply);
+  $('procurementGenerateAll')?.addEventListener('click',()=>generate(false));$('procurementGenerateSelected')?.addEventListener('click',()=>generate(true));
+  $('procurementSelectAll')?.addEventListener('change',e=>{filteredRows.forEach(x=>{if(e.target.checked)selected.add(String(x.id));else selected.delete(String(x.id));});render();});
+  $('procurementOrders')?.addEventListener('change',e=>{const cb=e.target.closest('[data-procurement-order]');if(!cb)return;const id=cb.dataset.procurementOrder;if(cb.checked)selected.add(id);else selected.delete(id);render();});
+  let loaded=false;const watch=()=>{const panel=root.querySelector('[data-admin-panel="procurement"]');if(root.classList.contains('active')&&panel&&!panel.hidden&&!loaded){loaded=true;load().catch(e=>{loaded=false;notice('Procurement load failed: '+(e?.message||e),true);});}};
+  const obs=new MutationObserver(watch);obs.observe(root,{attributes:true,subtree:true,attributeFilter:['class','hidden']});root.addEventListener('click',e=>{if(e.target.closest('[data-admin-jump="procurement"]'))setTimeout(watch,0);});
+  if(root.classList.contains('active'))setTimeout(watch,0);
+})();
+</script>
+<style>
+@media print{body *{visibility:hidden!important}#procurementOutput,#procurementOutput *{visibility:visible!important}#procurementOutput{position:absolute;left:0;top:0;width:100%;padding:0!important}#procurementOutput article{break-inside:avoid;border:1px solid #999!important;background:#fff!important;color:#111!important}#procurementOutput .muted{color:#555!important}#procurementPrint{display:none!important}}
+</style>
 </body>
 </html>

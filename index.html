@@ -11914,8 +11914,7 @@ async function loadLiveStorefrontPromos(){
     const admin=getAdmin();
     if(!activate(admin,button.dataset.adminJump))return;
     event.preventDefault();
-    event.stopPropagation();
-    if(typeof event.stopImmediatePropagation==='function')event.stopImmediatePropagation();
+    // Keep bubbling enabled so Admin module loaders and feature handlers can run.
   },true);
   function initialize(){
     const admin=getAdmin();

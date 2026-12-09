@@ -12148,9 +12148,12 @@ async function loadLiveStorefrontPromos(){
   const form=e.target.closest('[data-admin-profile-form]');if(!form)return;e.preventDefault();const name=String(new FormData(form).get('full_name')||'').trim();if(!name){toast('Enter your name first.');return;}
   const btn=form.querySelector('button[type="submit"]');btn.disabled=true;try{const {data:userResult,error:userError}=await sb.auth.getUser();if(userError)throw userError;const {error}=await sb.from('profiles').update({full_name:name}).eq('id',userResult.user.id);if(error)throw error;toast('Profile updated.');}catch(err){toast('Profile update failed: '+(err?.message||err));}finally{btn.disabled=false;}
  });
- const observer=new MutationObserver(()=>{root.querySelectorAll('[data-admin-panel]:not([hidden])').forEach(panel=>{const key=panel.dataset.adminPanel;if(panel.classList.contains('admin-functional-panel')&&panel.dataset.moduleLoaded!=='1'){panel.dataset.moduleLoaded='1';loadModule(key).catch(()=>{panel.dataset.moduleLoaded='0';});}});});
+ const ensureModuleLoaded=panel=>{if(!panel||!panel.classList.contains('admin-functional-panel'))return;const key=panel.dataset.adminPanel;if(panel.dataset.moduleLoading==='1')return;panel.dataset.moduleLoading='1';panel.dataset.moduleLoaded='1';loadModule(key).catch(err=>{note(el('adminModuleBody-'+key),'Could not load this module: '+(err?.message||err),true);}).finally(()=>{panel.dataset.moduleLoading='0';});};
+ const nav=root.querySelector('.admin-modern-nav');
+ if(nav)nav.addEventListener('click',e=>{const b=e.target.closest('button[data-admin-jump]');if(!b)return;const key=b.dataset.adminJump;const panel=root.querySelector('[data-admin-panel="'+key+'"]');ensureModuleLoaded(panel);},true);
+ const observer=new MutationObserver(()=>{root.querySelectorAll('[data-admin-panel]:not([hidden])').forEach(panel=>{if(panel.classList.contains('admin-functional-panel')&&panel.dataset.moduleLoaded!=='1')ensureModuleLoaded(panel);});});
  observer.observe(root,{subtree:true,attributes:true,attributeFilter:['hidden']});
- root.addEventListener('click',e=>{const b=e.target.closest('[data-admin-jump]');if(!b)return;const key=b.dataset.adminJump;const panel=root.querySelector('[data-admin-panel="'+key+'"]');if(panel?.classList.contains('admin-functional-panel')){panel.dataset.moduleLoaded='1';loadModule(key);}});
+ root.addEventListener('click',e=>{const b=e.target.closest('[data-admin-jump]');if(!b)return;const panel=root.querySelector('[data-admin-panel="'+b.dataset.adminJump+'"]');if(panel?.classList.contains('admin-functional-panel')&&panel.dataset.moduleLoaded!=='1')ensureModuleLoaded(panel);});
 })();
 </script>
 

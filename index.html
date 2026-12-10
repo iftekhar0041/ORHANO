@@ -2187,23 +2187,7 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       <div class="section-head" style="padding:0 0 8px;"><h2 style="font-size:1.05rem;">💳 Payment Settings</h2><button type="button" class="mini-btn" id="paymentSettingsRefreshBtn">Refresh</button></div>
       <p class="muted" style="font-size:.78rem;margin:0 0 12px;">Configure which payment options buyers can see, merchant numbers and payment instructions. Online gateway settlement remains disabled until separately integrated and verified.</p>
       <div id="paymentSettingsNotice" class="muted" role="status" aria-live="polite" style="font-size:.8rem;margin:8px 0;"></div>
-      <form id="adminPaymentSettingsForm" style="display:grid;gap:10px;">
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
-          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="bkash_enabled"> Show bKash</label>
-          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="nagad_enabled"> Show Nagad</label>
-          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="card_enabled" disabled> Credit / Debit Card (gateway not integrated)</label>
-          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="rocket_enabled"> Show Rocket</label>
-          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="cod_enabled"> Show Cash on Delivery</label>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
-          <label class="pcard-meta">bKash Merchant Number<input name="bkash_number" type="tel" maxlength="32" autocomplete="off" placeholder="Enter merchant number" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
-          <label class="pcard-meta">Nagad Merchant Number<input name="nagad_number" type="tel" maxlength="32" autocomplete="off" placeholder="Enter merchant number" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
-          <label class="pcard-meta">Rocket Merchant Number<input name="rocket_number" type="tel" maxlength="32" autocomplete="off" placeholder="Enter merchant number" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
-          <label class="pcard-meta">Card payment note<input name="card_note" type="text" maxlength="160" autocomplete="off" placeholder="Gateway setup pending" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></label>
-        </div>
-        <label class="pcard-meta">Buyer payment instructions<textarea name="instructions" rows="3" maxlength="1000" placeholder="Payment instructions shown to buyers when configured" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;"></textarea></label>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><button type="submit" class="mini-btn" id="paymentSettingsSaveBtn">Save Payment Settings</button><span class="pcard-meta">Settings are stored in Supabase; never enter API secret keys here.</span></div>
-      </form>
+      <form id="adminPaymentSettingsForm" style="display:grid;gap:10px;"><div id="paymentMethodManager"></div><button type="submit" class="mini-btn" id="paymentSettingsSaveBtn">✓ Save Changes</button></form>
     </section>
     <div class="section-head" id="adminPaymentsAnchor" style="padding:14px 16px 0;">
       <h2 style="font-size:1rem;">Payment Settings &amp; Transactions</h2>
@@ -7334,61 +7318,29 @@ async function readPublicPaymentSettings(){
     return cfg;
   } catch(e){ console.warn('Payment settings format invalid'); return {...ORHANO_PAYMENT_DEFAULTS}; }
 }
-async function loadAdminPaymentSettings(){
-  const form=$('#adminPaymentSettingsForm');
-  const notice=$('#paymentSettingsNotice');
-  if(!form) return;
-  if(notice) notice.textContent='Loading payment settings…';
-  const {data,error}=await sb.from('platform_settings').select('value').eq('key',ORHANO_PAYMENT_SETTINGS_KEY).maybeSingle();
-  let cfg={...ORHANO_PAYMENT_DEFAULTS};
-  if(!error && data?.value){try{cfg={...cfg,...JSON.parse(data.value)};}catch(e){}}
-  // Keep the unsupported card option visibly disabled; never trust an old saved flag.
-  cfg.card_enabled=false;
-  if(!String(cfg.rocket_number||'').trim()) cfg.rocket_enabled=false;
-  Object.entries(cfg).forEach(([key,value])=>{
-    const field=form.elements.namedItem(key);
-    if(!field) return;
-    if(field.type==='checkbox') field.checked=value===true;
-    else field.value=String(value??'');
-  });
-  const cardField=form.elements.namedItem('card_enabled');
-  if(cardField) cardField.disabled=true;
-  if(notice) notice.textContent=error?'Could not load saved settings. Check Admin permission.':'Payment settings loaded.';
+const PAYMENT_PROVIDER_NAMES=['Bkash','Nagad','Rocket','SSI Commerz','Aamarpay','Upay','Pay Station','EPS','Binance','ZiniPay','ShurjoPay'];
+function normalisePaymentMethods(cfg){
+ const old=Array.isArray(cfg.payment_methods)?cfg.payment_methods:[]; if(old.length)return old;
+ const list=[{id:'cod',provider:'Cash On Delivery',payment_type:'Cash On Delivery',enabled:cfg.cod_enabled!==false}];
+ ['bkash','nagad','rocket'].forEach(p=>{if(cfg[p+'_enabled']||cfg[p+'_number'])list.push({id:p,provider:p==='bkash'?'Bkash':p==='nagad'?'Nagad':'Rocket',payment_type:'Sent Money (Manual)',enabled:!!cfg[p+'_enabled'],account_number:cfg[p+'_number']||'',instructions:cfg.instructions||''});}); return list;
 }
-async function saveAdminPaymentSettings(event){
-  event.preventDefault();
-  const form=$('#adminPaymentSettingsForm');
-  const notice=$('#paymentSettingsNotice');
-  if(!form||!authState.user) return;
-  const cfg={};
-  Object.keys(ORHANO_PAYMENT_DEFAULTS).forEach(key=>{
-    const field=form.elements.namedItem(key);
-    cfg[key]=field ? (field.type==='checkbox'?field.checked:String(field.value||'').trim()) : ORHANO_PAYMENT_DEFAULTS[key];
-  });
-  cfg.card_enabled=false;
-  for(const method of ['bkash','nagad','rocket']){
-    if(cfg[method+'_enabled'] && !String(cfg[method+'_number']||'').trim()){
-      if(notice) notice.textContent='Enable '+method+' only after adding its receiving number.';
-      toast('Add the '+method+' receiving number before enabling it.');
-      return;
-    }
-  }
-  const button=$('#paymentSettingsSaveBtn');
-  if(button){button.disabled=true;button.textContent='Saving…';}
-  if(notice) notice.textContent='Saving…';
-  try{
-    const {error}=await sb.from('platform_settings').upsert({key:ORHANO_PAYMENT_SETTINGS_KEY,value:JSON.stringify(cfg),updated_at:new Date().toISOString()},{onConflict:'key'});
-    if(error) throw error;
-    if(notice) notice.textContent='Payment settings saved successfully. Buyer checkout options will use these settings.';
-    toast('Payment settings saved');
-  }catch(error){
-    console.error('Payment settings save failed:',error);
-    if(notice) notice.textContent='Save failed: '+(error.message||'Please try again');
-    toast('Could not save payment settings');
-  }finally{
-    if(button){button.disabled=false;button.textContent='Save Payment Settings';}
-  }
+function renderPaymentMethodManager(){
+ const host=$('#paymentMethodManager'),list=window.orhanoPaymentMethods||[];if(!host)return;const active=list.find(m=>m.id===window.orhanoActivePaymentMethod)||list[0];
+ const escp=v=>escapeHtml(String(v??''));
+ host.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px;">'+list.map(m=>'<div style="position:relative"><button type="button" data-pm-open="'+escp(m.id)+'" style="width:100%;min-height:70px;padding:12px 34px 12px 10px;text-align:left;border:1px solid '+(m.id===active?.id?'#9b83d1':'var(--line)')+';border-radius:8px;background:var(--card)"><b>'+(m.enabled?'🟢':'⚪')+'　'+escp(m.provider)+'</b><small style="display:block;margin:6px 0 0 24px">Show Setting Form　⌄</small></button>'+(m.provider==='Cash On Delivery'?'':'<button type="button" data-pm-delete="'+escp(m.id)+'" style="position:absolute;right:5px;top:4px;border:0;background:transparent;color:#c44;font-size:20px">×</button>')+'</div>').join('')+'<button type="button" id="pmAdd" style="min-height:70px;border:1px dashed #888;border-radius:8px;background:var(--card)">＋<br>Add New Payment Method</button></div>'+
+ (active?'<div style="display:grid;gap:12px;max-width:560px">'+
+ '<label class="pcard-meta">Select Provider<select name="pm_provider" style="display:block;width:100%;padding:10px;margin-top:5px">'+[...PAYMENT_PROVIDER_NAMES,'Cash On Delivery'].map(p=>'<option '+(active.provider===p?'selected':'')+'>'+p+'</option>').join('')+'</select></label>'+
+ '<label class="pcard-meta">Select Payment Type<select name="pm_type" style="display:block;width:100%;padding:10px;margin-top:5px"><option>Sent Money (Manual)</option><option '+(active.payment_type==='Bkash Api (Automatic Payment)'?'selected':'')+'>Bkash Api (Automatic Payment)</option><option '+(active.payment_type==='Payment Gateway (Automatic)'?'selected':'')+'>Payment Gateway (Automatic)</option><option '+(active.payment_type==='Cash On Delivery'?'selected':'')+'>Cash On Delivery</option></select></label>'+
+ '<label class="pcard-meta">Is Production Api?<select name="pm_production" style="display:block;width:100%;padding:10px;margin-top:5px"><option value="false">No (Sandbox)</option><option value="true" '+(active.is_production?'selected':'')+'>Yes (Production)</option></select></label>'+
+ ['Merchant ID / Username / Store ID|merchant_id','Merchant Key / Password / Store Password / Signature Key|merchant_key','API Key|api_key','Secret Key|secret_key','Account Number|account_number'].map(z=>{const a=z.split('|');return '<label class="pcard-meta">'+a[0]+'<input name="pm_'+a[1]+'" value="'+escp(active[a[1]]||'')+'" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;padding:10px;margin-top:5px"></label>';}).join('')+
+ '<label class="pcard-meta">Payment Instruction<textarea name="pm_instructions" rows="5" style="display:block;width:100%;box-sizing:border-box;padding:10px;margin-top:5px">'+escp(active.instructions||'')+'</textarea></label><label><input type="checkbox" name="pm_enabled" '+(active.enabled?'checked':'')+'> Enable this payment method</label></div>':'');
+ const collect=()=>{if(!active)return;const g=n=>host.querySelector('[name="'+n+'"]');active.provider=g('pm_provider').value;active.payment_type=g('pm_type').value;active.is_production=g('pm_production').value==='true';['merchant_id','merchant_key','api_key','secret_key','account_number'].forEach(k=>active[k]=g('pm_'+k).value);active.instructions=g('pm_instructions').value;active.enabled=g('pm_enabled').checked;};
+ host.querySelectorAll('[data-pm-open]').forEach(b=>b.onclick=()=>{collect();window.orhanoActivePaymentMethod=b.dataset.pmOpen;renderPaymentMethodManager();});
+ host.querySelector('#pmAdd').onclick=()=>{collect();const id='pm-'+Date.now().toString(36);list.push({id,provider:'Bkash',payment_type:'Sent Money (Manual)',enabled:false});window.orhanoActivePaymentMethod=id;renderPaymentMethodManager();};
+ host.querySelectorAll('[data-pm-delete]').forEach(b=>b.onclick=()=>{const m=list.find(x=>x.id===b.dataset.pmDelete);if(!m||!confirm('Delete '+m.provider+' payment method?'))return;collect();window.orhanoPaymentMethods=list.filter(x=>x.id!==m.id);window.orhanoActivePaymentMethod=window.orhanoPaymentMethods[0]?.id;renderPaymentMethodManager();});
 }
+async function loadAdminPaymentSettings(){const form=$('#adminPaymentSettingsForm'),notice=$('#paymentSettingsNotice');if(!form)return;if(notice)notice.textContent='Loading payment settings…';const {data,error}=await sb.from('platform_settings').select('value').eq('key',ORHANO_PAYMENT_SETTINGS_KEY).maybeSingle();let cfg={...ORHANO_PAYMENT_DEFAULTS};if(!error&&data?.value){try{cfg={...cfg,...(typeof data.value==='string'?JSON.parse(data.value):data.value)};}catch(e){}}window.orhanoPaymentMethods=normalisePaymentMethods(cfg);window.orhanoActivePaymentMethod=window.orhanoPaymentMethods[0]?.id;renderPaymentMethodManager();if(notice)notice.textContent=error?'Could not load saved settings. Check Admin permission.':'Payment settings loaded.';}
+async function saveAdminPaymentSettings(event){event.preventDefault();const host=$('#paymentMethodManager'),notice=$('#paymentSettingsNotice'),list=window.orhanoPaymentMethods||[];const active=list.find(m=>m.id===window.orhanoActivePaymentMethod);if(active){const g=n=>host.querySelector('[name="'+n+'"]');active.provider=g('pm_provider').value;active.payment_type=g('pm_type').value;active.is_production=g('pm_production').value==='true';['merchant_id','merchant_key','api_key','secret_key','account_number'].forEach(k=>active[k]=g('pm_'+k).value);active.instructions=g('pm_instructions').value;active.enabled=g('pm_enabled').checked;}const cfg={...ORHANO_PAYMENT_DEFAULTS,payment_methods:list,cod_enabled:!!list.find(m=>m.provider==='Cash On Delivery'&&m.enabled)};['bkash','nagad','rocket'].forEach(p=>{const m=list.find(x=>String(x.provider).toLowerCase()===p);cfg[p+'_enabled']=!!m?.enabled&&!!m.account_number;cfg[p+'_number']=m?.account_number||'';});cfg.instructions=active?.instructions||'';const btn=$('#paymentSettingsSaveBtn');if(btn){btn.disabled=true;btn.textContent='Saving…';}try{const {error}=await sb.from('platform_settings').upsert({key:ORHANO_PAYMENT_SETTINGS_KEY,value:JSON.stringify(cfg),updated_at:new Date().toISOString()},{onConflict:'key'});if(error)throw error;if(notice)notice.textContent='Payment methods saved successfully.';toast('Payment methods saved');}catch(e){if(notice)notice.textContent='Save failed: '+(e.message||e);toast('Could not save payment methods');}finally{if(btn){btn.disabled=false;btn.textContent='✓ Save Changes';}}}
 document.addEventListener('submit',event=>{
   if(event.target?.id==='adminPaymentSettingsForm') saveAdminPaymentSettings(event);
 });

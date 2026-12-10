@@ -12427,9 +12427,17 @@ async function loadLiveStorefrontPromos(){
    root.classList.remove('is-editing');
    editor.hidden=true;active=null;
    /* First Back returns to the Settings hub; the next Back exits to the prior sidebar panel. */
-   if(fullscreenHeader)fullscreenHeader.dataset.backMode='previous-panel';
    const settingsPanel=setAdminPanel('settings');
-   if(settingsPanel){settingsPanel.hidden=false;root.hidden=false;settingsPanel.classList.add('orhano-panel-fullscreen');}
+   if(settingsPanel){
+     settingsPanel.hidden=false;root.hidden=false;
+     settingsPanel.classList.add('orhano-panel-fullscreen');
+     settingsPanel.classList.remove('orhano-settings-fullview');
+   }
+   if(fullscreenHeader){
+     fullscreenHeader.dataset.backMode='previous-panel';
+     const heading=fullscreenHeader.querySelector('strong');
+     if(heading)heading.textContent='Settings';
+   }
    window.scrollTo({top:0,behavior:'instant'});
  }
  function enterFullscreen(panel,label){
@@ -12440,14 +12448,24 @@ async function loadLiveStorefrontPromos(){
    setAdminPanel(key);
    admin.classList.add('orhano-fullscreen-active');
    panel.classList.add('orhano-panel-fullscreen');
+   // Reuse the single Back header created by the Admin navigation controller.
+   // Creating another header here produced two "Settings" rows and the lower
+   // arrow had no working handler.
+   fullscreenHeader=panel.querySelector(':scope > .orhano-settings-fullscreen-head')
+     ||admin.querySelector(':scope > .orhano-settings-fullscreen-head');
    if(!fullscreenHeader){
      fullscreenHeader=document.createElement('div');
      fullscreenHeader.className='orhano-settings-fullscreen-head';
      fullscreenHeader.innerHTML='<button type="button" aria-label="Back">‹</button><strong></strong>';
+     fullscreenHeader.querySelector('button').addEventListener('click',leaveFullscreen);
+     panel.prepend(fullscreenHeader);
+   }else if(fullscreenHeader.parentElement!==panel){
+     fullscreenHeader.remove();
      panel.prepend(fullscreenHeader);
    }
    fullscreenHeader.dataset.backMode='settings-editor';
-   fullscreenHeader.querySelector('strong').textContent=label||'Settings';
+   const heading=fullscreenHeader.querySelector('strong');
+   if(heading)heading.textContent=label||'Settings';
    panel.scrollTop=0;
  }
  function render(){const q=(search.value||'').trim().toLowerCase();cards.innerHTML=M.filter(m=>(m.name+' '+m.desc).toLowerCase().includes(q)).map(m=>'<button type="button" class="orhano-settings-card" data-settings-module="'+m.id+'" style="background:'+m.bg+'"><span class="orhano-settings-icon" style="color:'+m.fg+'">'+m.icon+'</span><span class="orhano-settings-copy"><strong>'+esc(m.name)+'</strong><small>Manage →</small></span></button>').join('')||'<p class="muted">No matching settings.</p>';}

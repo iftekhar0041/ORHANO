@@ -12450,7 +12450,11 @@ async function loadLiveStorefrontPromos(){
  if(window.__orhanoSettingsModulesV2)return;
  const root=document.getElementById('orhanoSettingsHub');if(!root)return;
  window.__orhanoSettingsModulesV2=true;
- const $=id=>root.querySelector('#'+id),cards=$('orhanoSettingsCards'),editor=$('orhanoSettingsEditor'),form=$('orhanoSettingsEditorForm'),title=$('orhanoSettingsEditorTitle'),note=$('orhanoSettingsEditorNote'),status=$('orhanoSettingsStatus'),save=$('orhanoSettingsSave'),search=$('orhanoSettingsSearch');
+ // This module runs in its own IIFE: keep its helpers local instead of relying
+ // on similarly named helpers inside the separate Settings navigation script.
+ const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const settingKey=id=>'settings_module_'+id.replace(/-/g,'_');
+ const $=id=>root.querySelector('#'+id),cards=$('orhanoSettingsCards'),editor=$('orhanoSettingsEditor'),form=$('orhanoSettingsEditorForm'),title=$('orhanoSettingsEditorTitle'),note=$('orhanoSettingsEditorNote'),status=$('orhanoSettingsStatus'),save=$('orhanoSettingsSave')||{disabled:false},search=$('orhanoSettingsSearch');
  const M=[
  {id:'delivery-charge',name:'Delivery Charge',icon:'🚚',bg:'#edf2ff',fg:'#3987df',desc:'Delivery types, location-based charges and dynamic weight slabs',fields:[]},
  {id:'invoice-setting',name:'Invoice Setting',icon:'▤',bg:'#e2f5ff',fg:'#13a7d1',desc:'Invoice identity and footer',fields:[['store_name','Store name','text'],['address','Business address','area'],['phone','Contact phone','text'],['prefix','Invoice number prefix','text'],['footer','Invoice footer note','area'],['show_logo','Show store logo','check']]},

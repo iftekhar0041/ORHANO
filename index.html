@@ -12855,7 +12855,7 @@ function renderCourierSettings(){
   const toggle=event.target.closest?.('#view-admin #orhanoReportsToggle');
   if(toggle){const {submenu}=parts();if(!submenu)return;const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;event.preventDefault();event.stopImmediatePropagation();return;}
   const item=event.target.closest?.('#view-admin #orhanoReportsSubmenu button[data-report-subfolder]');
-  if(item){const {submenu}=parts();submenu?.querySelectorAll('button').forEach(b=>{const active=b===item;b.classList.toggle('is-active',active);if(active)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');});collapse();return;}
+  if(item){const {toggle,submenu}=parts();submenu?.querySelectorAll('button').forEach(b=>{const active=b===item;b.classList.toggle('is-active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(toggle&&submenu){toggle.setAttribute('aria-expanded','true');submenu.hidden=false;}event.stopPropagation();return;}
   if(event.target.closest?.('#view-admin .admin-modern-nav button[data-admin-jump]'))collapse();
  });
 })();

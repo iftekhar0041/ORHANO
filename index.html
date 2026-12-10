@@ -1927,7 +1927,15 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
         <button type="button" data-proc-sidebar-tab="8">Vendor Payments History</button>
       </div>
       <button type="button" data-admin-jump="procurement" id="orhanoProcurementPanelTrigger" style="display:none!important" aria-hidden="true" tabindex="-1">Open Procurement</button>
-      <button type="button" data-admin-jump="reports">▤ <span>Reports</span></button>
+      <button type="button" class="orhano-procurement-toggle" id="orhanoReportsToggle" aria-expanded="false" aria-controls="orhanoReportsSubmenu">▤ <span>Reports</span><span class="orhano-procurement-chevron" aria-hidden="true">⌄</span></button>
+      <div id="orhanoReportsSubmenu" class="orhano-procurement-submenu" hidden>
+        <button type="button" data-admin-jump="reports" data-report-subfolder="vendor-sales-details">Vendor Wise Sales Details</button>
+        <button type="button" data-admin-jump="reports" data-report-subfolder="payment-report">Payment Report</button>
+        <button type="button" data-admin-jump="reports" data-report-subfolder="vendor-sales-summary">Vendor Wise Sales Summary</button>
+        <button type="button" data-admin-jump="reports" data-report-subfolder="nbr-sales-report">NBR Sales Report</button>
+        <button type="button" data-admin-jump="reports" data-report-subfolder="return-report">Return Report</button>
+        <button type="button" data-admin-jump="reports" data-report-subfolder="stock-report">Stock Report</button>
+      </div>
       <button type="button" data-admin-jump="campaign">◈ <span>Campaign</span></button>
 
       <button type="button" data-admin-jump="settings">⚙ <span>Settings</span></button>
@@ -12829,6 +12837,21 @@ function renderCourierSettings(){
   if(target.closest('[data-dc-save]')||target.closest('[data-sms-save]')){e.preventDefault();saveModule();return;}
  });
  render();status.textContent='20 settings modules ready.';
+})();
+</script>
+<script id="orhano-reports-sidebar-accordion">
+(()=> {
+ if(document.documentElement.dataset.orhanoReportsDelegated==='1')return;
+ document.documentElement.dataset.orhanoReportsDelegated='1';
+ const parts=()=>({toggle:document.getElementById('orhanoReportsToggle'),submenu:document.getElementById('orhanoReportsSubmenu')});
+ const collapse=()=>{const {toggle,submenu}=parts();if(!toggle||!submenu)return;toggle.setAttribute('aria-expanded','false');submenu.hidden=true;submenu.style.removeProperty('display');};
+ document.addEventListener('click',event=>{
+  const toggle=event.target.closest?.('#orhanoReportsToggle');
+  if(toggle){const {submenu}=parts();if(!submenu)return;const open=!!submenu.hidden;toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;submenu.style.setProperty('display',open?'block':'none','important');event.preventDefault();event.stopImmediatePropagation();return;}
+  const item=event.target.closest?.('#orhanoReportsSubmenu button[data-report-subfolder]');
+  if(item){const {submenu}=parts();submenu?.querySelectorAll('button').forEach(b=>b.classList.toggle('is-active',b===item));collapse();return;}
+  if(event.target.closest?.('#view-admin button[data-admin-jump]'))collapse();
+ });
 })();
 </script>
 <script id="orhano-call-centre-sidebar-accordion">

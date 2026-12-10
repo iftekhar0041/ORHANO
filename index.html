@@ -2146,7 +2146,8 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
  </section>
 </section>
 <style>
-#view-admin [data-admin-panel="settings"].orhano-settings-fullview>:not(#orhanoSettingsHub){display:none!important;}
+#view-admin [data-admin-panel="settings"].orhano-settings-fullview>:not(#orhanoSettingsHub):not(.orhano-settings-fullscreen-head){display:none!important;}
+#view-admin [data-admin-panel="settings"].orhano-settings-fullview>.orhano-settings-fullscreen-head{display:flex!important;}
 #orhanoSettingsHub.is-editing>:not(#orhanoSettingsEditor){display:none!important;}
 #orhanoSettingsHub.is-editing{margin:0!important;padding:16px!important;min-height:calc(100vh - 150px);width:100%;box-sizing:border-box;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fffdfa!important;}
 #orhanoSettingsHub.is-editing #orhanoSettingsEditor{display:block!important;margin:0!important;padding:18px!important;min-height:calc(100vh - 190px);box-sizing:border-box;border:1px solid #eadbca!important;border-radius:14px!important;background:#fff!important;}

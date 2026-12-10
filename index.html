@@ -12756,47 +12756,22 @@ function renderCourierSettings(){
 </script>
 <script id="orhano-procurement-sidebar-accordion">
 (()=> {
- const root=document.getElementById('view-admin');if(!root||root.dataset.procSidebarReady==='1')return;root.dataset.procSidebarReady='1';
- const nav=root.querySelector('.admin-modern-nav'),toggle=document.getElementById('orhanoProcurementToggle'),submenu=document.getElementById('orhanoProcurementSubmenu'),trigger=document.getElementById('orhanoProcurementPanelTrigger');
- if(!nav||!toggle||!submenu||!trigger)return;
- toggle.addEventListener('click',()=>{
-   const open=toggle.getAttribute('aria-expanded')!=='true';
-   submenu.style.removeProperty('display');
-   toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;
- });
- // Capture main navigation clicks at document level. The Admin router also
- // listens on document capture, so a sidebar-only bubble listener can miss transitions.
- const collapseProcurement=()=>{
-   toggle.setAttribute('aria-expanded','false');
-   submenu.hidden=true;
-   // Do not leave an inline display:none override: it prevents the submenu reopening.
-   submenu.style.removeProperty('display');
-   submenu.querySelectorAll('button').forEach(b=>b.classList.remove('is-active'));
- };
+ // Use delegated events: the Admin router can replace sidebar DOM after navigation.
+ if(document.documentElement.dataset.orhanoProcurementDelegated==='1')return;
+ document.documentElement.dataset.orhanoProcurementDelegated='1';
+ const parts=()=>({root:document.getElementById('view-admin'),toggle:document.getElementById('orhanoProcurementToggle'),submenu:document.getElementById('orhanoProcurementSubmenu')});
+ const collapse=()=>{const {toggle,submenu}=parts();if(!toggle||!submenu)return;toggle.setAttribute('aria-expanded','false');submenu.hidden=true;submenu.style.removeProperty('display');submenu.querySelectorAll('button').forEach(b=>b.classList.remove('is-active'));};
  document.addEventListener('click',event=>{
-   const mainButton=event.target.closest?.('button[data-admin-jump]');
-   if(!mainButton||mainButton===toggle||mainButton.id==='orhanoProcurementPanelTrigger')return;
-   collapseProcurement();
+   const toggle=event.target.closest?.('#orhanoProcurementToggle');
+   if(toggle){const {submenu}=parts();if(!submenu)return;const open=toggle.getAttribute('aria-expanded')!=='true';submenu.style.removeProperty('display');toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;return;}
+   const item=event.target.closest?.('#orhanoProcurementSubmenu button[data-proc-sidebar-tab]');
+   if(item){const {submenu}=parts();const tab=Number(item.dataset.procSidebarTab);submenu?.querySelectorAll('button').forEach(b=>b.classList.toggle('is-active',b===item));if(typeof window.openOrhanoProcurement==='function')window.openOrhanoProcurement(tab);return;}
+   const main=event.target.closest?.('#view-admin button[data-admin-jump]');
+   if(main&&main.id!=='orhanoProcurementPanelTrigger')collapse();
  },true);
- // Re-assert the collapsed state after Admin navigation/fullscreen transitions.
- window.addEventListener('orhano-admin-fullscreen-restored',()=>{
-   if(root.dataset.activeAdminPanel!=='procurement')collapseProcurement();
- });
- window.addEventListener('popstate',()=>{
-   if(root.dataset.activeAdminPanel!=='procurement')collapseProcurement();
- });
- submenu.addEventListener('click',event=>{
-   const item=event.target.closest('button[data-proc-sidebar-tab]');if(!item)return;
-   const tab=Number(item.dataset.procSidebarTab);
-   submenu.querySelectorAll('button').forEach(b=>b.classList.toggle('is-active',b===item));
-   // Open only the selected Procurement function directly; avoid loading Vendors first.
-   if(typeof window.openOrhanoProcurement==='function')window.openOrhanoProcurement(tab);
- });
- // Keep the submenu expanded while Procurement is the active Admin destination.
- window.addEventListener('orhano-admin-fullscreen-restored',()=>{
-   if(root.dataset.activeAdminPanel!=='procurement')return;
-   toggle.setAttribute('aria-expanded','true');submenu.hidden=false;
- });
+ const restore=()=>{const {root,toggle,submenu}=parts();if(!root||!toggle||!submenu)return;if(root.dataset.activeAdminPanel==='procurement'){toggle.setAttribute('aria-expanded','true');submenu.hidden=false;submenu.style.removeProperty('display');}else collapse();};
+ window.addEventListener('orhano-admin-fullscreen-restored',restore);
+ window.addEventListener('popstate',restore);
 })();
 </script>
 </body>

@@ -12096,8 +12096,11 @@ async function loadLiveStorefrontPromos(){
  host.addEventListener('click',e=>{const b=e.target.closest('[data-proc-edit]');if(!b)return;editing=rows.find(x=>x.id===b.dataset.procEdit)||null;renderForm();});
  host.addEventListener('change',statusChange);
  $('procurementRefresh')?.addEventListener('click',()=>load().catch(e=>notice(e.message,true)));
- let loaded=false;const watch=()=>{const panel=root.querySelector('[data-admin-panel="procurement"]');if(root.classList.contains('active')&&panel&&!panel.hidden&&!loaded){loaded=true;load().catch(e=>{loaded=false;notice('Procurement load failed: '+e.message,true);});}};
- const obs=new MutationObserver(watch);obs.observe(root,{attributes:true,subtree:true,attributeFilter:['class','hidden']});root.addEventListener('click',e=>{if(e.target.closest('[data-admin-jump="procurement"]'))setTimeout(watch,0);});if(root.classList.contains('active'))setTimeout(watch,0);
+ let loaded=false,loading=false;const watch=()=>{const panel=root.querySelector('[data-admin-panel="procurement"]');if(panel&&!panel.hidden&&!loaded&&!loading){loading=true;notice('Opening Procurement…');load().then(()=>{loaded=true;}).catch(e=>{notice('Procurement load failed: '+(e?.message||String(e)),true);}).finally(()=>{loading=false;});}};
+ const obs=new MutationObserver(watch);obs.observe(root,{attributes:true,subtree:true,attributeFilter:['class','hidden']});
+ document.addEventListener('click',e=>{if(e.target.closest('#view-admin [data-admin-jump="procurement"]'))setTimeout(watch,30);},true);
+ $('procurementRefresh')?.addEventListener('click',()=>{loaded=false;watch();});
+ if(root.querySelector('[data-admin-panel="procurement"]:not([hidden])'))setTimeout(watch,0);
 })();
 </script>
 <style>

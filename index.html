@@ -7728,7 +7728,7 @@ function renderAdminDashboardCharts(filtered,period){
   const renderSvg=(field,color,format)=>{
     const max=Math.max(1,...buckets.map(b=>b[field]));
     const points=buckets.map((b,i)=>({x:left+(buckets.length===1?plotW/2:i*plotW/(buckets.length-1)),y:top+plotH-(b[field]/max)*plotH,v:b[field],label:b.label}));
-    const path=points.map((p,i)=>(i?'L':'M')+${p.x.toFixed(1)}+' '+p.y.toFixed(1)).join(' ');
+    const path=points.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
     const grid=[0,.25,.5,.75,1].map(v=>{const y=top+plotH-v*plotH;return `<line x1="${left}" y1="${y}" x2="${width-right}" y2="${y}" stroke="#e8edf5" stroke-width="1"/>`;}).join('');
     const dots=points.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="${color}" stroke="#fff" stroke-width="2"><title>${escapeHtml(p.label)}: ${format(p.v)}</title></circle>`).join('');
     const labels=points.map((p,i)=>p.label?`<text x="${p.x}" y="${height-7}" text-anchor="middle" font-size="10" fill="#718096">${escapeHtml(p.label)}</text>`:'').join('');

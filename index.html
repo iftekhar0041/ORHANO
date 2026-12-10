@@ -12122,29 +12122,9 @@ async function loadLiveStorefrontPromos(){
       return;
     }
 
-    // Tear down any previous fullscreen panel WITHOUT restoring its old panel.
-    // Restoring here after selecting the new target used to hide the newly
-    // selected panel and leave the sidebar in a stale state.
-    if(fullscreenHeader){fullscreenHeader.remove();fullscreenHeader=null;}
-    if(fullscreenPanel){fullscreenPanel.classList.remove('orhano-panel-fullscreen','orhano-settings-fullview');fullscreenPanel=null;}
-    previousPanelKey=null;
-    root.classList.remove('orhano-fullscreen-active');
-    root.querySelectorAll('.orhano-panel-fullscreen,.orhano-settings-fullview').forEach(p=>p.classList.remove('orhano-panel-fullscreen','orhano-settings-fullview'));
-
-    panels.forEach(panel=>{
-      const active=panel===target;
-      panel.hidden=!active;
-      if(active) panel.removeAttribute('aria-hidden');
-      else panel.setAttribute('aria-hidden','true');
-    });
-    nav.querySelectorAll('button[data-admin-jump]').forEach(item=>{
-      const active=item===button;
-      item.classList.toggle('is-active',active);
-      if(active) item.setAttribute('aria-current','page');
-      else item.removeAttribute('aria-current');
-    });
-
+    const priorKey=fullscreenPanel?(previousPanelKey||'overview'):(root.dataset.activeAdminPanel||'overview');
     root.dataset.activeAdminPanel=key;
+    openAdminFullscreen(target,button.querySelector('span')?.textContent?.trim()||button.textContent.trim(),priorKey);
     root.classList.remove('orhano-drawer-open');
     const menu=document.getElementById('orhanoAdminMenu');
     if(menu){menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open navigation');}

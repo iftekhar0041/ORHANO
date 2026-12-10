@@ -11921,6 +11921,15 @@ async function loadLiveStorefrontPromos(){
   if(window.__orhanoAdminNavDelegateV8) return;
   window.__orhanoAdminNavDelegateV8=true;
 
+  // Repair legacy Admin panel markup that was emitted outside #view-admin.
+  // The navigation controller and panel loaders intentionally scope queries to this root.
+  const adminRoot=document.getElementById('view-admin');
+  if(adminRoot){
+    document.querySelectorAll('[data-admin-panel]').forEach(panel=>{
+      if(!adminRoot.contains(panel)) adminRoot.appendChild(panel);
+    });
+  }
+
   function findButton(event){
     const selector='#view-admin .admin-modern-nav button[data-admin-jump]';
     const target=event.target;

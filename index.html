@@ -11957,7 +11957,13 @@ async function loadLiveStorefrontPromos(){
       // Add exactly one history entry. A single Android/browser Back then
       // reaches popstate, where the active fullscreen panel is restored to its
       // previous sidebar panel without consuming a second Back action.
-      history.pushState({orhano:true,type:'admin-panel',panel:panel.dataset.adminPanel||'overview',previousPanel:previousPanelKey,fullscreen:true},'',window.location.href);
+      // Navigation must never depend on browser history accepting a state entry.
+      // Some mobile/webview contexts reject pushState; still open the requested Admin panel.
+      try {
+        history.pushState({orhano:true,type:'admin-panel',panel:panel.dataset.adminPanel||'overview',previousPanel:previousPanelKey,fullscreen:true},'',window.location.href);
+      } catch(historyError) {
+        console.warn('[ORHANO Admin] Could not add panel history entry; opening panel without it.',historyError);
+      }
     }
     fullscreenPanel=panel;
     root.classList.add('orhano-fullscreen-active');

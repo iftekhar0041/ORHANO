@@ -1915,7 +1915,11 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       <button type="button" data-admin-jump="reviews">☆ <span>Review</span></button>
       <button type="button" data-admin-jump="customer">♙ <span>Customer</span></button>
       <button type="button" data-admin-jump="ip-block">⊘ <span>IP Block</span></button>
-      <button type="button" data-admin-jump="call-center">☎ <span>Call Center</span></button>
+      <button type="button" class="orhano-procurement-toggle" id="orhanoCallCentreToggle" aria-expanded="false" aria-controls="orhanoCallCentreSubmenu">☎ <span>Call Centre</span><span class="orhano-procurement-chevron" aria-hidden="true">⌄</span></button>
+      <div id="orhanoCallCentreSubmenu" class="orhano-procurement-submenu" hidden>
+        <button type="button" data-admin-jump="call-center">All Call Centre</button>
+        <button type="button" data-admin-jump="call-center" data-call-centre-action="add">Add Call Centre</button>
+      </div>
       <button type="button" data-admin-jump="gallery">▧ <span>Gallery</span></button>
       <button type="button" data-admin-jump="additional-pages">▤ <span>Additional Pages</span></button>
       <button type="button" data-admin-jump="admin-control">♙ <span>Admin Control</span></button>
@@ -12763,6 +12767,21 @@ function renderCourierSettings(){
   if(target.closest('[data-dc-save]')||target.closest('[data-sms-save]')){e.preventDefault();saveModule();return;}
  });
  render();status.textContent='20 settings modules ready.';
+})();
+</script>
+<script id="orhano-call-centre-sidebar-accordion">
+(()=> {
+ if(document.documentElement.dataset.orhanoCallCentreDelegated==='1')return;
+ document.documentElement.dataset.orhanoCallCentreDelegated='1';
+ const parts=()=>({toggle:document.getElementById('orhanoCallCentreToggle'),submenu:document.getElementById('orhanoCallCentreSubmenu')});
+ const collapse=()=>{const {toggle,submenu}=parts();if(!toggle||!submenu)return;toggle.setAttribute('aria-expanded','false');submenu.hidden=true;submenu.style.removeProperty('display');submenu.querySelectorAll('button').forEach(b=>b.classList.remove('is-active'));};
+ document.addEventListener('click',event=>{
+  const toggle=event.target.closest?.('#orhanoCallCentreToggle');
+  if(toggle){const {submenu}=parts();if(!submenu)return;const open=!!submenu.hidden;toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;submenu.style.setProperty('display',open?'block':'none','important');event.preventDefault();event.stopImmediatePropagation();return;}
+  const item=event.target.closest?.('#orhanoCallCentreSubmenu button[data-admin-jump]');
+  if(item){const {submenu}=parts();submenu?.querySelectorAll('button').forEach(b=>b.classList.toggle('is-active',b===item));collapse();return;}
+  if(event.target.closest?.('#view-admin button[data-admin-jump]'))collapse();
+ });
 })();
 </script>
 <script id="orhano-procurement-sidebar-accordion">

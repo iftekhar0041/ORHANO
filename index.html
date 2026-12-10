@@ -12442,7 +12442,7 @@ async function loadLiveStorefrontPromos(){
   const t=deliveryType();if(!t)return;
   const types=deliveryConfig.delivery_types;
   const slabRows=(t.weight_slabs||[]).map((sl,i)=>`<div data-dc-slab style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center;"><input name="slab_min_g" type="number" min="0" step="1" placeholder="Min weight (g)" aria-label="Min weight (g)" value="${esc(sl.min_g??(sl.from!==undefined?Number(sl.from)*1000:''))}"><input name="slab_max_g" type="number" min="0" step="1" placeholder="Max weight (g)" aria-label="Max weight (g)" value="${esc(sl.max_g??(sl.to!==undefined?Number(sl.to)*1000:''))}"><input name="slab_extra_charge" type="number" min="0" step="0.01" placeholder="Extra charge" aria-label="Extra charge" value="${esc(sl.extra_charge??sl.charge??'')}"><button type="button" data-dc-remove-slab="${i}" class="mini-btn" aria-label="Remove slab">✕</button></div>`).join('');
-  form.innerHTML=`<div class="dc-types" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:4px 0 24px;">${types.map(x=>`<button type="button" data-dc-type="${esc(x.id)}" style="min-height:76px;text-align:left;padding:13px;border:1px solid ${x.id===t.id?'#8c79c9':'#cfd2d8'};border-radius:6px;background:${x.id===t.id?'#faf8ff':'#fff'};color:#6550b4;"><strong style="display:block;font-size:14px;">${x.enabled?'🟢 ':''}${esc(x.name)}</strong><small style="display:block;margin-top:7px;color:#777;">Show Setting Form⌄</small></button>`).join('')}</div>
+  form.innerHTML=`<div class="dc-types" style="display:flex;align-items:center;gap:10px;margin:4px 0 24px;max-width:260px;min-height:64px;padding:12px;border:1px solid #8c79c9;border-radius:7px;background:#faf8ff;color:#6550b4;"><span aria-hidden="true" style="display:inline-block;width:11px;height:11px;flex:0 0 11px;border-radius:50%;background:#22b765;"></span><strong style="font-size:14px;">${esc(t.name)}</strong></div>
   <section style="display:grid;gap:12px;max-width:620px;">
   <label style="display:flex;gap:9px;align-items:center;font-size:13px;"><input name="advance_payment" type="checkbox" ${t.advance_payment?'checked':''}> Advance Payment</label>
   <label class="orhano-settings-field">Delivery Type<select name="type_select" data-dc-type-select>${types.map(x=>`<option value="${esc(x.id)}" ${x.id===t.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
@@ -12460,7 +12460,6 @@ async function loadLiveStorefrontPromos(){
   if(typeSelect)typeSelect.addEventListener('change',e=>{collectDeliveryFields();deliveryConfig.active_type=e.target.value;renderDeliveryForm();});
   if(addSlab)addSlab.addEventListener('click',()=>{collectDeliveryFields();deliveryType().weight_slabs.push({min_g:'',max_g:'',extra_charge:''});renderDeliveryForm();});
   form.querySelectorAll('[data-dc-remove-slab]').forEach(b=>b.addEventListener('click',()=>{collectDeliveryFields();deliveryType().weight_slabs.splice(Number(b.dataset.dcRemoveSlab),1);renderDeliveryForm();}));
-  form.querySelectorAll('[data-dc-type]').forEach(b=>b.addEventListener('click',()=>{collectDeliveryFields();deliveryConfig.active_type=b.dataset.dcType;renderDeliveryForm();}));
   // Save is handled by the editor-level delegated click handler below.
  }
  let fullscreenPanel=null, fullscreenHeader=null;

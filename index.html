@@ -12416,9 +12416,17 @@ async function loadLiveStorefrontPromos(){
  const deliveryDivisions=['Dhaka','Chattogram','Rajshahi','Khulna','Barishal','Sylhet','Rangpur','Mymensingh'];
  function normaliseDeliveryConfig(v){
   const legacy=v&&typeof v==='object'?v:{};
-  let types=Array.isArray(legacy.delivery_types)?legacy.delivery_types:[];
-  if(!types.length)types=[{id:'regular',name:'Regular Delivery',enabled:legacy.enabled!==false,advance_payment:!!legacy.advance_payment,division:legacy.division||'',inside_city:legacy.inside_city??60,outside_city:legacy.outside_city??120,overweight_extra:legacy.overweight_extra??50,weight_slabs:Array.isArray(legacy.weight_slabs)?legacy.weight_slabs:[],note:legacy.note||'আমাদের Cash On Delivery সুবিধা রয়েছে।'}];
-  return {active_type:legacy.active_type||types[0].id,delivery_types:types};
+  const saved=Array.isArray(legacy.delivery_types)?legacy.delivery_types:[];
+  const regular=saved.find(t=>t.id==='regular'||t.name==='Regular Delivery')||{id:'regular',name:'Regular Delivery',enabled:legacy.enabled!==false,advance_payment:!!legacy.advance_payment,division:legacy.division||'',inside_city:legacy.inside_city??60,outside_city:legacy.outside_city??120,overweight_extra:legacy.overweight_extra??50,weight_slabs:Array.isArray(legacy.weight_slabs)?legacy.weight_slabs:[],note:legacy.note||'আমাদের Cash On Delivery সুবিধা রয়েছে।'};
+  const defaults=[
+   {id:'regular',name:'Regular Delivery',enabled:true,advance_payment:false,division:'',inside_city:60,outside_city:120,overweight_extra:50,weight_slabs:[],note:'আমাদের Cash On Delivery সুবিধা রয়েছে।'},
+   {id:'express',name:'Express Delivery',enabled:true,advance_payment:false,division:'',inside_city:60,outside_city:120,overweight_extra:50,weight_slabs:[],note:''},
+   {id:'free',name:'Free Delivery',enabled:true,advance_payment:false,division:'',inside_city:0,outside_city:0,overweight_extra:0,weight_slabs:[],note:''}
+  ];
+  const types=defaults.map(d=>{const old=saved.find(t=>t.id===d.id||t.name===d.name);return {...d,...(old||{}),id:d.id,name:d.name,weight_slabs:Array.isArray(old?.weight_slabs)?old.weight_slabs:d.weight_slabs};});
+  if(!saved.length){Object.assign(types[0],regular);}
+  const active=types.some(t=>t.id===legacy.active_type)?legacy.active_type:'regular';
+  return {active_type:active,delivery_types:types};
  }
  function deliveryType(){return deliveryConfig?.delivery_types.find(t=>t.id===deliveryConfig.active_type)||deliveryConfig?.delivery_types[0];}
  function collectDeliveryFields(){
@@ -12434,7 +12442,7 @@ async function loadLiveStorefrontPromos(){
   const t=deliveryType();if(!t)return;
   const types=deliveryConfig.delivery_types;
   const slabRows=(t.weight_slabs||[]).map((sl,i)=>`<div data-dc-slab style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;align-items:center;"><input name="slab_from" type="number" min="0" step="0.01" placeholder="From kg" value="${esc(sl.from)}"><input name="slab_to" type="number" min="0" step="0.01" placeholder="To kg" value="${esc(sl.to)}"><input name="slab_charge" type="number" min="0" step="0.01" placeholder="Charge ৳" value="${esc(sl.charge)}"><button type="button" data-dc-remove-slab="${i}" class="mini-btn" aria-label="Remove slab">✕</button></div>`).join('');
-  form.innerHTML=`<div class="dc-types" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:4px 0 24px;">${types.map(x=>`<button type="button" data-dc-type="${esc(x.id)}" style="min-height:76px;text-align:left;padding:13px;border:1px solid ${x.id===t.id?'#8c79c9':'#cfd2d8'};border-radius:6px;background:${x.id===t.id?'#faf8ff':'#fff'};color:#6550b4;"><strong style="display:block;font-size:14px;">${x.enabled?'🟢 ':''}${esc(x.name)}</strong><small style="display:block;margin-top:7px;color:#777;">Show Setting Form⌄</small></button>`).join('')}<button type="button" data-dc-add-type style="min-height:76px;border:1px dashed #999;border-radius:6px;background:#fff;color:#555;font-weight:600;">＋<br>Add New Delivery Type</button></div>
+  form.innerHTML=`<div class="dc-types" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:4px 0 24px;">${types.map(x=>`<button type="button" data-dc-type="${esc(x.id)}" style="min-height:76px;text-align:left;padding:13px;border:1px solid ${x.id===t.id?'#8c79c9':'#cfd2d8'};border-radius:6px;background:${x.id===t.id?'#faf8ff':'#fff'};color:#6550b4;"><strong style="display:block;font-size:14px;">${x.enabled?'🟢 ':''}${esc(x.name)}</strong><small style="display:block;margin-top:7px;color:#777;">Show Setting Form⌄</small></button>`).join('')}</div>
   <section style="display:grid;gap:12px;max-width:620px;">
   <label style="display:flex;gap:9px;align-items:center;font-size:13px;"><input name="advance_payment" type="checkbox" ${t.advance_payment?'checked':''}> Advance Payment</label>
   <label class="orhano-settings-field">Delivery Type<select name="type_select" data-dc-type-select>${types.map(x=>`<option value="${esc(x.id)}" ${x.id===t.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
@@ -12448,13 +12456,11 @@ async function loadLiveStorefrontPromos(){
   <p style="font-size:12px;color:#777;margin:0;">Weight slabs are saved with this delivery type. Existing courier-based checkout calculation is not replaced by this settings screen.</p></section>`;
   const typeSelect=form.querySelector('[data-dc-type-select]');
   const addSlab=form.querySelector('[data-dc-add-slab]');
-  const addType=form.querySelector('[data-dc-add-type]');
   const saveButton=form.querySelector('[data-dc-save]');
   if(typeSelect)typeSelect.addEventListener('change',e=>{collectDeliveryFields();deliveryConfig.active_type=e.target.value;renderDeliveryForm();});
   if(addSlab)addSlab.addEventListener('click',()=>{collectDeliveryFields();deliveryType().weight_slabs.push({from:'',to:'',charge:''});renderDeliveryForm();});
   form.querySelectorAll('[data-dc-remove-slab]').forEach(b=>b.addEventListener('click',()=>{collectDeliveryFields();deliveryType().weight_slabs.splice(Number(b.dataset.dcRemoveSlab),1);renderDeliveryForm();}));
   form.querySelectorAll('[data-dc-type]').forEach(b=>b.addEventListener('click',()=>{collectDeliveryFields();deliveryConfig.active_type=b.dataset.dcType;renderDeliveryForm();}));
-  if(addType)addType.addEventListener('click',()=>{collectDeliveryFields();const name=prompt('Enter new delivery type name:');if(!name||!name.trim())return;const id='delivery-'+Date.now().toString(36);deliveryConfig.delivery_types.push({id,name:name.trim().slice(0,60),enabled:true,advance_payment:false,division:'',inside_city:60,outside_city:120,overweight_extra:50,weight_slabs:[],note:''});deliveryConfig.active_type=id;renderDeliveryForm();});
   if(saveButton)saveButton.addEventListener('click',saveModule);
  }
  let fullscreenPanel=null, fullscreenHeader=null;

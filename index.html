@@ -1928,7 +1928,7 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       </div>
       <button type="button" data-admin-jump="procurement" id="orhanoProcurementPanelTrigger" style="display:none!important" aria-hidden="true" tabindex="-1">Open Procurement</button>
       <button type="button" class="orhano-procurement-toggle orhano-reports-toggle" id="orhanoReportsToggle" aria-expanded="false" aria-controls="orhanoReportsSubmenu" aria-label="Reports submenu">▤ <span>Reports</span><span class="orhano-procurement-chevron" aria-hidden="true">⌄</span></button>
-      <div id="orhanoReportsSubmenu" class="orhano-procurement-submenu orhano-reports-submenu" role="group" aria-label="Reports">
+      <div id="orhanoReportsSubmenu" class="orhano-procurement-submenu orhano-reports-submenu" role="group" aria-label="Reports" hidden>
         <button type="button" data-admin-jump="reports" data-report-subfolder="vendor-sales-details">Vendor Wise Sales Details</button>
         <button type="button" data-admin-jump="reports" data-report-subfolder="payment-report">Payment Report</button>
         <button type="button" data-admin-jump="reports" data-report-subfolder="vendor-sales-summary">Vendor Wise Sales Summary</button>
@@ -12878,6 +12878,7 @@ function renderCourierSettings(){
  if(document.documentElement.dataset.orhanoReportsDelegated==='1')return;
  document.documentElement.dataset.orhanoReportsDelegated='1';
  const parts=()=>({toggle:document.getElementById('orhanoReportsToggle'),submenu:document.getElementById('orhanoReportsSubmenu')});
+ const initial=parts();if(initial.toggle&&initial.submenu){initial.toggle.setAttribute('aria-expanded','false');initial.submenu.hidden=true;}
  const collapse=()=>{const {toggle,submenu}=parts();if(!toggle||!submenu)return;toggle.setAttribute('aria-expanded','false');submenu.hidden=true;};
  document.addEventListener('click',event=>{
   const toggle=event.target.closest?.('#view-admin #orhanoReportsToggle');

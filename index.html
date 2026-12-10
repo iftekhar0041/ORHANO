@@ -12761,6 +12761,7 @@ function renderCourierSettings(){
  if(!nav||!toggle||!submenu||!trigger)return;
  toggle.addEventListener('click',()=>{
    const open=toggle.getAttribute('aria-expanded')!=='true';
+   submenu.style.removeProperty('display');
    toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;
  });
  // Capture main navigation clicks at document level. The Admin router also
@@ -12768,7 +12769,8 @@ function renderCourierSettings(){
  const collapseProcurement=()=>{
    toggle.setAttribute('aria-expanded','false');
    submenu.hidden=true;
-   submenu.style.setProperty('display','none','important');
+   // Do not leave an inline display:none override: it prevents the submenu reopening.
+   submenu.style.removeProperty('display');
    submenu.querySelectorAll('button').forEach(b=>b.classList.remove('is-active'));
  };
  document.addEventListener('click',event=>{

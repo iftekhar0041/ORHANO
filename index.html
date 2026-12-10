@@ -2391,6 +2391,8 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     storageKey: 'orhano-auth-session'
   }
 });
+// Share the single authenticated client with independently scoped Admin modules.
+window.sb = sb;
 window.ORHANO_APP_READY = true; // set only after the Supabase client exists
 
 /* ---------- Cloudflare Turnstile (CAPTCHA) for auth calls ----------

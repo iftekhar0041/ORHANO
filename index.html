@@ -12763,13 +12763,25 @@ function renderCourierSettings(){
    const open=toggle.getAttribute('aria-expanded')!=='true';
    toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;
  });
- // Hide child links whenever a different main Admin menu is selected.
- nav.addEventListener('click',event=>{
-   const mainButton=event.target.closest('button[data-admin-jump]');
-   if(!mainButton||mainButton===toggle||mainButton.id==='orhanoProcurementPanelTrigger')return;
+ // Capture main navigation clicks at document level. The Admin router also
+ // listens on document capture, so a sidebar-only bubble listener can miss transitions.
+ const collapseProcurement=()=>{
    toggle.setAttribute('aria-expanded','false');
    submenu.hidden=true;
+   submenu.style.setProperty('display','none','important');
    submenu.querySelectorAll('button').forEach(b=>b.classList.remove('is-active'));
+ };
+ document.addEventListener('click',event=>{
+   const mainButton=event.target.closest?.('button[data-admin-jump]');
+   if(!mainButton||mainButton===toggle||mainButton.id==='orhanoProcurementPanelTrigger')return;
+   collapseProcurement();
+ },true);
+ // Re-assert the collapsed state after Admin navigation/fullscreen transitions.
+ window.addEventListener('orhano-admin-fullscreen-restored',()=>{
+   if(root.dataset.activeAdminPanel!=='procurement')collapseProcurement();
+ });
+ window.addEventListener('popstate',()=>{
+   if(root.dataset.activeAdminPanel!=='procurement')collapseProcurement();
  });
  submenu.addEventListener('click',event=>{
    const item=event.target.closest('button[data-proc-sidebar-tab]');if(!item)return;

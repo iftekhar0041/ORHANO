@@ -12135,9 +12135,13 @@ async function loadLiveStorefrontPromos(){
       else item.removeAttribute('aria-current');
     });
 
-    const priorKey=fullscreenPanel?(previousPanelKey||'overview'):(root.dataset.activeAdminPanel||'overview');
+    // Keep the Admin sidebar mounted and available while switching main panels.
+    // Fullscreening every destination hides the sidebar, so Procurement cannot
+    // be reopened after the user visits another menu.
+    if(fullscreenPanel) closeAdminFullscreen();
+    root.classList.remove('orhano-fullscreen-active');
+    target.classList.remove('orhano-panel-fullscreen','orhano-settings-fullview');
     root.dataset.activeAdminPanel=key;
-    openAdminFullscreen(target,button.querySelector('span')?.textContent?.trim()||button.textContent.trim(),priorKey);
     root.classList.remove('orhano-drawer-open');
     const menu=document.getElementById('orhanoAdminMenu');
     if(menu){menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open navigation');}

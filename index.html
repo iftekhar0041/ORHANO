@@ -1888,7 +1888,19 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       <button type="button" data-admin-jump="overview" class="is-active" aria-current="page">▦ <span>Dashboard</span></button>
       <button type="button" data-admin-jump="orders">▤ <span>Orders</span></button>
       <button type="button" data-admin-jump="products">▣ <span>Products</span></button>
-      <button type="button" data-admin-jump="procurement">▥ <span>Procurement</span></button>
+      <button type="button" class="orhano-procurement-toggle" id="orhanoProcurementToggle" aria-expanded="false" aria-controls="orhanoProcurementSubmenu">▥ <span>Procurement</span><span class="orhano-procurement-chevron" aria-hidden="true">⌄</span></button>
+      <div id="orhanoProcurementSubmenu" class="orhano-procurement-submenu" hidden>
+        <button type="button" data-proc-sidebar-tab="1">In-House Warehouses</button>
+        <button type="button" data-proc-sidebar-tab="2">Generate POs</button>
+        <button type="button" data-proc-sidebar-tab="2">Purchase Orders</button>
+        <button type="button" data-proc-sidebar-tab="3">Receive GRN</button>
+        <button type="button" data-proc-sidebar-tab="4">GRN History</button>
+        <button type="button" data-proc-sidebar-tab="5">Return POs</button>
+        <button type="button" data-proc-sidebar-tab="6">Damage Entries</button>
+        <button type="button" data-proc-sidebar-tab="7">Vendor Settlement</button>
+        <button type="button" data-proc-sidebar-tab="8">Vendor Payments History</button>
+      </div>
+      <button type="button" data-admin-jump="procurement" id="orhanoProcurementPanelTrigger" style="display:none!important" aria-hidden="true" tabindex="-1">Open Procurement</button>
       <button type="button" data-admin-jump="reports">▤ <span>Reports</span></button>
       <button type="button" data-admin-jump="campaign">◈ <span>Campaign</span></button>
 
@@ -12590,6 +12602,23 @@ function renderCourierSettings(){
  #view-admin .admin-dashboard-recent-head{align-items:flex-start;}
  #view-admin .admin-dashboard-view-all{padding:8px 9px;font-size:.69rem;}
 }
+
+/* Procurement sidebar accordion — reference-matched hierarchy */
+#view-admin>.admin-modern-nav .orhano-procurement-toggle{position:relative!important;}
+#view-admin>.admin-modern-nav .orhano-procurement-toggle .orhano-procurement-chevron{margin-left:auto!important;font-size:15px!important;transition:transform .18s ease;}
+#view-admin>.admin-modern-nav .orhano-procurement-toggle[aria-expanded="true"]{background:#eee9ff!important;color:#5a43c5!important;border-left:3px solid #7456e8!important;font-weight:700!important;}
+#view-admin>.admin-modern-nav .orhano-procurement-toggle[aria-expanded="true"] .orhano-procurement-chevron{transform:rotate(180deg);}
+#view-admin>.admin-modern-nav .orhano-procurement-submenu{width:100%;box-sizing:border-box;flex:0 0 auto;margin:0 0 4px;padding:8px 0 8px 22px;border:1px solid #9a83ed;border-top:0;background:#fff;}
+#view-admin>.admin-modern-nav .orhano-procurement-submenu[hidden]{display:none!important;}
+#view-admin>.admin-modern-nav .orhano-procurement-submenu button{position:relative!important;min-height:42px!important;padding:9px 10px 9px 22px!important;border:0!important;border-radius:0!important;background:transparent!important;color:#292929!important;font-size:12.5px!important;font-weight:500!important;white-space:normal!important;text-align:left!important;}
+#view-admin>.admin-modern-nav .orhano-procurement-submenu button:before{content:"›"!important;position:absolute!important;left:8px!important;top:50%!important;transform:translateY(-50%)!important;width:auto!important;height:auto!important;margin:0!important;background:none!important;color:#333!important;font-size:18px!important;font-weight:700!important;}
+#view-admin>.admin-modern-nav .orhano-procurement-submenu button:hover,#view-admin>.admin-modern-nav .orhano-procurement-submenu button.is-active{background:#f3f0ff!important;color:#5a43c5!important;}
+#view-admin [data-admin-panel="procurement"] #procurementTabs{display:none!important;}
+#view-admin [data-admin-panel="procurement"] .section-head{background:#fff;}
+@media(max-width:899px){
+ #view-admin>.admin-modern-nav .orhano-procurement-submenu{margin-left:0;padding-left:20px;}
+ #view-admin>.admin-modern-nav .orhano-procurement-submenu button{min-height:45px!important;}
+}
 </style>';
   const message=form.querySelector('#customSmsMessage'),count=form.querySelector('#customSmsCount'),picker=form.querySelector('#customSmsCustomerPicker'),list=form.querySelector('#customSmsCustomerList'),searchBox=form.querySelector('#customSmsSearch'),selectedCount=form.querySelector('#customSmsSelectedCount'),result=form.querySelector('#customSmsResult'),send=form.querySelector('#customSmsSend');
   let customers=[],selected=new Set(),loading=true;
@@ -12723,6 +12752,34 @@ function renderCourierSettings(){
   if(target.closest('[data-dc-save]')||target.closest('[data-sms-save]')){e.preventDefault();saveModule();return;}
  });
  render();status.textContent='20 settings modules ready.';
+})();
+</script>
+<script id="orhano-procurement-sidebar-accordion">
+(()=> {
+ const root=document.getElementById('view-admin');if(!root||root.dataset.procSidebarReady==='1')return;root.dataset.procSidebarReady='1';
+ const nav=root.querySelector('.admin-modern-nav'),toggle=document.getElementById('orhanoProcurementToggle'),submenu=document.getElementById('orhanoProcurementSubmenu'),trigger=document.getElementById('orhanoProcurementPanelTrigger');
+ if(!nav||!toggle||!submenu||!trigger)return;
+ toggle.addEventListener('click',()=>{
+   const open=toggle.getAttribute('aria-expanded')!=='true';
+   toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;
+ });
+ submenu.addEventListener('click',event=>{
+   const item=event.target.closest('button[data-proc-sidebar-tab]');if(!item)return;
+   const tab=Number(item.dataset.procSidebarTab);
+   submenu.querySelectorAll('button').forEach(b=>b.classList.toggle('is-active',b===item));
+   // Open the existing Procurement panel through the established Admin navigation controller.
+   trigger.click();
+   window.setTimeout(()=>{
+     const target=root.querySelector('[data-admin-panel="procurement"]');
+     const tabButton=target?.querySelector('[data-proc-tab="'+tab+'"]');
+     if(tabButton)tabButton.click();
+   },80);
+ });
+ // Keep the submenu expanded while Procurement is the active Admin destination.
+ window.addEventListener('orhano-admin-fullscreen-restored',()=>{
+   if(root.dataset.activeAdminPanel!=='procurement')return;
+   toggle.setAttribute('aria-expanded','true');submenu.hidden=false;
+ });
 })();
 </script>
 </body>

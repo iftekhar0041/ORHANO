@@ -2258,22 +2258,14 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
     <div class="admin-list" id="adminReviews"><p class="muted">Loading reviews…</p></div>
     </div>
   <section data-admin-panel="procurement" hidden>
-  <div class="section-head" style="padding:14px 16px 0;"><h2 style="font-size:1rem;">Generate Purchase Orders</h2><button type="button" class="mini-btn" id="procurementRefresh">Refresh</button></div>
-  <p class="muted" style="padding:0 16px;font-size:.75rem;">Auto-generate purchase orders from confirmed seller orders. In ORHANO, Processing orders are treated as confirmed for this workflow. No order or inventory records are changed.</p>
-  <div style="margin:10px 16px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end;">
-    <label style="font-size:.75rem;">Select Vendor (Optional)<select id="procurementVendor" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);"><option value="">All Vendors</option></select></label>
-    <label style="font-size:.75rem;">From date<input id="procurementFrom" type="date" style="display:block;width:100%;margin-top:5px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);"></label>
-    <label style="font-size:.75rem;">To date<input id="procurementTo" type="date" style="display:block;width:100%;margin-top:5px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);"></label>
-    <button type="button" class="mini-btn" id="procurementApply" style="min-height:38px;">Apply filters</button>
-    <button type="button" id="procurementGenerateAll" style="min-height:38px;border:0;border-radius:8px;padding:8px 12px;background:#7047d7;color:white;font-weight:700;">Generate All Confirmed POs</button>
-  </div>
-  <div id="procurementNotice" class="muted" role="status" aria-live="polite" style="padding:0 16px;font-size:.78rem;">Loading confirmed orders…</div>
-  <div style="margin:10px 16px;border:1px solid var(--line);border-radius:12px;overflow:hidden;">
-    <div style="padding:12px;background:var(--card);"><strong style="font-size:.88rem;">Confirmed Orders Eligible for PO</strong><div class="muted" style="font-size:.7rem;">Select specific orders or generate purchase orders for all filtered confirmed orders.</div></div>
-    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.75rem;min-width:650px;"><thead><tr style="background:var(--card);text-align:left;"><th style="padding:10px;"><input type="checkbox" id="procurementSelectAll" aria-label="Select all orders"></th><th style="padding:10px;">Order ID</th><th style="padding:10px;">Order Date</th><th style="padding:10px;">Vendor</th><th style="padding:10px;">Items &amp; Quantities</th><th style="padding:10px;">Grand Total</th><th style="padding:10px;">Status</th></tr></thead><tbody id="procurementOrders"><tr><td colspan="7" style="padding:16px;">Loading…</td></tr></tbody></table></div>
-  </div>
-  <div style="padding:10px 16px;"><button type="button" class="mini-btn" id="procurementGenerateSelected">Generate Selected POs</button></div>
-  <div id="procurementOutput" style="padding:0 16px 20px;"></div>
+ <div class="section-head" style="padding:14px 16px 8px;"><h2 style="font-size:1rem;">Procurement Management</h2><button type="button" class="mini-btn" id="procurementRefresh">Refresh</button></div>
+ <div id="procurementTabs" style="display:flex;gap:7px;overflow-x:auto;padding:8px 16px 12px;border-bottom:1px solid var(--line);">
+ <button type="button" data-proc-tab="0" class="mini-btn" style="white-space:nowrap;">Vendors</button><button type="button" data-proc-tab="1" class="mini-btn" style="white-space:nowrap;">Warehouses</button><button type="button" data-proc-tab="2" class="mini-btn" style="white-space:nowrap;">Purchase Orders</button><button type="button" data-proc-tab="3" class="mini-btn" style="white-space:nowrap;">Receive GRN</button><button type="button" data-proc-tab="4" class="mini-btn" style="white-space:nowrap;">GRN History</button><button type="button" data-proc-tab="5" class="mini-btn" style="white-space:nowrap;">Return POs</button><button type="button" data-proc-tab="6" class="mini-btn" style="white-space:nowrap;">Damage Entries</button><button type="button" data-proc-tab="7" class="mini-btn" style="white-space:nowrap;">Vendor Settlement</button><button type="button" data-proc-tab="8" class="mini-btn" style="white-space:nowrap;">Vendor Payments History</button>
+ </div>
+ <div id="procurementWorkspace" style="padding:12px 16px 24px;">
+  <div id="procurementNotice" class="muted" role="status" aria-live="polite">Loading Procurement…</div>
+  <div id="procurementFormHost"></div><div id="procurementListHost"></div>
+ </div>
 </section>
 <section data-admin-panel="reports" hidden>
 <div class="section-head" style="padding:14px 16px 0;">
@@ -12057,72 +12049,54 @@ async function loadLiveStorefrontPromos(){
 </script>
 <script>
 (function(){
-  const root=document.getElementById('view-admin');if(!root||root.dataset.procurementReady==='1')return;root.dataset.procurementReady='1';
-  const $=id=>document.getElementById(id);
-  let allRows=[],filteredRows=[],selected=new Set(),vendorNames={};
-  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const money=v=>'৳'+(Number(v)||0).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2});
-  function notice(s,bad=false){const n=$('procurementNotice');if(n){n.textContent=s;n.style.color=bad?'#c0392b':'var(--muted)';}}
-  async function load(){
-    if(!window.sb||!window.authState?.user){notice('Admin sign-in is required to load procurement orders.',true);return;}
-    notice('Loading confirmed seller orders…');
-    const {data:orders,error}=await sb.from('orders').select('id,user_id,total,status,created_at').eq('status','processing').order('created_at',{ascending:false});
-    if(error){notice('Could not load eligible orders: '+error.message,true);return;}
-    const ids=(orders||[]).map(x=>x.id);
-    if(!ids.length){allRows=[];filteredRows=[];selected.clear();render();notice('No confirmed (Processing) orders are currently eligible for purchase orders.');return;}
-    const {data:items,error:itemErr}=await sb.from('order_items').select('id,order_id,product_id,quantity,price_at_purchase,seller_id').in('order_id',ids);
-    if(itemErr){notice('Could not load order items: '+itemErr.message,true);return;}
-    const productIds=[...new Set((items||[]).map(x=>x.product_id).filter(Boolean))];
-    const sellerIds=[...new Set((items||[]).map(x=>x.seller_id).filter(Boolean))];
-    const [{data:products,error:prodErr},{data:sellers,error:sellerErr}]=await Promise.all([
-      productIds.length?sb.from('products').select('id,name').in('id',productIds):Promise.resolve({data:[],error:null}),
-      sellerIds.length?sb.from('profiles').select('id,full_name').in('id',sellerIds):Promise.resolve({data:[],error:null})
-    ]);
-    if(prodErr||sellerErr){notice('Could not load vendor or product details: '+(prodErr||sellerErr).message,true);return;}
-    const pm=new Map((products||[]).map(x=>[String(x.id),x.name]));
-    vendorNames=Object.fromEntries((sellers||[]).map(x=>[x.id,x.full_name||'Seller']));
-    allRows=(orders||[]).map(o=>{
-      const oi=(items||[]).filter(x=>String(x.order_id)===String(o.id));
-      const grouped=new Map();
-      oi.forEach(x=>{const sid=x.seller_id||'unassigned';if(!grouped.has(sid))grouped.set(sid,[]);grouped.get(sid).push({...x,product_name:pm.get(String(x.product_id))||('Product #'+x.product_id)});});
-      return {...o,vendors:[...grouped.entries()].map(([seller_id,lines])=>({seller_id,name:vendorNames[seller_id]||'Unassigned vendor',lines,total:lines.reduce((a,x)=>a+Number(x.price_at_purchase||0)*Number(x.quantity||0),0)}))};
-    }).filter(x=>x.vendors.length);
-    const sel=$('procurementVendor');if(sel){const prior=sel.value;sel.innerHTML='<option value="">All Vendors</option>'+[...new Set(allRows.flatMap(r=>r.vendors.map(v=>v.seller_id)))].map(id=>'<option value="'+esc(id)+'">'+esc(vendorNames[id]||'Unassigned vendor')+'</option>').join('');sel.value=prior;}
-    selected.clear();apply();
-  }
-  function apply(){
-    const vendor=$('procurementVendor')?.value||'',from=$('procurementFrom')?.value||'',to=$('procurementTo')?.value||'';
-    filteredRows=allRows.filter(o=>(!from||o.created_at.slice(0,10)>=from)&&(!to||o.created_at.slice(0,10)<=to)&&(!vendor||o.vendors.some(v=>v.seller_id===vendor)));
-    const valid=new Set(filteredRows.map(x=>String(x.id)));selected=new Set([...selected].filter(x=>valid.has(x)));render();
-    notice(filteredRows.length+' confirmed order(s) available for purchase orders.');
-  }
-  function render(){
-    const body=$('procurementOrders');if(!body)return;
-    body.innerHTML=filteredRows.length?filteredRows.map(o=>{
-      const vendors=o.vendors.filter(v=>!$('procurementVendor')?.value||v.seller_id===$('procurementVendor').value);
-      const lines=vendors.flatMap(v=>v.lines.map(x=>esc(x.product_name)+' × '+Number(x.quantity||0))).join('<br>');
-      const total=vendors.reduce((a,v)=>a+v.total,0);
-      return '<tr style="border-top:1px solid var(--line);"><td style="padding:10px;"><input type="checkbox" data-procurement-order="'+esc(o.id)+'" '+(selected.has(String(o.id))?'checked':'')+'></td><td style="padding:10px;">#'+esc(o.id)+'</td><td style="padding:10px;">'+esc(new Date(o.created_at).toLocaleString())+'</td><td style="padding:10px;">'+esc(vendors.map(v=>v.name).join(', '))+'</td><td style="padding:10px;">'+lines+'</td><td style="padding:10px;">'+money(total)+'</td><td style="padding:10px;">Processing</td></tr>';
-    }).join(''):'<tr><td colspan="7" style="padding:18px;text-align:center;color:var(--muted);">No confirmed orders found for the selected filters.</td></tr>';
-    const sa=$('procurementSelectAll');if(sa)sa.checked=filteredRows.length>0&&filteredRows.every(x=>selected.has(String(x.id)));
-  }
-  function generate(useSelected){
-    const rows=filteredRows.filter(o=>!useSelected||selected.has(String(o.id)));
-    if(!rows.length){notice(useSelected?'Select at least one order first.':'No eligible confirmed orders to generate.',true);return;}
-    const groups=new Map();
-    rows.forEach(o=>o.vendors.forEach(v=>{if($('procurementVendor')?.value&&v.seller_id!==$('procurementVendor').value)return;const key=v.seller_id;if(!groups.has(key))groups.set(key,{name:v.name,orders:[],total:0});const g=groups.get(key);g.orders.push({order:o,lines:v.lines});g.total+=v.total;}));
-    const out=$('procurementOutput');out.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;"><strong>Generated Purchase Orders ('+groups.size+' vendor(s))</strong><button type="button" class="mini-btn" id="procurementPrint">Print / Save PDF</button></div>'+[...groups.entries()].map(([id,g],i)=>'<article style="border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;background:var(--card);"><div style="display:flex;justify-content:space-between;gap:8px;"><div><strong>Purchase Order #PO-'+new Date().getFullYear()+'-'+String(i+1).padStart(4,'0')+'</strong><div class="muted" style="font-size:.75rem;">Vendor: '+esc(g.name)+'</div></div><strong>'+money(g.total)+'</strong></div>'+g.orders.map(x=>'<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:8px;"><strong>Order #'+esc(x.order.id)+'</strong><div class="muted" style="font-size:.72rem;">'+esc(new Date(x.order.created_at).toLocaleString())+'</div>'+x.lines.map(l=>'<div style="display:flex;justify-content:space-between;gap:8px;font-size:.78rem;padding:4px 0;"><span>'+esc(l.product_name)+' × '+Number(l.quantity)+'</span><span>'+money(Number(l.price_at_purchase)*Number(l.quantity))+'</span></div>').join('')+'</div>').join('')+'</article>').join('');
-    $('procurementPrint')?.addEventListener('click',()=>window.print());
-    notice('Generated '+groups.size+' purchase order(s) for '+rows.length+' selected order(s). Preview only; no order status, stock, or payment data was changed.');
-    out.scrollIntoView({behavior:'smooth',block:'start'});
-  }
-  $('procurementRefresh')?.addEventListener('click',load);$('procurementApply')?.addEventListener('click',apply);
-  $('procurementGenerateAll')?.addEventListener('click',()=>generate(false));$('procurementGenerateSelected')?.addEventListener('click',()=>generate(true));
-  $('procurementSelectAll')?.addEventListener('change',e=>{filteredRows.forEach(x=>{if(e.target.checked)selected.add(String(x.id));else selected.delete(String(x.id));});render();});
-  $('procurementOrders')?.addEventListener('change',e=>{const cb=e.target.closest('[data-procurement-order]');if(!cb)return;const id=cb.dataset.procurementOrder;if(cb.checked)selected.add(id);else selected.delete(id);render();});
-  let loaded=false;const watch=()=>{const panel=root.querySelector('[data-admin-panel="procurement"]');if(root.classList.contains('active')&&panel&&!panel.hidden&&!loaded){loaded=true;load().catch(e=>{loaded=false;notice('Procurement load failed: '+(e?.message||e),true);});}};
-  const obs=new MutationObserver(watch);obs.observe(root,{attributes:true,subtree:true,attributeFilter:['class','hidden']});root.addEventListener('click',e=>{if(e.target.closest('[data-admin-jump="procurement"]'))setTimeout(watch,0);});
-  if(root.classList.contains('active'))setTimeout(watch,0);
+ const root=document.getElementById('view-admin');if(!root||root.dataset.procurementReady==='1')return;root.dataset.procurementReady='1';
+ const $=id=>document.getElementById(id),host=$('procurementWorkspace'),formHost=$('procurementFormHost'),listHost=$('procurementListHost');
+ const tabs=[
+  {name:'Vendors',table:'procurement_vendors',fields:[['name','Vendor Name','text',true],['contact_person','Contact Person','text'],['phone','Phone','tel'],['email','Email','email'],['address','Address','text'],['notes','Notes','textarea']]},
+  {name:'Warehouses',table:'procurement_warehouses',fields:[['name','Warehouse Name','text',true],['code','Warehouse Code','text'],['address','Address','text'],['division','Division','text'],['district','District','text'],['upazila','Upazila','text'],['contact_person','Contact Person','text'],['phone','Phone','tel']]},
+  {name:'Purchase Orders',table:'procurement_purchase_orders',fields:[['vendor_id','Vendor','vendor',true],['warehouse_id','Warehouse','warehouse'],['order_date','Order Date','date'],['expected_date','Expected Date','date'],['items','Items JSON','textarea',true],['subtotal','Subtotal (৳)','number',true],['notes','Notes','textarea']]},
+  {name:'Receive GRN',table:'procurement_grns',fields:[['po_id','Purchase Order (optional)','po'],['vendor_id','Vendor','vendor',true],['warehouse_id','Warehouse','warehouse'],['items','Received Items JSON','textarea',true],['notes','Notes','textarea']]},
+  {name:'GRN History',table:'procurement_grns',readonly:true},
+  {name:'Return POs',table:'procurement_returns',fields:[['po_id','Purchase Order (optional)','po'],['vendor_id','Vendor','vendor',true],['warehouse_id','Warehouse','warehouse'],['items','Return Items JSON','textarea',true],['reason','Return Reason','text',true],['notes','Notes','textarea']]},
+  {name:'Damage Entries',table:'procurement_damage_entries',fields:[['warehouse_id','Warehouse','warehouse'],['product_name','Product Name','text',true],['sku','SKU','text'],['quantity','Quantity','number',true],['unit_cost','Unit Cost (৳)','number'],['reason','Damage Reason','text',true],['notes','Notes','textarea']]},
+  {name:'Vendor Settlement',table:'procurement_vendor_settlements',fields:[['vendor_id','Vendor','vendor',true],['amount','Amount (৳)','number',true],['payment_method','Payment Method','select:Bank Transfer|Cash|bKash|Nagad|Rocket'],['reference','Transaction / Reference','text'],['notes','Notes','textarea']]},
+  {name:'Vendor Payments History',table:'procurement_vendor_payments',readonly:true}
+ ];
+ let active=0,rows=[],editing=null,cache={vendors:[],warehouses:[],pos:[]};
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const money=v=>'৳'+Number(v||0).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2});
+ function notice(t,bad=false){const n=$('procurementNotice');if(n){n.textContent=t;n.style.color=bad?'#c0392b':'var(--muted)';}}
+ function options(type,val){const arr=type==='vendor'?cache.vendors:type==='warehouse'?cache.warehouses:cache.pos;return '<option value="">Select…</option>'+arr.map(x=>'<option value="'+esc(x.id)+'" '+(String(val||'')===String(x.id)?'selected':'')+'>'+esc(x.name||x.po_number)+'</option>').join('');}
+ function fieldHtml(f,obj={}){const [k,label,type,required]=f,v=obj[k]??(k==='items'?'[\n  {"product_id": null, "product_name": "Item name", "quantity": 1, "unit_cost": 0}\n]':k==='order_date'?new Date().toISOString().slice(0,10):'');
+  const attr='name="'+k+'" '+(required?'required':'');
+  if(type==='vendor'||type==='warehouse'||type==='po')return '<label class="pcard-meta">'+label+'<select '+attr+' style="display:block;width:100%;padding:10px;margin-top:5px">'+options(type,v)+'</select></label>';
+  if(type.startsWith('select:'))return '<label class="pcard-meta">'+label+'<select '+attr+' style="display:block;width:100%;padding:10px;margin-top:5px">'+type.slice(7).split('|').map(x=>'<option '+(v===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label>';
+  if(type==='textarea')return '<label class="pcard-meta">'+label+'<textarea '+attr+' rows="4" style="display:block;width:100%;box-sizing:border-box;padding:10px;margin-top:5px">'+esc(typeof v==='string'?v:JSON.stringify(v,null,2))+'</textarea></label>';
+  return '<label class="pcard-meta">'+label+'<input '+attr+' type="'+(type||'text')+'" value="'+esc(v)+'" '+(type==='number'?'min="0" step="0.001"':'')+' style="display:block;width:100%;box-sizing:border-box;padding:10px;margin-top:5px"></label>';
+ }
+ async function loadCache(){const [v,w,p]=await Promise.all([sb.from('procurement_vendors').select('id,name').eq('is_active',true).order('name'),sb.from('procurement_warehouses').select('id,name').eq('is_active',true).order('name'),sb.from('procurement_purchase_orders').select('id,po_number').order('created_at',{ascending:false})]);if(v.error||w.error||p.error)throw(v.error||w.error||p.error);cache={vendors:v.data||[],warehouses:w.data||[],pos:p.data||[]};}
+ async function load(){if(!window.sb||!window.authState?.user){notice('Admin sign-in required.',true);return;}notice('Loading '+tabs[active].name+'…');await loadCache();const tab=tabs[active];let q=sb.from(tab.table).select('*').order('created_at',{ascending:false}).limit(100);const r=await q;if(r.error)throw r.error;rows=r.data||[];render();}
+ function renderForm(){const tab=tabs[active];if(tab.readonly){formHost.innerHTML='';return;}const obj=editing||{};formHost.innerHTML='<form id="procurementRecordForm" style="display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:14px;"><strong>'+(editing?'Edit ':'Add ')+tab.name+'</strong>'+tab.fields.map(f=>fieldHtml(f,obj)).join('')+'<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="mini-btn" type="submit">'+(editing?'Update':'Save')+'</button>'+(editing?'<button class="mini-btn" type="button" id="procurementCancelEdit">Cancel</button>':'')+'</div></form>';
+  $('procurementRecordForm').addEventListener('submit',save);$('procurementCancelEdit')?.addEventListener('click',()=>{editing=null;render();});}
+ function rowLabel(row){const tab=tabs[active];if(tab.table==='procurement_vendors')return [row.name,row.phone,row.email,row.address].filter(Boolean).join(' · ');if(tab.table==='procurement_warehouses')return [row.name,row.code,row.district,row.upazila].filter(Boolean).join(' · ');if(tab.table==='procurement_purchase_orders')return row.po_number+' · '+money(row.subtotal)+' · '+row.status;if(tab.table==='procurement_grns')return row.grn_number+' · '+row.status+' · '+new Date(row.received_at).toLocaleString();if(tab.table==='procurement_returns')return row.return_number+' · '+row.status+' · '+row.reason;if(tab.table==='procurement_damage_entries')return row.product_name+' × '+row.quantity+' · '+row.status;if(tab.table==='procurement_vendor_settlements'||tab.table==='procurement_vendor_payments')return (cache.vendors.find(v=>v.id===row.vendor_id)?.name||'Vendor')+' · '+money(row.amount)+' · '+(row.status||row.payment_method);return row.id;}
+ function renderList(){const tab=tabs[active];listHost.innerHTML='<div style="display:grid;gap:8px;">'+(rows.length?rows.map(r=>'<article style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);"><div style="min-width:0;"><strong>'+esc(rowLabel(r))+'</strong><div class="pcard-meta">'+esc(new Date(r.created_at||r.received_at||Date.now()).toLocaleString())+'</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;">'+(!tab.readonly?'<button type="button" class="mini-btn" data-proc-edit="'+esc(r.id)+'">Edit</button>':'')+((tab.table==='procurement_purchase_orders'||tab.table==='procurement_returns'||tab.table==='procurement_vendor_settlements')?'<select data-proc-status="'+esc(r.id)+'" style="max-width:130px;padding:6px;border:1px solid var(--line);border-radius:7px;">'+(tab.table==='procurement_purchase_orders'?['draft','sent','partially_received','received','cancelled']:tab.table==='procurement_returns'?['requested','approved','returned','rejected']:['pending','paid','rejected']).map(x=>'<option '+(r.status===x?'selected':'')+'>'+x+'</option>').join('')+'</select>':'')+'</div></article>').join(''):'<p class="muted">No records yet.</p>')+'</div>';}
+ function render(){renderForm();renderList();document.querySelectorAll('[data-proc-tab]').forEach(b=>{b.style.background=Number(b.dataset.procTab)===active?'#7047d7':'var(--card)';b.style.color=Number(b.dataset.procTab)===active?'white':'var(--ink)';});notice(rows.length+' record(s) · '+tabs[active].name);}
+ async function save(e){e.preventDefault();const tab=tabs[active],fd=new FormData(e.currentTarget),data={};for(const f of tab.fields){const k=f[0],type=f[2],v=fd.get(k);if(type==='textarea'&&k==='items'){try{data[k]=JSON.parse(v||'[]');if(!Array.isArray(data[k]))throw Error('Items must be a JSON array');}catch(err){notice('Invalid Items JSON: '+err.message,true);return;}}else if(type==='number')data[k]=v===''?0:Number(v);else if(v!==''&&v!==null)data[k]=v;}
+  if(data.order_date==='')delete data.order_date;if(tab.table==='procurement_purchase_orders'){data.po_number=editing?.po_number||('PO-'+Date.now());data.status=editing?.status||'draft';}
+  if(tab.table==='procurement_grns'){data.grn_number=editing?.grn_number||('GRN-'+Date.now());data.status=editing?.status||'posted';}
+  if(tab.table==='procurement_returns'){data.return_number=editing?.return_number||('RET-'+Date.now());data.status=editing?.status||'requested';}
+  if(!editing)data.created_by=window.authState.user.id;data.updated_at=new Date().toISOString();
+  let result=editing?await sb.from(tab.table).update(data).eq('id',editing.id).select().single():await sb.from(tab.table).insert(data).select().single();
+  if(result.error){notice('Save failed: '+result.error.message,true);return;}
+  if(tab.table==='procurement_grns'&&!editing&&data.status==='posted'){for(const line of data.items||[]){if(!line.product_id)continue;const pr=await sb.from('products').select('stock_quantity').eq('id',line.product_id).maybeSingle();if(pr.error||!pr.data){notice('GRN saved, but stock update failed for product '+line.product_id,true);continue;}const upd=await sb.from('products').update({stock_quantity:Number(pr.data.stock_quantity||0)+Number(line.quantity||0)}).eq('id',line.product_id);if(upd.error)notice('GRN saved, but stock update failed: '+upd.error.message,true);}}
+  editing=null;notice('Saved successfully.');await load();}
+ async function statusChange(e){const sel=e.target.closest('[data-proc-status]');if(!sel)return;const tab=tabs[active],id=sel.dataset.procStatus,status=sel.value;const r=await sb.from(tab.table).update({status,updated_at:new Date().toISOString(),...(status==='paid'?{paid_at:new Date().toISOString()}: {})}).eq('id',id);if(r.error){notice('Status update failed: '+r.error.message,true);return;}if(tab.table==='procurement_vendor_settlements'&&status==='paid'){const item=rows.find(x=>x.id===id);if(item){const ins=await sb.from('procurement_vendor_payments').insert({settlement_id:id,vendor_id:item.vendor_id,amount:item.amount,payment_method:item.payment_method,reference:item.reference,notes:item.notes,created_by:window.authState.user.id});if(ins.error){notice('Settlement marked paid but payment history insert failed: '+ins.error.message,true);return;}}}notice('Status updated.');await load();}
+ root.querySelectorAll('[data-proc-tab]').forEach(b=>b.addEventListener('click',async()=>{active=Number(b.dataset.procTab);editing=null;try{await load();}catch(e){notice('Could not load '+tabs[active].name+': '+e.message,true);}}));
+ host.addEventListener('click',e=>{const b=e.target.closest('[data-proc-edit]');if(!b)return;editing=rows.find(x=>x.id===b.dataset.procEdit)||null;renderForm();});
+ host.addEventListener('change',statusChange);
+ $('procurementRefresh')?.addEventListener('click',()=>load().catch(e=>notice(e.message,true)));
+ let loaded=false;const watch=()=>{const panel=root.querySelector('[data-admin-panel="procurement"]');if(root.classList.contains('active')&&panel&&!panel.hidden&&!loaded){loaded=true;load().catch(e=>{loaded=false;notice('Procurement load failed: '+e.message,true);});}};
+ const obs=new MutationObserver(watch);obs.observe(root,{attributes:true,subtree:true,attributeFilter:['class','hidden']});root.addEventListener('click',e=>{if(e.target.closest('[data-admin-jump="procurement"]'))setTimeout(watch,0);});if(root.classList.contains('active'))setTimeout(watch,0);
 })();
 </script>
 <style>

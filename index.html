@@ -1958,7 +1958,14 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
         <button type="button" data-admin-jump="customization" data-customization-subfolder="website-information">Website Information</button>
         <button type="button" data-admin-jump="customization" data-customization-subfolder="blogs">Blogs</button>
       </div>
-      <button type="button" data-admin-jump="catalog">▦ <span>Catalog</span></button>
+      <button type="button" class="orhano-procurement-toggle orhano-catalog-toggle" id="orhanoCatalogToggle" aria-expanded="false" aria-controls="orhanoCatalogSubmenu">▦ <span>Catalog</span><span class="orhano-procurement-chevron" aria-hidden="true">⌄</span></button>
+      <div id="orhanoCatalogSubmenu" class="orhano-procurement-submenu orhano-catalog-submenu" role="group" aria-label="Catalog" hidden>
+        <button type="button" data-admin-jump="catalog" data-catalog-subfolder="categories">Categories</button>
+        <button type="button" data-admin-jump="catalog" data-catalog-subfolder="sub-categories">Sub Categories</button>
+        <button type="button" data-admin-jump="catalog" data-catalog-subfolder="child-categories">Child Categories</button>
+        <button type="button" data-admin-jump="catalog" data-catalog-subfolder="brand">Brand</button>
+        <button type="button" data-admin-jump="catalog" data-catalog-subfolder="tags">Tags</button>
+      </div>
       <button type="button" data-admin-jump="post-category">▧ <span>Post Category</span></button>
       <button type="button" data-admin-jump="coupon">％ <span>Coupon</span></button>
       <button type="button" data-admin-jump="landing-page">▱ <span>Landing Page</span></button>
@@ -12935,6 +12942,27 @@ function renderCourierSettings(){
   const toggle=event.target.closest?.('#view-admin #orhanoCustomizationToggle');
   if(toggle){const {submenu}=parts();if(!submenu)return;const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;event.preventDefault();event.stopImmediatePropagation();return;}
   const item=event.target.closest?.('#view-admin #orhanoCustomizationSubmenu button[data-customization-subfolder]');
+  if(item){const {toggle,submenu}=parts();submenu?.querySelectorAll('button').forEach(b=>{const active=b===item;b.classList.toggle('is-active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(toggle&&submenu){toggle.setAttribute('aria-expanded','true');submenu.hidden=false;}event.stopPropagation();return;}
+  if(event.target.closest?.('#view-admin .admin-modern-nav button[data-admin-jump]'))collapse();
+ });
+})();
+</script>
+<style id="orhano-catalog-submenu-visibility">
+#view-admin #orhanoCatalogSubmenu:not([hidden]){display:flex!important;flex-direction:column!important;visibility:visible!important;opacity:1!important;height:auto!important;max-height:none!important;overflow:visible!important;}
+#view-admin #orhanoCatalogSubmenu[hidden]{display:none!important;}
+#view-admin #orhanoCatalogSubmenu>button{display:flex!important;width:100%!important;flex:0 0 auto!important;visibility:visible!important;opacity:1!important;}
+#view-admin #orhanoCatalogToggle[aria-expanded="true"] .orhano-procurement-chevron{transform:rotate(180deg);}
+</style>
+<script id="orhano-catalog-sidebar-accordion">
+(()=> {
+ if(document.documentElement.dataset.orhanoCatalogDelegated==='1')return;
+ document.documentElement.dataset.orhanoCatalogDelegated='1';
+ const parts=()=>({toggle:document.getElementById('orhanoCatalogToggle'),submenu:document.getElementById('orhanoCatalogSubmenu')});
+ const collapse=()=>{const {toggle,submenu}=parts();if(!toggle||!submenu)return;toggle.setAttribute('aria-expanded','false');submenu.hidden=true;};
+ document.addEventListener('click',event=>{
+  const toggle=event.target.closest?.('#view-admin #orhanoCatalogToggle');
+  if(toggle){const {submenu}=parts();if(!submenu)return;const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;event.preventDefault();event.stopImmediatePropagation();return;}
+  const item=event.target.closest?.('#view-admin #orhanoCatalogSubmenu button[data-catalog-subfolder]');
   if(item){const {toggle,submenu}=parts();submenu?.querySelectorAll('button').forEach(b=>{const active=b===item;b.classList.toggle('is-active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(toggle&&submenu){toggle.setAttribute('aria-expanded','true');submenu.hidden=false;}event.stopPropagation();return;}
   if(event.target.closest?.('#view-admin .admin-modern-nav button[data-admin-jump]'))collapse();
  });

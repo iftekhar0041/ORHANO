@@ -12924,83 +12924,33 @@ html body #view-admin>.admin-modern-nav .orhano-procurement-submenu button{color
  }
 }
 
-/* Business Summary: eight individually tinted, softly blended metric tiles. */
-html body #view-admin #adminOverviewMetrics .stat-card{
-  position:relative!important;
-  isolation:isolate!important;
-  overflow:hidden!important;
-  border-width:1px!important;
-  box-shadow:0 5px 16px rgba(48,39,62,.055)!important;
-  transition:transform .2s ease,box-shadow .2s ease!important;
-}
-html body #view-admin #adminOverviewMetrics .stat-card::before,
-html body #view-admin #adminOverviewMetrics .stat-card::after{
-  content:""!important;
-  position:absolute!important;
-  border-radius:50%!important;
-  pointer-events:none!important;
-  z-index:-1!important;
-}
-html body #view-admin #adminOverviewMetrics .stat-card::before{
-  width:74px!important;height:74px!important;
-  right:13px!important;top:14px!important;
-  background:var(--summary-orb-inner)!important;
-  opacity:.78!important;
-}
-html body #view-admin #adminOverviewMetrics .stat-card::after{
-  width:108px!important;height:108px!important;
-  right:-34px!important;top:-44px!important;
-  background:var(--summary-orb-outer)!important;
-  opacity:.68!important;
-}
-html body #view-admin #adminOverviewMetrics .stat-card:nth-child(1){
-  --summary-orb-inner:#f5b9a5;--summary-orb-outer:#f8c9b9;
-  background:linear-gradient(135deg,#fff0e8 0%,#ffe1d5 52%,#fce9e4 100%)!important;
-  border-color:#f3d2c5!important;
-}
-html body #view-admin #adminOverviewMetrics .stat-card:nth-child(2){
-  --summary-orb-inner:#a8d9ba;--summary-orb-outer:#c0e6ce;
-  background:linear-gradient(135deg,#eaf8f0 0%,#d8f0e4 52%,#e8f6ed 100%)!important;
-  border-color:#cce8d8!important;
-}
-html body #view-admin #adminOverviewMetrics .stat-card:nth-child(3){
-  --summary-orb-inner:#e9ce83;--summary-orb-outer:#f2dfa9;
-  background:linear-gradient(135deg,#fff7df 0%,#ffedbd 52%,#fff4d9 100%)!important;
-  border-color:#f0e1b5!important;
-}
-html body #view-admin #adminOverviewMetrics .stat-card:nth-child(4){
-  --summary-orb-inner:#a9c4f3;--summary-orb-outer:#c2d4f7;
-  background:linear-gradient(135deg,#edf3ff 0%,#dce8ff 52%,#eaf0ff 100%)!important;
-  border-color:#d2def4!important;
-}
-html body #view-admin #adminOverviewMetrics .stat-card:nth-child(5){
-  --summary-orb-inner:#c7b1ed;--summary-orb-outer:#d9c9f4;
-  background:linear-gradient(135deg,#f4edff 0%,#e8ddff 52%,#f1eaff 100%)!important;
-  border-color:#ded2f2!important;
-}
-html body #view-admin #adminOverviewMetrics .stat-card:nth-child(6){
-  --summary-orb-inner:#9fd5de;--summary-orb-outer:#b8e2e8;
-  background:linear-gradient(135deg,#e5f7fa 0%,#d0eef2 52%,#e6f5f7 100%)!important;
-  border-color:#c8e5e9!important;
-}
-html body #view-admin #adminOverviewMetrics .stat-card:nth-child(7){
-  --summary-orb-inner:#e8afbf;--summary-orb-outer:#f1c5d0;
-  background:linear-gradient(135deg,#fff0f3 0%,#fbdde5 52%,#fcebf0 100%)!important;
-  border-color:#f0d0da!important;
-}
-html body #view-admin #adminOverviewMetrics .stat-card:nth-child(8){
-  --summary-orb-inner:#b9cf9e;--summary-orb-outer:#d0dfb9;
-  background:linear-gradient(135deg,#edf4e8 0%,#dfeccc 52%,#eff4e7 100%)!important;
-  border-color:#d8e4c8!important;
-}
-html body #view-admin #adminOverviewMetrics .stat-card strong{color:#292638!important;}
-html body #view-admin #adminOverviewMetrics .stat-card span{color:#655f70!important;}
-@media(hover:hover){
- html body #view-admin #adminOverviewMetrics .stat-card:hover{
-  transform:translateY(-3px)!important;
-  box-shadow:0 10px 22px rgba(48,39,62,.11)!important;
- }
-}
+/* Business Summary: pastel metric cards with matching layered wave accents. */
+html body #view-admin #adminOverviewMetrics .stat-card{position:relative!important;isolation:isolate!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:8px!important;min-height:116px!important;padding:18px 20px!important;border:1px solid var(--summary-border)!important;border-radius:16px!important;box-shadow:0 6px 18px rgba(48,39,62,.065)!important;transition:transform .2s ease,box-shadow .2s ease!important;}
+html body #view-admin #adminOverviewMetrics .stat-card::before,html body #view-admin #adminOverviewMetrics .stat-card::after{content:""!important;position:absolute!important;pointer-events:none!important;z-index:0!important;}
+html body #view-admin #adminOverviewMetrics .stat-card::before{width:150px!important;height:86px!important;right:-24px!important;bottom:-38px!important;border-radius:58% 42% 0 0!important;background:var(--summary-wave-back)!important;opacity:.72!important;transform:rotate(-12deg)!important;}
+html body #view-admin #adminOverviewMetrics .stat-card::after{width:124px!important;height:66px!important;right:8px!important;bottom:-34px!important;border-radius:58% 42% 0 0!important;background:var(--summary-wave-front)!important;opacity:.88!important;transform:rotate(9deg)!important;}
+html body #view-admin #adminOverviewMetrics .stat-card strong,html body #view-admin #adminOverviewMetrics .stat-card span{position:relative!important;z-index:1!important;}
+html body #view-admin #adminOverviewMetrics .stat-card strong{display:flex!important;align-items:center!important;gap:10px!important;color:#292638!important;font-size:1.48rem!important;font-weight:800!important;line-height:1.2!important;}
+html body #view-admin #adminOverviewMetrics .stat-card strong::before{content:""!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 34px!important;width:34px!important;height:34px!important;border-radius:11px!important;background:var(--summary-icon-bg)!important;color:var(--summary-icon-color)!important;font-size:17px!important;font-weight:800!important;box-shadow:0 2px 7px rgba(40,40,50,.06)!important;}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(1){--summary-border:#f3d2c5;--summary-wave-back:#f8c9b9;--summary-wave-front:#f5b9a5;--summary-icon-bg:#ffded1;--summary-icon-color:#b85d43;background:linear-gradient(135deg,#fff8f4,#ffe7dd 100%)!important;}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(1) strong::before{content:"♙"!important;}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(2){--summary-border:#cce8d8;--summary-wave-back:#c0e6ce;--summary-wave-front:#a8d9ba;--summary-icon-bg:#d5f0df;--summary-icon-color:#36845a;background:linear-gradient(135deg,#f4fcf7,#e0f4e8 100%)!important;}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(2) strong::before{content:"♧"!important;}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(3){--summary-border:#f0e1b5;--summary-wave-back:#f2dfa9;--summary-wave-front:#e9ce83;--summary-icon-bg:#fff0c5;--summary-icon-color:#9b7622;background:linear-gradient(135deg,#fffdf4,#fff1ca 100%)!important;}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(3) strong::before{content:"৳"!important;}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(4){--summary-border:#d2def4;--summary-wave-back:#c2d4f7;--summary-wave-front:#a9c4f3;--summary-icon-bg:#dce8ff;--summary-icon-color:#4d6fb2;background:linear-gradient(135deg,#f7f9ff,#e4edff 100%)!important;}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(4) strong::before{content:"▤"!important;}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(5){--summary-border:#ded2f2;--summary-wave-back:#d9c9f4;--summary-wave-front:#c7b1ed;--summary-icon-bg:#eadfff;--summary-icon-color:#7653a8;background:linear-gradient(135deg,#fbf8ff,#eee5ff 100%)!important;}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(5) strong::before{content:"✓"!important;}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(6){--summary-border:#c8e5e9;--summary-wave-back:#b8e2e8;--summary-wave-front:#9fd5de;--summary-icon-bg:#d4f0f3;--summary-icon-color:#3e8792;background:linear-gradient(135deg,#f4fcfd,#def3f5 100%)!important;}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(6) strong::before{content:"◷"!important;}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(7){--summary-border:#f0d0da;--summary-wave-back:#f1c5d0;--summary-wave-front:#e8afbf;--summary-icon-bg:#ffdee7;--summary-icon-color:#ad5872;background:linear-gradient(135deg,#fff8fa,#fce5eb 100%)!important;}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(7) strong::before{content:"↩"!important;}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(8){--summary-border:#d8e4c8;--summary-wave-back:#d0dfb9;--summary-wave-front:#b9cf9e;--summary-icon-bg:#e1edcf;--summary-icon-color:#668342;background:linear-gradient(135deg,#f8fbf4,#e8f0dc 100%)!important;}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(8) strong::before{content:"◉"!important;}
+html body #view-admin #adminOverviewMetrics .stat-card span{color:#655f70!important;font-size:.82rem!important;font-weight:600!important;}
+@media(hover:hover){html body #view-admin #adminOverviewMetrics .stat-card:hover{transform:translateY(-3px)!important;box-shadow:0 11px 24px rgba(48,39,62,.12)!important;}}
+@media(max-width:600px){html body #view-admin #adminOverviewMetrics .stat-card{min-height:104px!important;padding:14px!important;}html body #view-admin #adminOverviewMetrics .stat-card strong{font-size:1.25rem!important;}}
 </style>
 
 </body>

@@ -12001,10 +12001,10 @@ async function loadLiveStorefrontPromos(){
     if(!fullscreenPanel){
       previousPanelKey=fromKey||root.dataset.activeAdminPanel||'overview';
       root.dataset.adminPreviousPanel=previousPanelKey;
-      // Keep a restoration entry beneath the full-screen entry so one Android Back
-      // restores the sidebar instead of leaving the Admin workspace.
-      history.pushState({orhano:true,type:'admin-panel',panel:previousPanelKey,fullscreen:false},'',window.location.href);
-      history.pushState({orhano:true,type:'admin-panel',panel:panel.dataset.adminPanel||'overview',fullscreen:true},'',window.location.href);
+      // Add exactly one history entry. A single Android/browser Back then
+      // reaches popstate, where the active fullscreen panel is restored to its
+      // previous sidebar panel without consuming a second Back action.
+      history.pushState({orhano:true,type:'admin-panel',panel:panel.dataset.adminPanel||'overview',previousPanel:previousPanelKey,fullscreen:true},'',window.location.href);
     }
     fullscreenPanel=panel;
     root.classList.add('orhano-fullscreen-active');

@@ -1983,7 +1983,11 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       <button type="button" data-admin-jump="admin-control">♙ <span>Admin Control</span></button>
       <button type="button" data-admin-jump="vendor-control">♧ <span>Vendor Control</span></button>
       <button type="button" data-admin-jump="complain">⚑ <span>Complain</span></button>
-      <button type="button" data-admin-jump="client-automation">⟳ <span>Client Automation</span></button>
+      <button type="button" class="orhano-procurement-toggle orhano-client-automation-toggle" id="orhanoClientAutomationToggle" aria-expanded="false" aria-controls="orhanoClientAutomationSubmenu">⟳ <span>Client Automation</span><span class="orhano-procurement-chevron" aria-hidden="true">⌄</span></button>
+      <div id="orhanoClientAutomationSubmenu" class="orhano-procurement-submenu orhano-client-automation-submenu" role="group" aria-label="Client Automation" hidden>
+        <button type="button" data-admin-jump="client-automation" data-client-automation-subfolder="live-chat">Live Chat</button>
+        <button type="button" data-admin-jump="client-automation" data-client-automation-subfolder="ai-train">Ai Train</button>
+      </div>
       <button type="button" data-admin-jump="profile">♙ <span>Profile</span></button>
       <button type="button" data-admin-jump="sellers">♧ <span>Sellers</span></button>
       <button type="button" data-admin-jump="refunds">↩ <span>Refunds</span></button>
@@ -12963,6 +12967,27 @@ function renderCourierSettings(){
   const toggle=event.target.closest?.('#view-admin #orhanoCatalogToggle');
   if(toggle){const {submenu}=parts();if(!submenu)return;const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;event.preventDefault();event.stopImmediatePropagation();return;}
   const item=event.target.closest?.('#view-admin #orhanoCatalogSubmenu button[data-catalog-subfolder]');
+  if(item){const {toggle,submenu}=parts();submenu?.querySelectorAll('button').forEach(b=>{const active=b===item;b.classList.toggle('is-active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(toggle&&submenu){toggle.setAttribute('aria-expanded','true');submenu.hidden=false;}event.stopPropagation();return;}
+  if(event.target.closest?.('#view-admin .admin-modern-nav button[data-admin-jump]'))collapse();
+ });
+})();
+</script>
+<style id="orhano-client-automation-submenu-visibility">
+#view-admin #orhanoClientAutomationSubmenu:not([hidden]){display:flex!important;flex-direction:column!important;visibility:visible!important;opacity:1!important;height:auto!important;max-height:none!important;overflow:visible!important;}
+#view-admin #orhanoClientAutomationSubmenu[hidden]{display:none!important;}
+#view-admin #orhanoClientAutomationSubmenu>button{display:flex!important;width:100%!important;flex:0 0 auto!important;visibility:visible!important;opacity:1!important;}
+#view-admin #orhanoClientAutomationToggle[aria-expanded="true"] .orhano-procurement-chevron{transform:rotate(180deg);}
+</style>
+<script id="orhano-client-automation-sidebar-accordion">
+(()=> {
+ if(document.documentElement.dataset.orhanoClientAutomationDelegated==='1')return;
+ document.documentElement.dataset.orhanoClientAutomationDelegated='1';
+ const parts=()=>({toggle:document.getElementById('orhanoClientAutomationToggle'),submenu:document.getElementById('orhanoClientAutomationSubmenu')});
+ const collapse=()=>{const {toggle,submenu}=parts();if(!toggle||!submenu)return;toggle.setAttribute('aria-expanded','false');submenu.hidden=true;};
+ document.addEventListener('click',event=>{
+  const toggle=event.target.closest?.('#view-admin #orhanoClientAutomationToggle');
+  if(toggle){const {submenu}=parts();if(!submenu)return;const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;event.preventDefault();event.stopImmediatePropagation();return;}
+  const item=event.target.closest?.('#view-admin #orhanoClientAutomationSubmenu button[data-client-automation-subfolder]');
   if(item){const {toggle,submenu}=parts();submenu?.querySelectorAll('button').forEach(b=>{const active=b===item;b.classList.toggle('is-active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(toggle&&submenu){toggle.setAttribute('aria-expanded','true');submenu.hidden=false;}event.stopPropagation();return;}
   if(event.target.closest?.('#view-admin .admin-modern-nav button[data-admin-jump]'))collapse();
  });

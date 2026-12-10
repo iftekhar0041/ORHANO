@@ -12680,7 +12680,6 @@ function renderCourierSettings(){
   // Save is handled by the editor-level delegated click handler below.
  }
  let fullscreenPanel=null, fullscreenHeader=null;
- const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const settingKey=id=>'settings_module_'+id.replace(/-/g,'_');
  function setAdminPanel(key){
    if(!admin)return null;

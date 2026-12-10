@@ -1337,6 +1337,32 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
   #view-admin>.admin-head .mini-btn{padding:7px 10px;font-size:.72rem;}
   #view-admin .admin-live-indicator{font-size:.62rem;padding:6px 8px;}
 }
+
+/* ORHANO Admin sidebar: full-height black surface, including footer space. */
+#view-admin>.admin-modern-nav{
+  background:#000!important;
+  border-color:#000!important;
+  box-shadow:5px 0 22px rgba(0,0,0,.28)!important;
+  color:#fff!important;
+  min-height:100vh!important;
+  height:100vh!important;
+  bottom:0!important;
+}
+#view-admin>.admin-modern-nav .orhano-admin-brand{border-bottom-color:#333!important;}
+#view-admin .orhano-brand-wordmark strong{color:#fff!important;}
+#view-admin .orhano-brand-wordmark small{color:#ff7043!important;}
+#view-admin>.admin-modern-nav .admin-nav-label{color:#aaa!important;}
+#view-admin>.admin-modern-nav button{color:#f5f5f5!important;}
+#view-admin>.admin-modern-nav button:hover{background:#242424!important;border-color:#3a3a3a!important;}
+#view-admin>.admin-modern-nav button.is-active{background:#292929!important;border-color:#ff7043!important;color:#ff8a50!important;}
+#view-admin>.admin-modern-nav .orhano-admin-logout{border-top-color:#333!important;}
+#view-admin>.admin-modern-nav .orhano-procurement-submenu{background:#111!important;border-color:#333!important;}
+#view-admin>.admin-modern-nav .orhano-procurement-submenu button{color:#eee!important;}
+@media(max-device-width:899px){
+  #view-admin>.admin-modern-nav{background:#000!important;border-color:#000!important;min-height:0!important;height:auto!important;}
+  #view-admin>.admin-modern-nav .orhano-admin-brand{border-right-color:#333!important;}
+}
+
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&family=Poppins:wght@800;900&family=Noto+Sans+Bengali:wght@400;600&display=swap" rel="stylesheet">

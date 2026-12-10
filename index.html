@@ -5479,6 +5479,9 @@ async function checkAdminAccess(){
 
 /* ---------- auth (real, via Supabase) ---------- */
 const authState = { mode: 'signin', user: null };
+// Expose the shared auth state for Admin feature modules (e.g. Procurement).
+// The top-level const is a global lexical binding, not window.authState.
+window.authState = authState;
 
 async function ensureProfile(user){
   if (!user) return;

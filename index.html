@@ -12763,7 +12763,18 @@ function renderCourierSettings(){
  const collapse=()=>{const {toggle,submenu}=parts();if(!toggle||!submenu)return;toggle.setAttribute('aria-expanded','false');submenu.hidden=true;submenu.style.removeProperty('display');submenu.querySelectorAll('button').forEach(b=>b.classList.remove('is-active'));};
  document.addEventListener('click',event=>{
    const toggle=event.target.closest?.('#orhanoProcurementToggle');
-   if(toggle){const {submenu}=parts();if(!submenu)return;const open=toggle.getAttribute('aria-expanded')!=='true';submenu.style.removeProperty('display');toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;return;}
+   if(toggle){
+     const {submenu}=parts();if(!submenu)return;
+     // Read the actual DOM state, not aria-expanded (which can become stale
+     // when the Admin router restores or re-renders the sidebar).
+     const open=!!submenu.hidden;
+     toggle.setAttribute('aria-expanded',String(open));
+     submenu.hidden=!open;
+     submenu.style.setProperty('display',open?'block':'none','important');
+     event.preventDefault();
+     event.stopImmediatePropagation();
+     return;
+   }
    const item=event.target.closest?.('#orhanoProcurementSubmenu button[data-proc-sidebar-tab]');
    if(item){const {submenu}=parts();const tab=Number(item.dataset.procSidebarTab);submenu?.querySelectorAll('button').forEach(b=>b.classList.toggle('is-active',b===item));if(typeof window.openOrhanoProcurement==='function')window.openOrhanoProcurement(tab);return;}
    const main=event.target.closest?.('#view-admin button[data-admin-jump]');

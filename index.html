@@ -1891,7 +1891,7 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
   <main id="view-admin" class="view">
     <div class="orhano-admin-topbar">
       <button type="button" class="orhano-admin-menu" id="orhanoAdminMenu" aria-label="Open navigation" aria-expanded="false">☰</button>
-      <a class="orhano-admin-website" href="/" aria-label="Go to Website">◎ <span>Go to Website</span></a>
+      
       <div class="orhano-admin-top-actions">
         
         <button type="button" data-goto="account" aria-label="Profile">♙</button>
@@ -12879,26 +12879,14 @@ function renderCourierSettings(){
 </script>
 
 <style id="orhano-admin-sidebar-black-final">
-/* Continuous black rail from the viewport top to bottom; keep the admin content palette unchanged. */
-html body #view-admin::before{
-  content:""!important;
-  display:block!important;
-  position:fixed!important;
-  left:0!important;
-  top:0!important;
-  bottom:0!important;
-  width:260px!important;
-  background:#000!important;
-  z-index:149!important;
-  pointer-events:none!important;
-}
+/* Keep the sidebar black, remove the separate black top rail and Go to Website shortcut. */
+html body #view-admin::before{content:none!important;display:none!important;}
 html body #view-admin{
   background-color:#fbf5ed!important;
-  background-image:linear-gradient(to right,#000 0,#000 260px,#fbf5ed 260px,#fbf5ed 100%)!important;
-  background-repeat:no-repeat!important;
+  background-image:none!important;
 }
 html body #view-admin>.orhano-admin-topbar{
-  background:linear-gradient(to right,#000 0,#000 260px,#fff 260px,#fff 100%)!important;
+  background:#fff!important;
 }
 html body #view-admin>.admin-modern-nav{
   background:#000!important;
@@ -12925,9 +12913,8 @@ html body #view-admin>.admin-modern-nav .orhano-admin-logout{border-top-color:#3
 html body #view-admin>.admin-modern-nav .orhano-procurement-submenu{background:#111!important;border-color:#383838!important;}
 html body #view-admin>.admin-modern-nav .orhano-procurement-submenu button{color:#eee!important;}
 @media(max-width:899px){
- html body #view-admin::before{width:260px!important;}
- html body #view-admin{background-image:linear-gradient(to right,#000 0,#000 260px,#fbf5ed 260px,#fbf5ed 100%)!important;}
- html body #view-admin>.orhano-admin-topbar{background:linear-gradient(to right,#000 0,#000 260px,#fff 260px,#fff 100%)!important;}
+ html body #view-admin{background-image:none!important;}
+ html body #view-admin>.orhano-admin-topbar{background:#fff!important;}
  html body #view-admin>.admin-modern-nav{background:#000!important;top:58px!important;bottom:0!important;height:calc(100dvh - 58px)!important;min-height:calc(100dvh - 58px)!important;}
 }
 </style>

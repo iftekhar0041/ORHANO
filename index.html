@@ -1927,8 +1927,8 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
         <button type="button" data-proc-sidebar-tab="8">Vendor Payments History</button>
       </div>
       <button type="button" data-admin-jump="procurement" id="orhanoProcurementPanelTrigger" style="display:none!important" aria-hidden="true" tabindex="-1">Open Procurement</button>
-      <button type="button" class="orhano-procurement-toggle" id="orhanoReportsToggle" aria-expanded="false" aria-controls="orhanoReportsSubmenu">▤ <span>Reports</span><span class="orhano-procurement-chevron" aria-hidden="true">⌄</span></button>
-      <div id="orhanoReportsSubmenu" class="orhano-procurement-submenu" hidden>
+      <button type="button" class="orhano-procurement-toggle orhano-reports-toggle" id="orhanoReportsToggle" aria-expanded="false" aria-controls="orhanoReportsSubmenu" aria-label="Reports submenu">▤ <span>Reports</span><span class="orhano-procurement-chevron" aria-hidden="true">⌄</span></button>
+      <div id="orhanoReportsSubmenu" class="orhano-procurement-submenu orhano-reports-submenu" role="group" aria-label="Reports">
         <button type="button" data-admin-jump="reports" data-report-subfolder="vendor-sales-details">Vendor Wise Sales Details</button>
         <button type="button" data-admin-jump="reports" data-report-subfolder="payment-report">Payment Report</button>
         <button type="button" data-admin-jump="reports" data-report-subfolder="vendor-sales-summary">Vendor Wise Sales Summary</button>
@@ -12839,18 +12839,24 @@ function renderCourierSettings(){
  render();status.textContent='20 settings modules ready.';
 })();
 </script>
+<style id="orhano-reports-submenu-visibility">
+#view-admin #orhanoReportsSubmenu:not([hidden]){display:flex!important;flex-direction:column!important;visibility:visible!important;opacity:1!important;height:auto!important;max-height:none!important;overflow:visible!important;}
+#view-admin #orhanoReportsSubmenu[hidden]{display:none!important;}
+#view-admin #orhanoReportsSubmenu>button{display:flex!important;width:100%!important;flex:0 0 auto!important;visibility:visible!important;opacity:1!important;}
+#view-admin #orhanoReportsToggle[aria-expanded="true"] .orhano-procurement-chevron{transform:rotate(180deg);}
+</style>
 <script id="orhano-reports-sidebar-accordion">
 (()=> {
  if(document.documentElement.dataset.orhanoReportsDelegated==='1')return;
  document.documentElement.dataset.orhanoReportsDelegated='1';
  const parts=()=>({toggle:document.getElementById('orhanoReportsToggle'),submenu:document.getElementById('orhanoReportsSubmenu')});
- const collapse=()=>{const {toggle,submenu}=parts();if(!toggle||!submenu)return;toggle.setAttribute('aria-expanded','false');submenu.hidden=true;submenu.style.removeProperty('display');};
+ const collapse=()=>{const {toggle,submenu}=parts();if(!toggle||!submenu)return;toggle.setAttribute('aria-expanded','false');submenu.hidden=true;};
  document.addEventListener('click',event=>{
-  const toggle=event.target.closest?.('#orhanoReportsToggle');
-  if(toggle){const {submenu}=parts();if(!submenu)return;const open=!!submenu.hidden;toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;submenu.style.setProperty('display',open?'block':'none','important');event.preventDefault();event.stopImmediatePropagation();return;}
-  const item=event.target.closest?.('#orhanoReportsSubmenu button[data-report-subfolder]');
-  if(item){const {submenu}=parts();submenu?.querySelectorAll('button').forEach(b=>b.classList.toggle('is-active',b===item));collapse();return;}
-  if(event.target.closest?.('#view-admin button[data-admin-jump]'))collapse();
+  const toggle=event.target.closest?.('#view-admin #orhanoReportsToggle');
+  if(toggle){const {submenu}=parts();if(!submenu)return;const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;event.preventDefault();event.stopImmediatePropagation();return;}
+  const item=event.target.closest?.('#view-admin #orhanoReportsSubmenu button[data-report-subfolder]');
+  if(item){const {submenu}=parts();submenu?.querySelectorAll('button').forEach(b=>{const active=b===item;b.classList.toggle('is-active',active);if(active)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');});collapse();return;}
+  if(event.target.closest?.('#view-admin .admin-modern-nav button[data-admin-jump]'))collapse();
  });
 })();
 </script>

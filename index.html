@@ -1944,7 +1944,12 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       </div>
 
       <button type="button" data-admin-jump="settings">⚙ <span>Settings</span></button>
-      <button type="button" data-admin-jump="finance">৳ <span>Finance</span></button>
+      <button type="button" class="orhano-procurement-toggle orhano-finance-toggle" id="orhanoFinanceToggle" aria-expanded="false" aria-controls="orhanoFinanceSubmenu">৳ <span>Finance</span><span class="orhano-procurement-chevron" aria-hidden="true">⌄</span></button>
+      <div id="orhanoFinanceSubmenu" class="orhano-procurement-submenu orhano-finance-submenu" role="group" aria-label="Finance" hidden>
+        <button type="button" data-admin-jump="finance" data-finance-subfolder="vendor-payment-requests">All vendor payments request</button>
+        <button type="button" data-admin-jump="finance" data-finance-subfolder="vendor-payment-history">All vendor payments history</button>
+        <button type="button" data-admin-jump="finance" data-finance-subfolder="withdrawal-requests">Withdrawal Requests</button>
+      </div>
       <button type="button" data-admin-jump="customization">◫ <span>Customization</span></button>
       <button type="button" data-admin-jump="catalog">▦ <span>Catalog</span></button>
       <button type="button" data-admin-jump="post-category">▧ <span>Post Category</span></button>
@@ -12881,6 +12886,27 @@ function renderCourierSettings(){
   const toggle=event.target.closest?.('#view-admin #orhanoCampaignToggle');
   if(toggle){const {submenu}=parts();if(!submenu)return;const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;event.preventDefault();event.stopImmediatePropagation();return;}
   const item=event.target.closest?.('#view-admin #orhanoCampaignSubmenu button[data-campaign-subfolder]');
+  if(item){const {toggle,submenu}=parts();submenu?.querySelectorAll('button').forEach(b=>{const active=b===item;b.classList.toggle('is-active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(toggle&&submenu){toggle.setAttribute('aria-expanded','true');submenu.hidden=false;}event.stopPropagation();return;}
+  if(event.target.closest?.('#view-admin .admin-modern-nav button[data-admin-jump]'))collapse();
+ });
+})();
+</script>
+<style id="orhano-finance-submenu-visibility">
+#view-admin #orhanoFinanceSubmenu:not([hidden]){display:flex!important;flex-direction:column!important;visibility:visible!important;opacity:1!important;height:auto!important;max-height:none!important;overflow:visible!important;}
+#view-admin #orhanoFinanceSubmenu[hidden]{display:none!important;}
+#view-admin #orhanoFinanceSubmenu>button{display:flex!important;width:100%!important;flex:0 0 auto!important;visibility:visible!important;opacity:1!important;}
+#view-admin #orhanoFinanceToggle[aria-expanded="true"] .orhano-procurement-chevron{transform:rotate(180deg);}
+</style>
+<script id="orhano-finance-sidebar-accordion">
+(()=> {
+ if(document.documentElement.dataset.orhanoFinanceDelegated==='1')return;
+ document.documentElement.dataset.orhanoFinanceDelegated='1';
+ const parts=()=>({toggle:document.getElementById('orhanoFinanceToggle'),submenu:document.getElementById('orhanoFinanceSubmenu')});
+ const collapse=()=>{const {toggle,submenu}=parts();if(!toggle||!submenu)return;toggle.setAttribute('aria-expanded','false');submenu.hidden=true;};
+ document.addEventListener('click',event=>{
+  const toggle=event.target.closest?.('#view-admin #orhanoFinanceToggle');
+  if(toggle){const {submenu}=parts();if(!submenu)return;const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;event.preventDefault();event.stopImmediatePropagation();return;}
+  const item=event.target.closest?.('#view-admin #orhanoFinanceSubmenu button[data-finance-subfolder]');
   if(item){const {toggle,submenu}=parts();submenu?.querySelectorAll('button').forEach(b=>{const active=b===item;b.classList.toggle('is-active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(toggle&&submenu){toggle.setAttribute('aria-expanded','true');submenu.hidden=false;}event.stopPropagation();return;}
   if(event.target.closest?.('#view-admin .admin-modern-nav button[data-admin-jump]'))collapse();
  });

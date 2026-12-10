@@ -1936,7 +1936,12 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
         <button type="button" data-admin-jump="reports" data-report-subfolder="return-report">Return Report</button>
         <button type="button" data-admin-jump="reports" data-report-subfolder="stock-report">Stock Report</button>
       </div>
-      <button type="button" data-admin-jump="campaign">◈ <span>Campaign</span></button>
+      <button type="button" class="orhano-procurement-toggle orhano-campaign-toggle" id="orhanoCampaignToggle" aria-expanded="false" aria-controls="orhanoCampaignSubmenu">◈ <span>Campaign</span><span class="orhano-procurement-chevron" aria-hidden="true">⌄</span></button>
+      <div id="orhanoCampaignSubmenu" class="orhano-procurement-submenu orhano-campaign-submenu" role="group" aria-label="Campaign" hidden>
+        <button type="button" data-admin-jump="campaign" data-campaign-subfolder="all-campaigns">All Campaigns</button>
+        <button type="button" data-admin-jump="campaign" data-campaign-subfolder="brand-campaign">Brand Campaign</button>
+        <button type="button" data-admin-jump="campaign" data-campaign-subfolder="flash-sale">Flash Sale</button>
+      </div>
 
       <button type="button" data-admin-jump="settings">⚙ <span>Settings</span></button>
       <button type="button" data-admin-jump="finance">৳ <span>Finance</span></button>
@@ -12855,6 +12860,27 @@ function renderCourierSettings(){
   const toggle=event.target.closest?.('#view-admin #orhanoReportsToggle');
   if(toggle){const {submenu}=parts();if(!submenu)return;const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;event.preventDefault();event.stopImmediatePropagation();return;}
   const item=event.target.closest?.('#view-admin #orhanoReportsSubmenu button[data-report-subfolder]');
+  if(item){const {toggle,submenu}=parts();submenu?.querySelectorAll('button').forEach(b=>{const active=b===item;b.classList.toggle('is-active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(toggle&&submenu){toggle.setAttribute('aria-expanded','true');submenu.hidden=false;}event.stopPropagation();return;}
+  if(event.target.closest?.('#view-admin .admin-modern-nav button[data-admin-jump]'))collapse();
+ });
+})();
+</script>
+<style id="orhano-campaign-submenu-visibility">
+#view-admin #orhanoCampaignSubmenu:not([hidden]){display:flex!important;flex-direction:column!important;visibility:visible!important;opacity:1!important;height:auto!important;max-height:none!important;overflow:visible!important;}
+#view-admin #orhanoCampaignSubmenu[hidden]{display:none!important;}
+#view-admin #orhanoCampaignSubmenu>button{display:flex!important;width:100%!important;flex:0 0 auto!important;visibility:visible!important;opacity:1!important;}
+#view-admin #orhanoCampaignToggle[aria-expanded="true"] .orhano-procurement-chevron{transform:rotate(180deg);}
+</style>
+<script id="orhano-campaign-sidebar-accordion">
+(()=> {
+ if(document.documentElement.dataset.orhanoCampaignDelegated==='1')return;
+ document.documentElement.dataset.orhanoCampaignDelegated='1';
+ const parts=()=>({toggle:document.getElementById('orhanoCampaignToggle'),submenu:document.getElementById('orhanoCampaignSubmenu')});
+ const collapse=()=>{const {toggle,submenu}=parts();if(!toggle||!submenu)return;toggle.setAttribute('aria-expanded','false');submenu.hidden=true;};
+ document.addEventListener('click',event=>{
+  const toggle=event.target.closest?.('#view-admin #orhanoCampaignToggle');
+  if(toggle){const {submenu}=parts();if(!submenu)return;const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;event.preventDefault();event.stopImmediatePropagation();return;}
+  const item=event.target.closest?.('#view-admin #orhanoCampaignSubmenu button[data-campaign-subfolder]');
   if(item){const {toggle,submenu}=parts();submenu?.querySelectorAll('button').forEach(b=>{const active=b===item;b.classList.toggle('is-active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(toggle&&submenu){toggle.setAttribute('aria-expanded','true');submenu.hidden=false;}event.stopPropagation();return;}
   if(event.target.closest?.('#view-admin .admin-modern-nav button[data-admin-jump]'))collapse();
  });

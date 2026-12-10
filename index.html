@@ -12142,14 +12142,14 @@ async function loadLiveStorefrontPromos(){
     });
 
     root.dataset.activeAdminPanel=key;
-    // Keep the sidebar accessible for normal workspace panels so Procurement
-    // can always be expanded. Settings retains its dedicated fullscreen editor.
-    if(key==='settings'){
-      openAdminFullscreen(target,button.querySelector('span')?.textContent?.trim()||button.textContent.trim(),priorKey);
-    }else{
-      root.classList.remove('orhano-fullscreen-active');
-      target.classList.remove('orhano-panel-fullscreen','orhano-settings-fullview');
-    }
+    // Keep the Admin sidebar visible for every destination, including Settings.
+    // Settings content now opens in the normal workspace panel so its menu item
+    // and the rest of navigation do not disappear behind fullscreen mode.
+    root.classList.remove('orhano-fullscreen-active');
+    target.classList.remove('orhano-panel-fullscreen','orhano-settings-fullview');
+    if(fullscreenHeader){fullscreenHeader.remove();fullscreenHeader=null;}
+    if(fullscreenPanel){fullscreenPanel.classList.remove('orhano-panel-fullscreen','orhano-settings-fullview');fullscreenPanel=null;}
+    previousPanelKey=null;
     root.classList.remove('orhano-drawer-open');
     const menu=document.getElementById('orhanoAdminMenu');
     if(menu){menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open navigation');}

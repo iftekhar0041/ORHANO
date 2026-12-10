@@ -12923,6 +12923,67 @@ html body #view-admin>.admin-modern-nav .orhano-procurement-submenu button{color
    border-radius:14px!important;
  }
 }
+
+/* Business Summary: eight individually tinted, softly blended metric tiles. */
+html body #view-admin #adminOverviewMetrics .stat-card{
+  position:relative!important;
+  isolation:isolate!important;
+  overflow:hidden!important;
+  border-width:1px!important;
+  box-shadow:0 5px 16px rgba(48,39,62,.055)!important;
+  transition:transform .2s ease,box-shadow .2s ease!important;
+}
+html body #view-admin #adminOverviewMetrics .stat-card::after{
+  content:""!important;
+  position:absolute!important;
+  width:92px!important;height:92px!important;
+  right:-32px!important;top:-38px!important;
+  border-radius:50%!important;
+  background:rgba(255,255,255,.48)!important;
+  pointer-events:none!important;
+  z-index:-1!important;
+}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(1){
+  background:radial-gradient(circle at 88% 12%,rgba(255,255,255,.9),transparent 42%),linear-gradient(135deg,#fff0e8 0%,#ffe1d5 52%,#fce9e4 100%)!important;
+  border-color:#f3d2c5!important;
+}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(2){
+  background:radial-gradient(circle at 88% 12%,rgba(255,255,255,.9),transparent 42%),linear-gradient(135deg,#eaf8f0 0%,#d8f0e4 52%,#e8f6ed 100%)!important;
+  border-color:#cce8d8!important;
+}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(3){
+  background:radial-gradient(circle at 88% 12%,rgba(255,255,255,.92),transparent 42%),linear-gradient(135deg,#fff7df 0%,#ffedbd 52%,#fff4d9 100%)!important;
+  border-color:#f0e1b5!important;
+}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(4){
+  background:radial-gradient(circle at 88% 12%,rgba(255,255,255,.92),transparent 42%),linear-gradient(135deg,#edf3ff 0%,#dce8ff 52%,#eaf0ff 100%)!important;
+  border-color:#d2def4!important;
+}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(5){
+  background:radial-gradient(circle at 88% 12%,rgba(255,255,255,.92),transparent 42%),linear-gradient(135deg,#f4edff 0%,#e8ddff 52%,#f1eaff 100%)!important;
+  border-color:#ded2f2!important;
+}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(6){
+  background:radial-gradient(circle at 88% 12%,rgba(255,255,255,.92),transparent 42%),linear-gradient(135deg,#e5f7fa 0%,#d0eef2 52%,#e6f5f7 100%)!important;
+  border-color:#c8e5e9!important;
+}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(7){
+  background:radial-gradient(circle at 88% 12%,rgba(255,255,255,.92),transparent 42%),linear-gradient(135deg,#fff0f3 0%,#fbdde5 52%,#fcebf0 100%)!important;
+  border-color:#f0d0da!important;
+}
+html body #view-admin #adminOverviewMetrics .stat-card:nth-child(8){
+  background:radial-gradient(circle at 88% 12%,rgba(255,255,255,.92),transparent 42%),linear-gradient(135deg,#edf4e8 0%,#dfeccc 52%,#eff4e7 100%)!important;
+  border-color:#d8e4c8!important;
+}
+html body #view-admin #adminOverviewMetrics .stat-card strong{color:#292638!important;}
+html body #view-admin #adminOverviewMetrics .stat-card span{color:#655f70!important;}
+@media(hover:hover){
+ html body #view-admin #adminOverviewMetrics .stat-card:hover{
+  transform:translateY(-3px)!important;
+  box-shadow:0 10px 22px rgba(48,39,62,.11)!important;
+ }
+}
+
 </style>
 
 </body>

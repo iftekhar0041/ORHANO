@@ -5320,6 +5320,23 @@ function setupAppHistory(){
 }
 
 window.addEventListener('popstate', e => {
+  // Admin full-screen navigation: Android/browser Back restores the previous workspace panel.
+  if (e.state && e.state.orhano && e.state.type === 'admin-panel') {
+    const root = document.getElementById('view-admin');
+    const panels = Array.from(root?.querySelectorAll('[data-admin-panel]') || []);
+    const key = e.state.panel || 'overview';
+    const target = panels.find(p => p.dataset.adminPanel === key);
+    const header = root?.querySelector('.orhano-settings-fullscreen-head');
+    const current = root?.querySelector('.orhano-panel-fullscreen');
+    header?.remove();
+    current?.classList.remove('orhano-panel-fullscreen','orhano-settings-fullview');
+    root?.classList.remove('orhano-fullscreen-active');
+    panels.forEach(p => { const on = p === target; p.hidden = !on; if(on)p.removeAttribute('aria-hidden');else p.setAttribute('aria-hidden','true'); });
+    root?.querySelectorAll('.admin-modern-nav button[data-admin-jump]').forEach(b => { const on=b.dataset.adminJump===key;b.classList.toggle('is-active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current'); });
+    if(root)root.dataset.activeAdminPanel=key;
+    window.scrollTo({top:0,behavior:'instant'});
+    return;
+  }
   // Product editor/add-product modal is a temporary layer. Device/browser Back
   // must close it before navigating away from the seller page.
   const productModal = document.getElementById('v4Modal');
@@ -11978,7 +11995,13 @@ async function loadLiveStorefrontPromos(){
     const root=document.getElementById('view-admin');
     if(!root||!panel)return;
     if(fullscreenPanel&&fullscreenPanel!==panel){fullscreenPanel.classList.remove('orhano-panel-fullscreen');fullscreenHeader?.remove();}
-    if(!fullscreenPanel)previousPanelKey=fromKey||root.dataset.activeAdminPanel||'overview';
+    if(!fullscreenPanel){
+      previousPanelKey=fromKey||root.dataset.activeAdminPanel||'overview';
+      // Keep a restoration entry beneath the full-screen entry so Android Back
+      // returns to the prior panel with the sidebar visible.
+      history.pushState({orhano:true,type:'admin-panel',panel:previousPanelKey,fullscreen:false},'',window.location.href);
+      history.pushState({orhano:true,type:'admin-panel',panel:panel.dataset.adminPanel||'overview',fullscreen:true},'',window.location.href);
+    }
     fullscreenPanel=panel;
     root.classList.add('orhano-fullscreen-active');
     panel.classList.add('orhano-panel-fullscreen');
@@ -11987,8 +12010,13 @@ async function loadLiveStorefrontPromos(){
       fullscreenHeader.className='orhano-settings-fullscreen-head';
       fullscreenHeader.innerHTML='<button type="button" aria-label="Back">‹</button><strong></strong>';
       fullscreenHeader.querySelector('button').addEventListener('click',()=>{
-        if(fullscreenHeader?.dataset.backMode==='settings-editor')return;
-        closeAdminFullscreen();
+        if(fullscreenHeader?.dataset.backMode==='settings-editor'){
+          const close=document.getElementById('orhanoSettingsEditorClose');
+          if(close){close.click();return;}
+          fullscreenHeader.dataset.backMode='previous-panel';
+        }
+        if(history.state?.orhano && history.state.type==='admin-panel')history.back();
+        else closeAdminFullscreen();
       });
       panel.prepend(fullscreenHeader);
     }else if(fullscreenHeader.parentElement!==panel){fullscreenHeader.remove();panel.prepend(fullscreenHeader);}
@@ -12049,12 +12077,8 @@ async function loadLiveStorefrontPromos(){
     },0);
   }
 
-  // pointerup covers touch and mouse; click remains as the keyboard/accessibility
-  // fallback. Both run in capture phase before legacy module listeners.
-  document.addEventListener('pointerup',function(event){
-    const button=findButton(event);
-    if(button) activate(button);
-  },true);
+  // Use click only. Mobile browsers synthesize click after touch/pointer events;
+  // handling pointerup as well can activate a destination twice and trigger controls.
   document.addEventListener('click',function(event){
     const button=findButton(event);
     if(button) activate(button);

@@ -1544,6 +1544,76 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
 @media(max-width:390px){#view-admin #adminOverviewMetrics{grid-template-columns:1fr!important}}
 </style>
 
+<style id="orhano-business-summary-compact-highlight">
+/* Compact all ten Business Summary cards vertically; preserve each card's existing palette and actions. */
+html body #view-admin #adminOverviewMetrics>.stat-card{
+  min-height:0!important;
+  padding:10px 12px!important;
+  gap:8px!important;
+  border-radius:13px!important;
+}
+html body #view-admin #adminOverviewMetrics>.stat-card .summary-card-icon{
+  flex-basis:40px!important;width:40px!important;height:40px!important;
+  border-radius:12px!important;font-size:20px!important;
+}
+html body #view-admin #adminOverviewMetrics .summary-card-content{gap:4px!important;}
+html body #view-admin #adminOverviewMetrics .summary-card-content>span{
+  display:inline-block!important;width:fit-content!important;max-width:100%!important;
+  margin:0!important;padding:3px 7px!important;border-radius:6px!important;
+  background:var(--summary-icon-bg)!important;color:var(--summary-icon-color)!important;
+  font-size:.72rem!important;font-weight:800!important;line-height:1.2!important;
+}
+html body #view-admin #adminOverviewMetrics .summary-card-content>strong{
+  display:inline-block!important;width:fit-content!important;max-width:100%!important;
+  padding:2px 7px!important;border-radius:7px!important;
+  background:rgba(255,255,255,.72)!important;color:#252238!important;
+  font-size:1.35rem!important;font-weight:900!important;line-height:1.12!important;
+  box-shadow:inset 0 0 0 1px rgba(80,65,90,.07)!important;
+}
+html body #view-admin #adminOverviewMetrics .summary-card-content>small{
+  display:inline-block!important;width:fit-content!important;max-width:100%!important;
+  margin:0!important;padding:2px 6px!important;border-radius:5px!important;
+  background:rgba(255,255,255,.48)!important;color:#5f596c!important;
+  font-size:.64rem!important;font-weight:650!important;line-height:1.2!important;
+}
+html body #view-admin #adminOverviewMetrics .summary-ranking-card{
+  padding:10px 12px!important;min-height:0!important;
+}
+html body #view-admin #adminOverviewMetrics .summary-ranking-heading{
+  gap:8px!important;margin:0 0 7px!important;padding:0 0 7px!important;
+}
+html body #view-admin #adminOverviewMetrics .summary-ranking-heading>.summary-card-icon{
+  flex-basis:34px!important;width:34px!important;height:34px!important;font-size:1rem!important;
+}
+html body #view-admin #adminOverviewMetrics .summary-ranking-heading>div>span{
+  display:inline-block!important;width:fit-content!important;margin:0!important;padding:3px 7px!important;
+  border-radius:6px!important;background:var(--summary-icon-bg)!important;
+  color:var(--summary-icon-color)!important;font-size:.78rem!important;font-weight:900!important;
+}
+html body #view-admin #adminOverviewMetrics .summary-ranking-heading small{
+  display:inline-block!important;width:fit-content!important;margin-top:2px!important;padding:2px 6px!important;
+  border-radius:5px!important;background:rgba(255,255,255,.55)!important;
+  color:#655f70!important;font-size:.63rem!important;font-weight:700!important;
+}
+html body #view-admin #adminOverviewMetrics .summary-ranking-card>.admin-list{gap:5px!important;}
+html body #view-admin #adminOverviewMetrics .summary-ranking-card .admin-row{
+  padding:6px 8px!important;border-radius:8px!important;
+}
+html body #view-admin #adminOverviewMetrics .summary-ranking-card .pcard-name{
+  color:#292638!important;font-weight:850!important;
+}
+html body #view-admin #adminOverviewMetrics .summary-ranking-card .pcard-meta{
+  color:#665477!important;font-weight:700!important;
+}
+@media(max-width:600px){
+  html body #view-admin #adminOverviewMetrics>.stat-card{min-height:0!important;padding:9px 10px!important;gap:7px!important;}
+  html body #view-admin #adminOverviewMetrics .summary-card-icon{flex-basis:34px!important;width:34px!important;height:34px!important;font-size:17px!important;}
+  html body #view-admin #adminOverviewMetrics .summary-card-content>strong{font-size:1.12rem!important;}
+  html body #view-admin #adminOverviewMetrics .summary-card-content>span{font-size:.66rem!important;}
+  html body #view-admin #adminOverviewMetrics .summary-card-content>small{font-size:.59rem!important;}
+  html body #view-admin #adminOverviewMetrics .summary-ranking-card{padding:9px 10px!important;}
+}
+</style>
 </head>
 <body>
 

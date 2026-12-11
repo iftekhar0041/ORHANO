@@ -9529,6 +9529,12 @@ document.addEventListener('click', e => {
   if (e.target.closest('button, a, input, select, textarea, summary, [role="button"], [tabindex]')) return;
   e.stopImmediatePropagation();
 }, true);
+document.addEventListener('change', e => {
+  if (e.target?.id !== 'adminSummaryDateFilter') return;
+  state.adminPeriod = e.target.value;
+  renderSalesTrend();
+});
+
 document.addEventListener('click', async e => {
   const dateFilter = e.target.closest('#adminSummaryDateFilter');
   if (dateFilter) {

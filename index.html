@@ -5399,30 +5399,8 @@ window.addEventListener('popstate', e => {
   const adminRoot = document.getElementById('view-admin');
   if ((e.state && e.state.orhano && e.state.type === 'admin-panel') || adminRoot?.classList.contains('orhano-fullscreen-active')) {
     const root = adminRoot;
-    const panels = Array.from(root?.querySelectorAll('[data-admin-panel]') || []);
-    const isPreviousFullscreen=!!(e.state && e.state.orhano && e.state.type==='admin-panel' && e.state.fullscreen);
-    const key=isPreviousFullscreen?e.state.panel:(root?.dataset.adminPreviousPanel||'overview');
-    const target=panels.find(p=>p.dataset.adminPanel===key);
-    const header=root?.querySelector('.orhano-settings-fullscreen-head');
-    const current=root?.querySelector('.orhano-panel-fullscreen');
-    if(!target)return;
-    current?.classList.remove('orhano-panel-fullscreen','orhano-settings-fullview');
-    panels.forEach(p=>{const on=p===target;p.hidden=!on;if(on)p.removeAttribute('aria-hidden');else p.setAttribute('aria-hidden','true');});
-    if(isPreviousFullscreen){
-      root?.classList.add('orhano-fullscreen-active');
-      target.classList.add('orhano-panel-fullscreen');
-      if(header&&header.parentElement!==target)target.prepend(header);
-      const navLabel=root?.querySelector('.admin-modern-nav button[data-admin-jump="'+key+'"] span')?.textContent?.trim()||key;
-      if(header?.querySelector('strong'))header.querySelector('strong').textContent=navLabel;
-    }else{
-      header?.remove();
-      root?.classList.remove('orhano-fullscreen-active');
-      delete root.dataset.adminPreviousPanel;
-    }
-    root?.querySelectorAll('.admin-modern-nav button[data-admin-jump]').forEach(b=>{const on=b.dataset.adminJump===key;b.classList.toggle('is-active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
-    if(root)root.dataset.activeAdminPanel=key;
-    window.dispatchEvent(new Event('orhano-admin-fullscreen-restored'));
-    window.scrollTo({top:0,behavior:'instant'});
+    // Each Back event restores exactly one previously visited Admin panel.
+    restorePreviousAdminPanel();
     return;
   }
   // Product editor/add-product modal is a temporary layer. Device/browser Back
@@ -12116,20 +12094,37 @@ async function loadLiveStorefrontPromos(){
   }
 
   let fullscreenPanel=null, fullscreenHeader=null, previousPanelKey=null;
-  function closeAdminFullscreen(){
-    if(!fullscreenPanel)return;
-    const root=document.getElementById('view-admin');
-    fullscreenHeader?.remove();fullscreenHeader=null;
-    fullscreenPanel.classList.remove('orhano-panel-fullscreen','orhano-settings-fullview');
-    fullscreenPanel=null;
-    root?.classList.remove('orhano-fullscreen-active');
-    const key=previousPanelKey||root?.dataset.adminPreviousPanel||'overview';previousPanelKey=null;
-    const panels=Array.from(root?.querySelectorAll('[data-admin-panel]')||[]);
-    panels.forEach(p=>{const on=p.dataset.adminPanel===key;p.hidden=!on;if(on)p.removeAttribute('aria-hidden');else p.setAttribute('aria-hidden','true');});
-    root?.querySelectorAll('.admin-modern-nav button[data-admin-jump]').forEach(b=>{const on=b.dataset.adminJump===key;b.classList.toggle('is-active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
-    if(root)root.dataset.activeAdminPanel=key;
+  const adminPanelHistory=[];
+  function renderAdminPanelStep(step){
+    const root=document.getElementById('view-admin');if(!root)return;
+    const key=step?.key||'overview';
+    const target=root.querySelector('[data-admin-panel="'+key+'"]');if(!target)return;
+    const panels=Array.from(root.querySelectorAll('[data-admin-panel]'));
+    panels.forEach(p=>{const on=p===target;p.hidden=!on;if(on)p.removeAttribute('aria-hidden');else p.setAttribute('aria-hidden','true');});
+    fullscreenPanel?.classList.remove('orhano-panel-fullscreen','orhano-settings-fullview');
+    if(step?.fullscreen){
+      fullscreenPanel=target;
+      root.classList.add('orhano-fullscreen-active');
+      target.classList.add('orhano-panel-fullscreen');
+      if(fullscreenHeader&&fullscreenHeader.parentElement!==target)target.prepend(fullscreenHeader);
+      if(fullscreenHeader?.querySelector('strong'))fullscreenHeader.querySelector('strong').textContent=step.label||key;
+    }else{
+      fullscreenHeader?.remove();fullscreenHeader=null;fullscreenPanel=null;
+      root.classList.remove('orhano-fullscreen-active');
+    }
+    root.querySelectorAll('.admin-modern-nav button[data-admin-jump]').forEach(b=>{const on=b.dataset.adminJump===key;b.classList.toggle('is-active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+    root.dataset.activeAdminPanel=key;
+    if(adminPanelHistory.length)root.dataset.adminPreviousPanel=adminPanelHistory[adminPanelHistory.length-1].key;
+    else delete root.dataset.adminPreviousPanel;
+    window.dispatchEvent(new Event('orhano-admin-fullscreen-restored'));
     window.scrollTo({top:0,behavior:'instant'});
   }
+  function restorePreviousAdminPanel(){
+    const root=document.getElementById('view-admin');
+    const step=adminPanelHistory.pop()||{key:root?.dataset.adminPreviousPanel||'overview',fullscreen:false};
+    renderAdminPanelStep(step);
+  }
+  function closeAdminFullscreen(){if(!fullscreenPanel)return;restorePreviousAdminPanel();}
   function openAdminFullscreen(panel,label,fromKey){
     const root=document.getElementById('view-admin');
     if(!root||!panel)return;
@@ -12202,8 +12197,8 @@ async function loadLiveStorefrontPromos(){
       root.classList.remove('orhano-drawer-open');
       const menu=document.getElementById('orhanoAdminMenu');
       if(menu){menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open navigation');}
-      // Even the already-selected sidebar destination must enter fullscreen.
       const sameLabel=button.querySelector('span')?.textContent?.trim()||button.textContent.trim();
+      if(!fullscreenPanel)adminPanelHistory.push({key,fullscreen:false,label:sameLabel});
       openAdminFullscreen(target,sameLabel,key);
       return;
     }
@@ -12211,6 +12206,8 @@ async function loadLiveStorefrontPromos(){
     // When navigating from a fullscreen workspace, preserve it as the
     // immediately previous history step so Back returns exactly one level.
     const priorKey=fullscreenPanel?(fullscreenPanel.dataset.adminPanel||'overview'):(root.dataset.activeAdminPanel||'overview');
+    const priorLabel=fullscreenHeader?.querySelector('strong')?.textContent||priorKey;
+    adminPanelHistory.push({key:priorKey,fullscreen:!!fullscreenPanel,label:priorLabel});
 
     panels.forEach(panel=>{
       const active=panel===target;

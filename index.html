@@ -5387,6 +5387,11 @@ function setupAppHistory(){
 }
 
 window.addEventListener('popstate', e => {
+  // Restore the previous Admin sidebar folder/subfolder/function state first.
+  if (e.state && e.state.orhano && e.state.type === 'admin-nav-state') {
+    window.dispatchEvent(new CustomEvent('orhano-admin-nav-pop', { detail: e.state.snapshot || {} }));
+    return;
+  }
   // A Settings module editor is a nested screen inside Admin fullscreen.
   // Consume Android/browser Back here before the generic Admin handler can
   // close the whole fullscreen workspace or let the browser leave the app.
@@ -13058,6 +13063,83 @@ function renderCourierSettings(){
   if(item){const {submenu}=parts();submenu?.querySelectorAll('button').forEach(b=>b.classList.toggle('is-active',b===item));collapse();return;}
   if(event.target.closest?.('#view-admin button[data-admin-jump]'))collapse();
  });
+})();
+</script>
+<script id="orhano-admin-mobile-back-navigation">
+(()=>{
+  if(window.__orhanoAdminMobileBackBound)return;
+  window.__orhanoAdminMobileBackBound=true;
+  const root=()=>document.getElementById('view-admin');
+  const nav=()=>root()?.querySelector('.admin-modern-nav');
+  const trackedAttrs=['data-report-subfolder','data-campaign-subfolder','data-finance-subfolder','data-customization-subfolder','data-catalog-subfolder','data-client-automation-subfolder','data-proc-sidebar-tab','data-proc-tab'];
+  const locate=(el)=>{
+    if(!el)return null;
+    if(el.id)return {id:el.id};
+    for(const attr of trackedAttrs){
+      if(el.hasAttribute(attr))return {attr,value:el.getAttribute(attr)};
+    }
+    if(el.matches('[role="tab"]')&&el.hasAttribute('data-tab'))return {attr:'data-tab',value:el.getAttribute('data-tab')};
+    return null;
+  };
+  const find=(ref)=>{
+    if(!ref)return null;
+    if(ref.id)return document.getElementById(ref.id);
+    if(ref.attr)return Array.from(root()?.querySelectorAll('['+ref.attr+']')||[]).find(el=>el.getAttribute(ref.attr)===ref.value)||null;
+    return null;
+  };
+  const capture=()=>{
+    const n=nav();
+    const expanded=Array.from(n?.querySelectorAll('button[aria-controls]')||[])
+      .filter(b=>b.getAttribute('aria-expanded')==='true').map(b=>b.id).filter(Boolean);
+    const active=n?.querySelector('button[data-report-subfolder].is-active,button[data-campaign-subfolder].is-active,button[data-finance-subfolder].is-active,button[data-customization-subfolder].is-active,button[data-catalog-subfolder].is-active,button[data-client-automation-subfolder].is-active,button[data-proc-sidebar-tab].is-active,button[aria-current="page"]:not([data-admin-jump])');
+    const procTab=root()?.querySelector('[data-proc-tab].is-active,[data-proc-tab][aria-selected="true"]');
+    const panel=root()?.dataset.activeAdminPanel||'overview';
+    return {expanded,selected:locate(active)||locate(procTab),panel};
+  };
+  const restore=(snapshot)=>{
+    const n=nav(),r=root();if(!n||!r)return;
+    const expanded=new Set(snapshot.expanded||[]);
+    n.querySelectorAll('button[aria-controls]').forEach(toggle=>{
+      const open=!!toggle.id&&expanded.has(toggle.id);
+      toggle.setAttribute('aria-expanded',String(open));
+      const submenu=n.querySelector('#'+CSS.escape(toggle.getAttribute('aria-controls')||''));
+      if(submenu)submenu.hidden=!open;
+    });
+    const selected=find(snapshot.selected);
+    if(selected){
+      const action=selected;
+      action.click();
+      // Reapply folder state after existing accordion handlers have completed.
+      queueMicrotask(()=>{
+        n.querySelectorAll('button[aria-controls]').forEach(toggle=>{
+          const open=!!toggle.id&&expanded.has(toggle.id);
+          toggle.setAttribute('aria-expanded',String(open));
+          const submenu=n.querySelector('#'+CSS.escape(toggle.getAttribute('aria-controls')||''));
+          if(submenu)submenu.hidden=!open;
+        });
+        n.querySelectorAll('button.is-active,button[aria-current="page"]').forEach(b=>{
+          if(!b.matches('[data-admin-jump]')){b.classList.remove('is-active');b.removeAttribute('aria-current');}
+        });
+        action.classList.add('is-active');
+        action.setAttribute('aria-current','page');
+      });
+    }else{
+      n.querySelectorAll('button.is-active,button[aria-current="page"]').forEach(b=>{
+        if(!b.matches('[data-admin-jump]')){b.classList.remove('is-active');b.removeAttribute('aria-current');}
+      });
+    }
+  };
+  window.addEventListener('click',event=>{
+    const r=root();if(!r||!(event.target instanceof Element))return;
+    const target=event.target.closest('#view-admin .admin-modern-nav button[aria-controls],#view-admin .admin-modern-nav button[data-report-subfolder],#view-admin .admin-modern-nav button[data-campaign-subfolder],#view-admin .admin-modern-nav button[data-finance-subfolder],#view-admin .admin-modern-nav button[data-customization-subfolder],#view-admin .admin-modern-nav button[data-catalog-subfolder],#view-admin .admin-modern-nav button[data-client-automation-subfolder],#view-admin .admin-modern-nav button[data-proc-sidebar-tab],#view-admin [data-proc-tab],#view-admin [role="tab"][data-tab]');
+    if(!target)return;
+    const snapshot=capture();
+    try{
+      history.replaceState({...history.state,orhano:true,type:'admin-nav-state',snapshot},'',window.location.href);
+      history.pushState({orhano:true,type:'admin-nav-step'},'',window.location.href);
+    }catch(error){console.warn('[ORHANO Admin] Mobile Back history entry could not be added.',error);}
+  },true);
+  window.addEventListener('orhano-admin-nav-pop',event=>restore(event.detail||{}));
 })();
 </script>
 <script id="orhano-unified-sidebar-subfolder-behavior">

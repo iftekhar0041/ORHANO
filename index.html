@@ -13047,6 +13047,48 @@ function renderCourierSettings(){
  });
 })();
 </script>
+<script id="orhano-unified-sidebar-subfolder-behavior">
+(()=>{
+  if(window.__orhanoUnifiedSubfoldersBound)return;
+  window.__orhanoUnifiedSubfoldersBound=true;
+  const root=()=>document.getElementById('view-admin');
+  const entries=()=>{
+    const nav=root()?.querySelector('.admin-modern-nav');
+    if(!nav)return [];
+    return Array.from(nav.querySelectorAll('button.orhano-procurement-toggle[aria-controls]')).map(toggle=>({
+      toggle,
+      submenu:nav.querySelector('#'+CSS.escape(toggle.getAttribute('aria-controls')||''))
+    })).filter(x=>x.submenu);
+  };
+  const close=(entry)=>{
+    entry.toggle.setAttribute('aria-expanded','false');
+    entry.submenu.hidden=true;
+    entry.submenu.style.removeProperty('display');
+    entry.submenu.querySelectorAll('button').forEach(button=>{
+      button.classList.remove('is-active');
+      button.removeAttribute('aria-current');
+    });
+  };
+  const closeAll=(except=null)=>entries().forEach(entry=>{if(entry.toggle!==except)close(entry);});
+  // Capture before individual accordion handlers: a folder click closes every
+  // sibling folder; a click anywhere else returns all subfolders to their folders.
+  window.addEventListener('click',event=>{
+    const target=event.target;
+    if(!(target instanceof Element))return;
+    const toggle=target.closest('#view-admin .admin-modern-nav button.orhano-procurement-toggle[aria-controls]');
+    if(toggle){closeAll(toggle);return;}
+    const submenuItem=target.closest('#view-admin .admin-modern-nav .orhano-procurement-submenu button');
+    if(submenuItem){
+      // Let the selected tool's existing handler run, then tuck the submenu away.
+      Promise.resolve().then(()=>closeAll());
+      return;
+    }
+    closeAll();
+  },true);
+  window.addEventListener('orhano-admin-fullscreen-restored',()=>closeAll());
+  window.addEventListener('popstate',()=>closeAll());
+})();
+</script>
 <script id="orhano-procurement-sidebar-accordion">
 (()=> {
  // Use delegated events: the Admin router can replace sidebar DOM after navigation.

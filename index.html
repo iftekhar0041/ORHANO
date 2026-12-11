@@ -1623,7 +1623,9 @@ html body #view-admin #adminOverviewMetrics .summary-ranking-card .pcard-meta{
 #view-admin .admin-summary-date-menu{position:absolute;top:calc(100% + 3px);right:0;z-index:90;width:166px;padding:3px;border:1px solid #e4d8cb;border-radius:7px;background:#fff;box-shadow:0 5px 14px rgba(35,25,15,.16)}
 #view-admin .admin-summary-custom-date{margin-top:4px;padding:7px 5px 5px;border-top:1px solid #eee3d8;display:grid;gap:5px}
 #view-admin .admin-summary-custom-date label{font:700 .62rem Manrope,sans-serif;color:#76583d}
-#view-admin .admin-summary-custom-date input{width:100%;min-width:0;height:29px;padding:3px 5px;border:1px solid #e4d8cb;border-radius:5px;background:#fff;color:#30251c;font:600 .68rem Manrope,sans-serif}
+#view-admin .admin-summary-calendar-control{position:relative;display:flex;align-items:center;gap:4px;min-width:0}
+#view-admin .admin-summary-custom-date input{display:block;flex:1 1 auto;width:100%;min-width:0;height:34px;padding:3px 5px;border:1px solid #e4d8cb;border-radius:5px;background:#fff;color:#30251c;font:600 .72rem Manrope,sans-serif;cursor:pointer;pointer-events:auto;touch-action:manipulation;opacity:1;visibility:visible}
+#view-admin .admin-summary-calendar-control button{flex:0 0 auto;min-height:34px;padding:3px 6px;border:1px solid #e4d8cb;border-radius:5px;background:#fff0df;color:#9a4b00;font-size:.62rem;font-weight:800;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 #view-admin .admin-summary-custom-date button{min-height:27px;background:#fff0df;color:#9a4b00;text-align:center;font-weight:800}
 #view-admin .admin-summary-date-menu[hidden]{display:none}
 #view-admin .admin-summary-date-menu button{display:block;width:100%;min-height:23px;padding:3px 6px;border:0;border-radius:4px;background:transparent;color:#33291f;text-align:left;font:600 .62rem Manrope,sans-serif;cursor:pointer}
@@ -2243,7 +2245,7 @@ html body #view-admin #adminOverviewMetrics .summary-ranking-card .pcard-meta{
     </nav>
     <section data-admin-panel="overview" id="adminOverviewDashboard" class="admin-overview-dashboard" aria-label="Admin dashboard">
       <div class="admin-overview-heading"><div><span class="admin-overview-eyebrow">ORHANO SELLER CENTRE</span><h2>Dashboard</h2><p>Marketplace performance at a glance</p></div><span class="admin-live-indicator"><i></i> Live data</span></div>
-      <div class="admin-overview-block"><div class="admin-overview-block-head admin-business-summary-head"><h3>Business summary</h3><div class="admin-summary-date-filter"><span class="admin-summary-date-label">Filter in date</span><div class="admin-summary-date-menu-wrap"><button type="button" id="adminSummaryDateTrigger" class="admin-summary-date-trigger" aria-expanded="false" aria-controls="adminSummaryDateMenu">Today <span aria-hidden="true">▾</span></button><div id="adminSummaryDateMenu" class="admin-summary-date-menu" hidden><button type="button" data-summary-date="today">Today</button><button type="button" data-summary-date="last-days">Last Days</button><button type="button" data-summary-date="this-week">This Week</button><button type="button" data-summary-date="last-week">Last Week</button><button type="button" data-summary-date="7d">Last 7 Days</button><button type="button" data-summary-date="15d">Last 15 Days</button><button type="button" data-summary-date="30d">Last 30 Days</button><button type="button" data-summary-date="this-month">This Month</button><button type="button" data-summary-date="last-month">Last Month</button><div class="admin-summary-custom-date"><label for="adminSummaryCustomDate">Select date</label><input type="date" id="adminSummaryCustomDate"><button type="button" id="adminSummaryCustomDateApply">Apply date</button></div></div></div></div></div>
+      <div class="admin-overview-block"><div class="admin-overview-block-head admin-business-summary-head"><h3>Business summary</h3><div class="admin-summary-date-filter"><span class="admin-summary-date-label">Filter in date</span><div class="admin-summary-date-menu-wrap"><button type="button" id="adminSummaryDateTrigger" class="admin-summary-date-trigger" aria-expanded="false" aria-controls="adminSummaryDateMenu">Today <span aria-hidden="true">▾</span></button><div id="adminSummaryDateMenu" class="admin-summary-date-menu" hidden><button type="button" data-summary-date="today">Today</button><button type="button" data-summary-date="last-days">Last Days</button><button type="button" data-summary-date="this-week">This Week</button><button type="button" data-summary-date="last-week">Last Week</button><button type="button" data-summary-date="7d">Last 7 Days</button><button type="button" data-summary-date="15d">Last 15 Days</button><button type="button" data-summary-date="30d">Last 30 Days</button><button type="button" data-summary-date="this-month">This Month</button><button type="button" data-summary-date="last-month">Last Month</button><div class="admin-summary-custom-date"><label for="adminSummaryCustomDate">Select date</label><div class="admin-summary-calendar-control"><input type="date" id="adminSummaryCustomDate" aria-label="Choose day month and year"><button type="button" id="adminSummaryCustomDateOpen" aria-label="Open calendar">📅 Choose date</button></div><button type="button" id="adminSummaryCustomDateApply">Apply date</button></div></div></div></div></div>
 <div class="stat-row" id="adminOverviewMetrics">
       <div class="stat-card summary-card-clickable" role="button" tabindex="0" data-summary-panel="customer" data-summary-label="Registered Users" aria-label="Open Registered Users details"><span class="summary-card-icon" aria-hidden="true">♙</span><div class="summary-card-content"><span>Registered users</span><strong id="adminUsers">—</strong><small>Platform user accounts</small></div></div>
       <div class="stat-card summary-card-clickable" role="button" tabindex="0" data-summary-panel="sellers" data-summary-label="Sellers" aria-label="Open Sellers details"><span class="summary-card-icon" aria-hidden="true">♧</span><div class="summary-card-content"><span>Sellers (have listings)</span><strong id="adminSellers">—</strong><small>Seller accounts with listings</small></div></div>
@@ -9548,6 +9550,15 @@ document.addEventListener('click', async e => {
   if (dateTrigger) {
     if (dateMenu) dateMenu.hidden = !dateMenu.hidden;
     dateTrigger.setAttribute('aria-expanded', String(!dateMenu?.hidden));
+    return;
+  }
+  const openCustomCalendar = e.target.closest('#adminSummaryCustomDateOpen');
+  if (openCustomCalendar) {
+    const dateInput = $('#adminSummaryCustomDate');
+    if (dateInput) {
+      try { if (typeof dateInput.showPicker === 'function') dateInput.showPicker(); else { dateInput.focus(); dateInput.click(); } }
+      catch (_) { dateInput.focus(); dateInput.click(); }
+    }
     return;
   }
   const applyCustomDate = e.target.closest('#adminSummaryCustomDateApply');

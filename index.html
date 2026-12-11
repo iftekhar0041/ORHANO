@@ -1387,6 +1387,32 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
 @media(min-width:760px){#view-admin .orhano-panel-fullscreen>#orhanoSettingsHub{padding:28px 32px!important;}}
 </style>
 
+<style id="payment-report-style">
+#paymentReportView{color:#172033}
+.pr-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 18px}
+.pr-head h2{margin:0;font-size:1.18rem;font-weight:800}.pr-head p{margin:5px 0 0;color:#7b8798;font-size:.76rem}
+.pr-actions{display:flex;gap:9px}.pr-actions button{border:0;border-radius:9px;padding:10px 14px;color:#fff;font-weight:700;box-shadow:0 3px 8px #17233718}
+#prExcel{background:#83c9a3}#prPdf{background:#e28b91}
+.pr-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.pr-card{position:relative;overflow:hidden;min-height:70px;border-radius:12px;padding:15px 16px;color:#fff;display:flex;flex-direction:column;gap:5px;box-shadow:0 3px 9px #17233718}
+.pr-card:after{content:"";position:absolute;width:110px;height:42px;right:-20px;bottom:-20px;border:1px solid #ffffff18;border-radius:50%;box-shadow:0 -8px 0 5px #ffffff08,0 -16px 0 10px #ffffff06}
+.pr-card span{font-size:.64rem;font-weight:800;letter-spacing:.3px;color:#ffffffb8}.pr-card strong{font-size:1.25rem;line-height:1.2;font-weight:800;color:#fff}.pr-card b{position:absolute;right:15px;top:15px;font-size:1.4rem;color:#ffffffb5}
+.pr-net{background:linear-gradient(120deg,#1d293b,#111827)}.pr-grn{background:linear-gradient(120deg,#078b68,#05664e)}.pr-paid{background:linear-gradient(120deg,#2866e8,#174bd0)}.pr-return{background:linear-gradient(120deg,#d52c2c,#b91c1c)}.pr-damage{background:linear-gradient(120deg,#e85b0b,#c63c09)}.pr-count{background:linear-gradient(120deg,#7935e6,#6224c9)}
+.pr-table-wrap{border:1px solid #e5e9f0;border-radius:13px;overflow:hidden;background:#fff;box-shadow:0 3px 12px #1723370a}
+.pr-filters{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:13px 15px 8px}
+.pr-filters>input,.pr-filters>select,.pr-filters>button,.pr-date{box-sizing:border-box;min-height:36px;padding:8px 10px;border:1px solid #dce2ea;border-radius:8px;background:#fff;color:#586477;font-size:.75rem}
+.pr-filters>input{min-width:145px;flex:1;max-width:240px}.pr-filters>select{min-width:135px;flex:1;max-width:220px}
+.pr-filter-icon{color:#9aa5b5;font-size:.95rem}.pr-date{display:flex;align-items:center;gap:6px;white-space:nowrap}.pr-date input{width:105px;min-width:0;border:0;color:#586477;font-size:.72rem}.pr-date span{color:#8993a2}
+.pr-filters>button{white-space:nowrap}.pr-total{padding:7px 16px 12px;color:#7b8798;font-size:.73rem}.pr-total strong{color:#344054}
+.pr-table-scroll{overflow-x:auto}#prTable{width:100%;min-width:850px;border-collapse:collapse;font-size:.73rem;color:#4b5565}
+#prTable th{padding:12px 13px;background:#f7f9fc;color:#596579;text-align:left;white-space:nowrap;border-top:1px solid #f0f2f5;border-bottom:1px solid #e4e8ef}
+#prTable td{padding:12px 13px;border-bottom:1px solid #edf0f4;white-space:nowrap}#prTable tbody tr:nth-child(even){background:#fcfdff}
+#prTable .pr-amount{font-weight:800}#prTable .pr-positive{color:#07936a}#prTable .pr-negative{color:#d34b4b}
+.pr-empty{text-align:center!important;height:130px;color:#98a4b5!important;font-size:.8rem}
+.pr-notice{margin:9px 2px;color:#8b95a4;font-size:.7rem}
+@media(max-width:760px){#paymentReportView{padding:14px 10px 22px!important}.pr-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.pr-card{min-height:70px;padding:13px 12px}.pr-card strong{font-size:1.12rem}.pr-filters>input{max-width:none;flex-basis:42%}.pr-filters>select{min-width:125px;flex:1}.pr-head h2{font-size:1rem}.pr-date{flex:1;min-width:100%}.pr-date input{flex:1}}
+@media print{body *{visibility:hidden!important}#paymentReportView,#paymentReportView *{visibility:visible!important}#paymentReportView{position:absolute;left:0;top:0;width:100%;padding:0!important}#prExcel,#prPdf{display:none!important}.pr-table-scroll{overflow:visible!important}#prTable{min-width:0!important;font-size:9px!important}}
+</style>
 <style id="vendor-wise-sales-summary-style">
 #vendorWiseSalesSummaryView{color:#172033}
 .vws-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 18px}
@@ -2437,6 +2463,29 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
  </div>
 </section>
 <section data-admin-panel="reports" hidden>
+  <div id="paymentReportView" hidden style="padding:18px 16px 26px;">
+    <div class="pr-head"><div><h2>📊 Payment Report</h2><p>Vendor-wise ledger — GRN, Payments, Returns &amp; Damages</p></div><div class="pr-actions"><button type="button" id="prExcel">▦ Export Excel</button><button type="button" id="prPdf">▣ Export PDF</button></div></div>
+    <div class="pr-cards">
+      <div class="pr-card pr-net"><span>NET PAYABLE</span><strong id="prNet">৳0</strong><b>▣</b></div>
+      <div class="pr-card pr-grn"><span>TOTAL GRN RECEIVED</span><strong id="prGrn">৳0</strong><b>▤</b></div>
+      <div class="pr-card pr-paid"><span>TOTAL PAID</span><strong id="prPaid">৳0</strong><b>▣</b></div>
+      <div class="pr-card pr-return"><span>RETURN DEDUCTIONS</span><strong id="prReturn">৳0</strong><b>↩</b></div>
+      <div class="pr-card pr-damage"><span>DAMAGE DEDUCTIONS</span><strong id="prDamage">৳0</strong><b>⚒</b></div>
+      <div class="pr-card pr-count"><span>TOTAL ENTRIES</span><strong id="prEntries">0</strong><b>▦</b></div>
+    </div>
+    <div class="pr-table-wrap">
+      <div class="pr-filters">
+        <input id="prSearch" type="search" placeholder="⌕  Search vendor, note...">
+        <span class="pr-filter-icon">▤</span><select id="prVendor"><option value="">-- All Vendors --</option></select>
+        <span class="pr-filter-icon">☷</span><select id="prType"><option value="">-- All Entry Types --</option><option>GRN Received</option><option>Payment</option><option>Return</option><option>Damage</option></select>
+        <label class="pr-date">▦ <input id="prDateFrom" type="date" aria-label="From date"><span>to</span><input id="prDateTo" type="date" aria-label="To date"></label>
+        <button type="button" id="prClearDate">▦ &nbsp; Filter by Date</button>
+      </div>
+      <div class="pr-total">Total: <strong id="prFilteredCount">0</strong> entries</div>
+      <div class="pr-table-scroll"><table id="prTable"><thead><tr><th>#</th><th>Date &amp; Time</th><th>Vendor Name</th><th>Type</th><th>Amount (৳)</th><th>Running Balance (৳)</th><th>Note</th></tr></thead><tbody id="prRows"><tr><td colspan="7" class="pr-empty">Loading payment records…</td></tr></tbody></table></div>
+    </div>
+    <p id="prNotice" class="pr-notice" role="status"></p>
+  </div>
   <div id="vendorWiseSalesSummaryView" hidden style="padding:18px 16px 26px;">
     <div class="vws-head"><div><h2>📋 Vendor Wise Sales Summary</h2><p>Aggregated from Delivered Orders · Total Payable · Commission · Net Payable</p></div><div class="vws-actions"><button type="button" id="vssExcel">⬇ Excel</button><button type="button" id="vssPdf">▣ PDF</button></div></div>
     <div class="vss-cards">
@@ -6588,14 +6637,50 @@ function initVendorWiseSalesSummary(){
   });
   $('#vssPdf')?.addEventListener('click',()=>window.print());
 }
+let paymentReportRows=[],paymentReportLoaded=false;
+const prMoney=n=>'৳'+Number(n||0).toLocaleString('en-BD',{minimumFractionDigits:0,maximumFractionDigits:2});
+function prDate(r){const v=r.received_at||r.paid_at||r.created_at||r.updated_at;return v?new Date(v):new Date(0);}
+function prItemTotal(items){if(!Array.isArray(items))return 0;return items.reduce((n,x)=>n+Number(x.quantity||0)*Number(x.unit_cost??x.price??x.cost??0),0);}
+async function loadPaymentReport(force=false){
+  const body=$('#prRows');if(!body)return;if(paymentReportLoaded&&!force){renderPaymentReport();return;}
+  body.innerHTML='<tr><td colspan="7" class="pr-empty">Loading vendor payment ledger…</td></tr>';
+  const names=['procurement_vendors','procurement_grns','procurement_vendor_payments','procurement_returns','procurement_damage_entries'];
+  const results=await Promise.all(names.map(t=>sb.from(t).select('*').order('created_at',{ascending:true}).limit(5000)));
+  const bad=results.findIndex(x=>x.error);if(bad>=0){const err=results[bad].error;body.innerHTML='<tr><td colspan="7" class="pr-empty">Payment report could not load: '+escapeHtml(err.message)+'</td></tr>';$('#prNotice').textContent='No partial totals are displayed because a ledger source failed to load.';return;}
+  const [vendors,grns,payments,returns,damages]=results.map(x=>x.data||[]),vendorMap=new Map(vendors.map(v=>[String(v.id),v.name||'Vendor']));
+  const records=[];
+  grns.filter(x=>!x.status||['posted','received','completed'].includes(String(x.status).toLowerCase())).forEach(x=>records.push({id:'grn-'+x.id,vendorId:String(x.vendor_id||''),date:prDate(x),type:'GRN Received',amount:prItemTotal(x.items),note:[x.grn_number,x.notes].filter(Boolean).join(' · ')}));
+  payments.forEach(x=>records.push({id:'payment-'+x.id,vendorId:String(x.vendor_id||''),date:prDate(x),type:'Payment',amount:-Math.abs(Number(x.amount||0)),note:[x.payment_method,x.reference,x.notes].filter(Boolean).join(' · ')}));
+  returns.filter(x=>String(x.status||'').toLowerCase()==='returned').forEach(x=>records.push({id:'return-'+x.id,vendorId:String(x.vendor_id||''),date:prDate(x),type:'Return',amount:-Math.abs(prItemTotal(x.items)),note:[x.return_number,x.reason,x.notes].filter(Boolean).join(' · ')}));
+  damages.forEach(x=>records.push({id:'damage-'+x.id,vendorId:String(x.vendor_id||''),date:prDate(x),type:'Damage',amount:-Math.abs(Number(x.quantity||0)*Number(x.unit_cost||0)),note:[x.product_name,x.reason,x.notes].filter(Boolean).join(' · ')}));
+  records.sort((a,b)=>a.date-b.date||a.id.localeCompare(b.id));
+  const balances=new Map();paymentReportRows=records.map(x=>{const balance=(balances.get(x.vendorId)||0)+x.amount;balances.set(x.vendorId,balance);return {...x,vendor:vendorMap.get(x.vendorId)||('Vendor ('+x.vendorId.slice(0,6)+')'),balance};});
+  const sel=$('#prVendor');if(sel){const keep=sel.value;sel.innerHTML='<option value="">-- All Vendors --</option>'+vendors.map(v=>'<option value="'+escapeHtml(v.id)+'">'+escapeHtml(v.name||'Vendor')+'</option>').join('');sel.value=keep;}
+  paymentReportLoaded=true;$('#prNotice').textContent='Ledger source: Procurement GRNs, Vendor Payments History, returned POs and Damage Entries. Only posted GRNs and completed returns are included.';
+  renderPaymentReport();
+}
+function renderPaymentReport(){
+  const q=($('#prSearch')?.value||'').trim().toLowerCase(),vendor=$('#prVendor')?.value||'',type=$('#prType')?.value||'',from=$('#prDateFrom')?.value||'',to=$('#prDateTo')?.value||'';
+  const rows=paymentReportRows.filter(r=>(!q||(r.vendor+' '+r.note).toLowerCase().includes(q))&&(!vendor||r.vendorId===vendor)&&(!type||r.type===type)&&(!from||r.date.toISOString().slice(0,10)>=from)&&(!to||r.date.toISOString().slice(0,10)<=to));
+  const totals=rows.reduce((a,r)=>{if(r.type==='GRN Received')a.grn+=r.amount;if(r.type==='Payment')a.paid+=Math.abs(r.amount);if(r.type==='Return')a.returns+=Math.abs(r.amount);if(r.type==='Damage')a.damage+=Math.abs(r.amount);return a;},{grn:0,paid:0,returns:0,damage:0});
+  $('#prNet').textContent=prMoney(totals.grn-totals.paid-totals.returns-totals.damage);$('#prGrn').textContent=prMoney(totals.grn);$('#prPaid').textContent=prMoney(totals.paid);$('#prReturn').textContent=prMoney(totals.returns);$('#prDamage').textContent=prMoney(totals.damage);$('#prEntries').textContent=rows.length;$('#prFilteredCount').textContent=rows.length;
+  $('#prRows').innerHTML=rows.length?rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHtml(r.date.getTime()?r.date.toLocaleString('en-GB'):'—')+'</td><td style="font-weight:700;">'+escapeHtml(r.vendor)+'</td><td>'+escapeHtml(r.type)+'</td><td class="pr-amount '+(r.amount>=0?'pr-positive':'pr-negative')+'">'+(r.amount<0?'−':'')+prMoney(Math.abs(r.amount))+'</td><td class="pr-amount">'+prMoney(r.balance)+'</td><td>'+escapeHtml(r.note||'—')+'</td></tr>').join(''):'<tr><td colspan="7" class="pr-empty"><div style="font-size:2rem;margin-bottom:10px;">▦</div>No payment records found for this selection.</td></tr>';
+}
+function initPaymentReport(){
+  ['prSearch','prVendor','prType','prDateFrom','prDateTo'].forEach(id=>$('#'+id)?.addEventListener(id==='prSearch'?'input':'change',renderPaymentReport));
+  $('#prClearDate')?.addEventListener('click',()=>{$('#prDateFrom').value='';$('#prDateTo').value='';renderPaymentReport();});
+  $('#prExcel')?.addEventListener('click',()=>{const rows=paymentReportRows;const csv=[['#','Date & Time','Vendor Name','Type','Amount (BDT)','Running Balance (BDT)','Note'],...rows.map((r,i)=>[i+1,r.date.toISOString(),r.vendor,r.type,r.amount,r.balance,r.note])].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');const blob=new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='payment-report.csv';a.click();URL.revokeObjectURL(url);});
+  $('#prPdf')?.addEventListener('click',()=>window.print());
+}
 function syncVendorWiseSalesReportView(){
   const key=window.__orhanoSelectedReportSubfolder||'';
-  const isDetails=key==='vendor-sales-details',isSummary=key==='vendor-sales-summary';
+  const isDetails=key==='vendor-sales-details',isSummary=key==='vendor-sales-summary',isPayment=key==='payment-report';
   const panel=document.querySelector('#view-admin [data-admin-panel="reports"]');
   if(!panel)return;
-  const d=$('#vendorWiseSalesDetailsView'),v=$('#vendorWiseSalesSummaryView'),r=$('#reportedProductsView');
-  if(d)d.hidden=!isDetails;if(v)v.hidden=!isSummary;if(r)r.hidden=isDetails||isSummary;
+  const d=$('#vendorWiseSalesDetailsView'),v=$('#vendorWiseSalesSummaryView'),p=$('#paymentReportView'),r=$('#reportedProductsView');
+  if(d)d.hidden=!isDetails;if(v)v.hidden=!isSummary;if(p)p.hidden=!isPayment;if(r)r.hidden=isDetails||isSummary||isPayment;
   if(isDetails||isSummary)loadVendorWiseSalesDetails().then(()=>{if(isSummary)renderVendorWiseSalesSummary();});
+  if(isPayment)loadPaymentReport();
 }
 
 // Task 13H-3: search (product/reporter name) + status filter, reusing
@@ -9779,6 +9864,7 @@ $('#adminReviewSearch')?.addEventListener('input', () => renderAdminReviews());
 $('#adminReviewRatingFilter')?.addEventListener('change', () => renderAdminReviews());
 
 initVendorWiseSalesSummary();
+initPaymentReport();
 $('#vwsVendorSearch')?.addEventListener('input',renderVendorWiseSalesRows);
 $('#vwsVendorFilter')?.addEventListener('change',renderVendorWiseSalesRows);
 $('#vwsDateFrom')?.addEventListener('change',renderVendorWiseSalesRows);

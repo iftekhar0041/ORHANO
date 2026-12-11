@@ -1614,6 +1614,13 @@ html body #view-admin #adminOverviewMetrics .summary-ranking-card .pcard-meta{
   html body #view-admin #adminOverviewMetrics .summary-ranking-card{padding:9px 10px!important;}
 }
 </style>
+<style id="orhano-business-summary-date-filter">
+#view-admin .admin-business-summary-head{align-items:center;flex-wrap:wrap;gap:8px}
+#view-admin .admin-summary-date-filter{display:flex;align-items:center;gap:7px;margin-left:auto}
+#view-admin .admin-summary-date-label{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border:1px solid #e8d9c8;border-radius:8px;background:#fff8ef;color:#76583d;font-size:.69rem;font-weight:800;white-space:nowrap}
+#view-admin #adminSummaryDateFilter{width:auto;min-width:118px;max-width:150px;min-height:32px;padding:5px 26px 5px 10px;border:1px solid #e8d9c8;border-radius:8px;background:#fff;color:#30251c;font:800 .72rem Manrope,sans-serif;cursor:pointer}
+@media(max-width:480px){#view-admin .admin-summary-date-filter{width:100%;margin-left:0}#view-admin .admin-summary-date-label,#view-admin #adminSummaryDateFilter{flex:1;min-width:0}}
+</style>
 </head>
 <body>
 
@@ -2227,7 +2234,7 @@ html body #view-admin #adminOverviewMetrics .summary-ranking-card .pcard-meta{
     </nav>
     <section data-admin-panel="overview" id="adminOverviewDashboard" class="admin-overview-dashboard" aria-label="Admin dashboard">
       <div class="admin-overview-heading"><div><span class="admin-overview-eyebrow">ORHANO SELLER CENTRE</span><h2>Dashboard</h2><p>Marketplace performance at a glance</p></div><span class="admin-live-indicator"><i></i> Live data</span></div>
-      <div class="admin-overview-block"><div class="admin-overview-block-head"><h3>Business summary</h3><span>All recorded orders</span></div>
+      <div class="admin-overview-block"><div class="admin-overview-block-head admin-business-summary-head"><h3>Business summary</h3><div class="admin-summary-date-filter"><span class="admin-summary-date-label">Filter in date</span><select id="adminSummaryDateFilter" aria-label="Filter dashboard by date"><option value="today">Today</option><option value="last-days">Last Days</option><option value="this-week">This Week</option><option value="last-week">Last Week</option><option value="7d">Last 7 Days</option><option value="15d">Last 15 Days</option><option value="30d">Last 30 Days</option><option value="this-month">This Month</option><option value="last-month">Last Month</option></select></div></div>
 <div class="stat-row" id="adminOverviewMetrics">
       <div class="stat-card summary-card-clickable" role="button" tabindex="0" data-summary-panel="customer" data-summary-label="Registered Users" aria-label="Open Registered Users details"><span class="summary-card-icon" aria-hidden="true">♙</span><div class="summary-card-content"><span>Registered users</span><strong id="adminUsers">—</strong><small>Platform user accounts</small></div></div>
       <div class="stat-card summary-card-clickable" role="button" tabindex="0" data-summary-panel="sellers" data-summary-label="Sellers" aria-label="Open Sellers details"><span class="summary-card-icon" aria-hidden="true">♧</span><div class="summary-card-content"><span>Sellers (have listings)</span><strong id="adminSellers">—</strong><small>Seller accounts with listings</small></div></div>
@@ -8294,22 +8301,27 @@ async function renderAdmin(){
 // Reads from adminRevenueOrdersCache (already fetched by renderAdmin) so
 // switching periods never triggers a new database query.
 function renderSalesTrend(){
-  const period = state.adminPeriod || 'all';
+  const period = state.adminPeriod || 'today';
   const now = new Date();
+  const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const todayStart = startOfDay(now);
+  const weekStart = new Date(todayStart);
+  weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  let rangeStart = null, rangeEnd = new Date(now.getTime() + 1);
+  if (period === 'today') rangeStart = todayStart;
+  else if (period === 'last-days') rangeStart = new Date(todayStart.getTime() - 2 * 86400000);
+  else if (period === 'this-week') rangeStart = weekStart;
+  else if (period === 'last-week') { rangeEnd = new Date(weekStart); rangeStart = new Date(weekStart); rangeStart.setDate(rangeStart.getDate() - 7); }
+  else if (['7d','15d','30d'].includes(period)) rangeStart = new Date(todayStart.getTime() - (Number(period.replace('d','')) - 1) * 86400000);
+  else if (period === 'this-month') rangeStart = monthStart;
+  else if (period === 'last-month') { rangeEnd = new Date(monthStart); rangeStart = new Date(now.getFullYear(), now.getMonth() - 1, 1); }
 
-  const inPeriod = (o) => {
-    if (period === 'all') return true;
+  const inPeriod = o => {
     if (!o.created_at) return false;
     const created = new Date(o.created_at);
-    if (period === 'today') {
-      return created.getFullYear() === now.getFullYear()
-        && created.getMonth() === now.getMonth()
-        && created.getDate() === now.getDate();
-    }
-    const days = period === '7d' ? 7 : 30;
-    return (now.getTime() - created.getTime()) <= days * 24 * 60 * 60 * 1000;
+    return !Number.isNaN(created.getTime()) && created >= rangeStart && created < rangeEnd;
   };
-
   const filtered = adminRevenueOrdersCache.filter(inPeriod);
   const orders = filtered.length;
   const sales = filtered.reduce((sum, o) => sum + Number(o.total), 0);
@@ -9518,9 +9530,17 @@ document.addEventListener('click', e => {
   e.stopImmediatePropagation();
 }, true);
 document.addEventListener('click', async e => {
+  const dateFilter = e.target.closest('#adminSummaryDateFilter');
+  if (dateFilter) {
+    state.adminPeriod = dateFilter.value;
+    renderSalesTrend();
+    return;
+  }
   const periodBtn = e.target.closest('[data-admin-period]');
   if (periodBtn) {
     state.adminPeriod = periodBtn.dataset.adminPeriod;
+    const dateSelect = $('#adminSummaryDateFilter');
+    if (dateSelect) dateSelect.value = state.adminPeriod;
     renderSalesTrend();
     return;
   }

@@ -6521,8 +6521,10 @@ async function loadVendorWiseSalesDetails(force=false){
   renderVendorWiseSalesRows();
 }
 function syncVendorWiseSalesReportView(){
-  const active=document.querySelector('#view-admin .admin-modern-nav [data-report-subfolder].is-active');
-  const isVendor=active?.dataset.reportSubfolder==='vendor-sales-details';
+  // The unified sidebar closes subfolders in a capture-phase microtask and
+  // clears .is-active; retain the clicked report key independently of CSS state.
+  const key=window.__orhanoSelectedReportSubfolder||'';
+  const isVendor=key==='vendor-sales-details';
   const panel=document.querySelector('#view-admin [data-admin-panel="reports"]');
   if(!panel)return;
   const v=$('#vendorWiseSalesDetailsView'),r=$('#reportedProductsView');
@@ -13187,8 +13189,17 @@ function renderCourierSettings(){
 })();
 </script>
 <script id="vendor-wise-sales-details-navigation">
-document.addEventListener('click',e=>{if(e.target.closest('#view-admin [data-report-subfolder]'))setTimeout(syncVendorWiseSalesReportView,0);});
-document.addEventListener('click',e=>{if(e.target.closest('#view-admin [data-admin-jump="reports"]'))setTimeout(syncVendorWiseSalesReportView,0);});
+/* Capture the chosen report before the unified sidebar's deferred closeAll()
+   clears its active class. This keeps the report view stable on mobile/desktop. */
+window.addEventListener('click',e=>{
+  const item=e.target.closest?.('#view-admin #orhanoReportsSubmenu [data-report-subfolder]');
+  if(item)window.__orhanoSelectedReportSubfolder=item.dataset.reportSubfolder||'';
+  else if(e.target.closest?.('#view-admin [data-admin-jump]:not([data-report-subfolder])'))window.__orhanoSelectedReportSubfolder='';
+},true);
+document.addEventListener('click',e=>{
+  if(e.target.closest('#view-admin [data-report-subfolder]'))setTimeout(syncVendorWiseSalesReportView,0);
+  else if(e.target.closest('#view-admin [data-admin-jump="reports"]'))setTimeout(syncVendorWiseSalesReportView,0);
+});
 </script>
 <script id="orhano-admin-mobile-back-navigation">
 (()=>{

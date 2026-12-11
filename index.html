@@ -1432,13 +1432,14 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
 #nbrTable tbody tr:nth-child(even){background:#fcfdff}
 #nbrTable tfoot td{padding:14px 12px;background:#f0f3f8;border-top:2px solid #dce3ec;font-weight:800;color:#111827}
 #nbrTable .nbr-commission{color:#c34b50;font-weight:800}#nbrTable .nbr-net{color:#15965c;font-weight:800}
-.nbr-vat-breakdown{border-top:1px solid #e3e8ef;margin-top:0;background:#fff}
-.nbr-vat-breakdown>div{display:grid;grid-template-columns:9% 21% 24% 23% 23%;align-items:center;min-height:43px;padding:0 0;border-top:1px solid #edf0f4;background:#f8fafc;font-size:.73rem}
-.nbr-vat-breakdown>div:nth-child(2){background:#f7f9fc}.nbr-vat-breakdown>div:nth-child(3){background:#f0f3f8}
-.nbr-vat-breakdown strong{grid-column:1/4;padding:0 12px;color:#4b5565}
-.nbr-vat-breakdown b{grid-column:4/5;padding:0 12px;text-align:right;color:#273244;white-space:nowrap}
+.nbr-vat-breakdown{border-top:1px solid #e3e8ef;margin-top:0;background:#fff;overflow-x:auto}
+.nbr-vat-breakdown table{width:100%;min-width:650px;border-collapse:collapse;table-layout:fixed;font-size:.73rem;color:#4b5565}
+.nbr-vat-breakdown tr{height:43px;border-top:1px solid #edf0f4;background:#f8fafc}
+.nbr-vat-breakdown tr:nth-child(2){background:#f7f9fc}.nbr-vat-breakdown tr:nth-child(3){background:#f0f3f8}
+.nbr-vat-breakdown th{padding:0 12px;text-align:left;font-weight:700;white-space:normal}
+.nbr-vat-breakdown td{padding:0 12px;text-align:right;font-weight:800;white-space:nowrap;color:#273244}
 .nbr-vat-breakdown .nbr-vat-red{color:#c34b50}.nbr-vat-breakdown .nbr-vat-green{color:#15965c}
-@media(max-width:760px){#nbrSalesReportView{padding:14px 10px 22px!important}.nbr-filters{padding:12px;gap:8px}.nbr-filters>input{max-width:none;flex-basis:42%}.nbr-filters>select{min-width:145px;flex:1}.nbr-filters>strong{width:100%;text-align:right;margin-left:0}.nbr-vat-control{order:4}.nbr-filters>label{flex:1;min-width:120px}.nbr-filters>label input{width:100%;min-width:0}.nbr-vat-breakdown>div{grid-template-columns:9% 21% 24% 23% 23%;padding:0}.nbr-vat-breakdown strong{padding:0 9px}.nbr-vat-breakdown b{padding:0 9px}}
+@media(max-width:760px){#nbrSalesReportView{padding:14px 10px 22px!important}.nbr-filters{padding:12px;gap:8px}.nbr-filters>input{max-width:none;flex-basis:42%}.nbr-filters>select{min-width:145px;flex:1}.nbr-filters>strong{width:100%;text-align:right;margin-left:0}.nbr-vat-control{order:4}.nbr-filters>label{flex:1;min-width:120px}.nbr-filters>label input{width:100%;min-width:0}}
 @media print{body *{visibility:hidden!important}#nbrSalesReportView,#nbrSalesReportView *{visibility:visible!important}#nbrSalesReportView{position:absolute;left:0;top:0;width:100%;padding:0!important}#nbrExcel,#nbrPdf,#nbrSaveVat,#nbrAllDates{display:none!important}}
 </style>
 <style id="vendor-wise-sales-summary-style">
@@ -2534,9 +2535,14 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       </div>
       <div style="overflow-x:auto;"><table id="nbrTable"><colgroup><col style="width:9%"><col style="width:21%"><col style="width:24%"><col style="width:23%"><col style="width:23%"></colgroup><thead><tr><th>Sl. No.</th><th>Vendor Name</th><th>Total Payable Amount</th><th>Sales Commission</th><th>Net Payable Amount</th></tr></thead><tbody id="nbrRows"><tr><td colspan="5">Loading NBR sales…</td></tr></tbody><tfoot id="nbrTotals"></tfoot></table></div>
       <div class="nbr-vat-breakdown">
-        <div><strong>Gross Sales Commission</strong><b id="nbrGrossCommission">৳0.00</b></div>
-        <div><strong id="nbrVatLabel">Less: VAT on Sales Commission (5%)</strong><b class="nbr-vat-red" id="nbrVatAmount">৳0.00</b></div>
-        <div><strong>Less: VAT on Sales Commission</strong><b class="nbr-vat-green" id="nbrAfterVat">৳0.00</b></div>
+        <table aria-label="Sales commission VAT breakdown">
+          <colgroup><col style="width:9%"><col style="width:21%"><col style="width:24%"><col style="width:23%"><col style="width:23%"></colgroup>
+          <tbody>
+            <tr><th colspan="3">Gross Sales Commission</th><td id="nbrGrossCommission">৳0.00</td><td></td></tr>
+            <tr><th colspan="3" id="nbrVatLabel">Less: VAT on Sales Commission (5%)</th><td class="nbr-vat-red" id="nbrVatAmount">৳0.00</td><td></td></tr>
+            <tr><th colspan="3">Less: VAT on Sales Commission</th><td class="nbr-vat-green" id="nbrAfterVat">৳0.00</td><td></td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
     <p id="nbrNotice" class="vss-notice"></p>

@@ -14252,5 +14252,70 @@ button,a,[role="button"]{-webkit-tap-highlight-color:transparent}
 }
 </style>
 
+
+<style id="orhano-responsive-refinement-v2">
+/* Cross-device refinement: fluid surfaces, readable controls and safe overlays. */
+*,*::before,*::after{box-sizing:border-box}
+.app{isolation:isolate}
+#view-home,#view-search,#view-shop,#view-product,#view-store,#view-cart,#view-message,#view-account,#view-seller,#view-admin{overflow-wrap:anywhere}
+#view-home .section,#view-search,#view-shop .shop-content,#view-cart,#view-account,#view-seller,#view-admin{container-type:inline-size}
+#view-home .section-head h2,.page-title{line-height:1.25;letter-spacing:-.015em}
+#view-home .section-head h2{min-width:0}
+#view-home .hscroll{padding-bottom:4px;scroll-snap-type:x proximity}
+#view-home .hscroll>.pcard{scroll-snap-align:start}
+#view-home .pcard,#view-search .pcard,#view-shop .pcard,#view-saved .pcard{height:100%}
+#view-home .pcard-body,#view-search .pcard-body,#view-shop .pcard-body,#view-saved .pcard-body{min-width:0;display:flex;flex:1;flex-direction:column}
+#view-home .pcard-name,#view-search .pcard-name,#view-shop .pcard-name,#view-saved .pcard-name{line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.8em}
+#view-home .pcard-price-row,#view-search .pcard-price-row,#view-shop .pcard-price-row{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+#view-home .pcard-add,#view-search .pcard-add,#view-shop .pcard-add{margin-top:auto}
+#view-cart .cart-row{min-width:0;align-items:flex-start}
+#view-cart .cart-info{overflow-wrap:anywhere}
+#view-cart .cart-controls{gap:10px;flex-wrap:wrap}
+#view-cart .cart-summary{width:auto}
+#view-admin .admin-modern-nav,#view-seller .seller-workspace-nav{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#view-admin .orhano-admin-topbar{min-width:0}
+#view-admin .orhano-admin-search-wrap{min-width:0}
+#view-admin .orhano-admin-search-wrap input{width:100%;min-width:0}
+#view-admin .admin-overview-dashboard,#view-admin [data-admin-panel],#view-seller .seller-workspace-content{min-width:0;max-width:100%}
+#view-admin :where(.metric-grid,.summary-grid,.admin-stats-grid){grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+#view-admin :where(.table-wrap,.table-responsive,.admin-table-wrap){overscroll-behavior-x:contain;scrollbar-width:thin}
+#view-admin :where(button,.mini-btn,.admin-action-btn){overflow-wrap:anywhere}
+:where(.modal,.modal-content,.dialog,.sheet,.drawer,.popup,.popover){max-width:min(100vw,100%);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
+@media(hover:hover) and (pointer:fine){
+  button:not(:disabled),a,[role="button"]{transition:filter .16s ease,transform .16s ease,box-shadow .16s ease}
+  button:not(:disabled):hover{filter:brightness(.98)}
+}
+@media(hover:none),(pointer:coarse){
+  button,.navbtn,a,[role="button"],input[type="checkbox"],input[type="radio"]{touch-action:manipulation}
+  .navbtn{min-height:44px}
+  .wish-btn{min-width:34px;min-height:34px}
+}
+@media(min-width:721px) and (max-width:1100px){
+  #view-home .grid,#view-search .grid,#view-shop .grid,#view-saved .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #view-home .section{padding-inline:22px}
+  #view-home #feedGrid{padding-inline:0}
+}
+@media(min-width:1101px) and (max-width:1439px){
+  #view-home .grid,#view-search .grid,#view-shop .grid,#view-saved .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:1440px){
+  .app{box-shadow:0 0 36px rgba(36,28,21,.045)}
+  #view-home .grid,#view-search .grid,#view-shop .grid,#view-saved .grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  #view-home .section-head{align-items:flex-start}
+  #view-home .section-head h2{font-size:1.05rem}
+  #view-home .section-head .link-btn{white-space:nowrap}
+  #view-cart .cart-row{gap:9px;padding:9px}
+  #view-cart .cart-thumb{width:58px;height:58px}
+  #view-admin .admin-overview-dashboard,#view-admin [data-admin-panel]{border-radius:14px}
+}
+@media(max-width:360px){
+  #view-home .grid,#view-search .grid,#view-shop .grid,#view-saved .grid{gap:7px}
+  #view-home .pcard-body,#view-search .pcard-body,#view-shop .pcard-body{padding:8px}
+  #view-home .pcard-name,#view-search .pcard-name,#view-shop .pcard-name{font-size:.75rem}
+}
+</style>
+
 </body>
 </html>

@@ -13780,7 +13780,7 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(8){--summary-bo
 #view-seller .seller-workspace-nav button{width:100%;min-height:43px;border:1px solid transparent;border-radius:10px;background:transparent;color:#eee;text-align:left;padding:10px 12px;font:700 .83rem Manrope,system-ui,sans-serif;display:flex;align-items:center;gap:10px;cursor:pointer}
 #view-seller .seller-workspace-nav button:hover{background:#292929}
 #view-seller .seller-workspace-nav button.is-active{background:linear-gradient(110deg,#ff790b,#ff9b24);color:#fff}
-#view-seller .seller-finance-subwrap{border-left:1px solid #555;margin:0 0 5px 20px;padding-left:5px;display:flex;flex-direction:column;gap:2px}
+#view-seller .seller-finance-subwrap{display:none;border-left:1px solid #555;margin:0 0 5px 20px;padding-left:5px;flex-direction:column;gap:2px}#view-seller .seller-workspace-nav.finance-expanded .seller-finance-subwrap{display:flex}#view-seller .seller-workspace-nav [data-seller-page="finance"]::after{content:"⌄";margin-left:auto;transition:transform .18s}#view-seller .seller-workspace-nav.finance-expanded [data-seller-page="finance"]::after{transform:rotate(180deg)}
 #view-seller .seller-workspace-nav .seller-finance-sub{min-height:34px;font-size:.75rem;padding:7px 9px}
 #view-seller .seller-nav-spacer{flex:1}
 #view-seller .seller-workspace-main{padding:24px 26px;min-width:0}
@@ -13802,7 +13802,7 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(8){--summary-bo
 #view-seller .seller-review-card p{margin:7px 0;color:var(--ink)}
 #view-seller .seller-review-stars{color:#e99b16}
 #view-seller .seller-workspace-main #sellerBody #sellerList,#view-seller .seller-workspace-main #sellerBody #sellerOrdersList,#view-seller .seller-workspace-main #sellerBody #sellerFinanceList{padding-left:0!important;padding-right:0!important}
-@media(max-width:760px){#view-seller.seller-workspace-active{padding:0 0 80px!important}#view-seller .seller-workspace-nav{position:sticky;top:0;bottom:auto;width:100%;height:auto;padding:9px 10px;display:flex;flex-direction:row;overflow-x:auto;gap:6px}#view-seller .seller-workspace-brand,#view-seller .seller-workspace-label,#view-seller .seller-nav-spacer{display:none}#view-seller .seller-workspace-nav button{width:auto;min-width:max-content;min-height:38px;padding:8px 11px;font-size:.74rem}#view-seller .seller-finance-subwrap{display:flex;flex-direction:column;border:0;margin:0;padding:0;gap:2px}#view-seller .seller-workspace-main{padding:16px 12px}#view-seller .seller-workspace-heading h2{font-size:1.15rem}}
+@media(max-width:760px){#view-seller.seller-workspace-active{padding:0 0 80px!important}#view-seller .seller-workspace-nav{position:sticky;top:0;bottom:auto;width:100%;height:auto;padding:9px 10px;display:flex;flex-direction:row;overflow-x:auto;gap:6px}#view-seller .seller-workspace-brand,#view-seller .seller-workspace-label,#view-seller .seller-nav-spacer{display:none}#view-seller .seller-workspace-nav button{width:auto;min-width:max-content;min-height:38px;padding:8px 11px;font-size:.74rem}#view-seller .seller-finance-subwrap{display:none;flex-direction:column;border:0;margin:0;padding:0;gap:2px}#view-seller .seller-workspace-nav.finance-expanded .seller-finance-subwrap{display:flex}#view-seller .seller-workspace-main{padding:16px 12px}#view-seller .seller-workspace-heading h2{font-size:1.15rem}}
 </style>
 <script id="orhano-seller-workspace-v1">
 (function(){
@@ -13844,7 +13844,7 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(8){--summary-bo
    $$("[data-seller-page]",nav).forEach(x=>{const on=x.dataset.sellerPage===id;x.classList.toggle("is-active",on);if(on)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});
    main.scrollIntoView({behavior:"smooth",block:"start"});
   }
-  nav.addEventListener("click",e=>{const b=e.target.closest("[data-seller-page]");if(b){activate(b.dataset.sellerPage);return}if(e.target.closest("[data-seller-logout]")){const sign=$("#signOutBtn");if(sign)sign.click();else if(window.sb?.auth)window.sb.auth.signOut().then(()=>location.reload())}});
+  nav.addEventListener("click",e=>{const b=e.target.closest("[data-seller-page]");if(b){const id=b.dataset.sellerPage;if(id==="finance"){const open=nav.classList.toggle("finance-expanded");b.setAttribute("aria-expanded",String(open));activate("finance");return}if(id==="payment-claim"||id==="vendor-settlement"){nav.classList.add("finance-expanded");const fb=nav.querySelector('[data-seller-page="finance"]');if(fb)fb.setAttribute("aria-expanded","true")}activate(id);return}if(e.target.closest("[data-seller-logout]")){const sign=$("#signOutBtn");if(sign)sign.click();else if(window.sb?.auth)window.sb.auth.signOut().then(()=>location.reload())}});
   quick.addEventListener("click",e=>{const b=e.target.closest("[data-quick]");if(b)activate(b.dataset.quick)});
   $("#sellerWorkspaceExit",main)?.addEventListener("click",()=>{const b=$('[data-goto="account"]',root);if(b)b.click();else if(typeof goto==="function")goto("account")});
   async function loadSellerReviews(){

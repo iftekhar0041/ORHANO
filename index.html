@@ -1998,14 +1998,14 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       <div class="admin-overview-heading"><div><span class="admin-overview-eyebrow">ORHANO SELLER CENTRE</span><h2>Dashboard</h2><p>Marketplace performance at a glance</p></div><span class="admin-live-indicator"><i></i> Live data</span></div>
       <div class="admin-overview-block"><div class="admin-overview-block-head"><h3>Business summary</h3><span>All recorded orders</span></div>
 <div class="stat-row" id="adminOverviewMetrics">
-      <div class="stat-card"><span class="summary-card-icon" aria-hidden="true">♙</span><div class="summary-card-content"><span>Registered users</span><strong id="adminUsers">—</strong><small>Platform user accounts</small></div></div>
-      <div class="stat-card"><span class="summary-card-icon" aria-hidden="true">♧</span><div class="summary-card-content"><span>Sellers (have listings)</span><strong id="adminSellers">—</strong><small>Seller accounts with listings</small></div></div>
-      <div class="stat-card"><span class="summary-card-icon" aria-hidden="true">৳</span><div class="summary-card-content"><span>Total Sales</span><strong id="adminRevenue">—</strong><small>Recorded marketplace sales</small></div></div>
-      <div class="stat-card"><span class="summary-card-icon" aria-hidden="true">▤</span><div class="summary-card-content"><span>Total Orders</span><strong id="adminOrdersTotal">—</strong><small>All orders placed</small></div></div>
-      <div class="stat-card"><span class="summary-card-icon" aria-hidden="true">✓</span><div class="summary-card-content"><span>Completed Orders</span><strong id="adminOrdersCompleted">—</strong><small>Successfully completed</small></div></div>
-      <div class="stat-card"><span class="summary-card-icon" aria-hidden="true">◷</span><div class="summary-card-content"><span>Pending Orders</span><strong id="adminOrdersPending">—</strong><small>Awaiting processing</small></div></div>
-      <div class="stat-card"><span class="summary-card-icon" aria-hidden="true">↩</span><div class="summary-card-content"><span>Cancelled/Refunded</span><strong id="adminOrdersCancelled">—</strong><small>Cancelled or refunded orders</small></div></div>
-      <div class="stat-card"><span class="summary-card-icon" aria-hidden="true">◉</span><div class="summary-card-content"><span>Avg. Order Value</span><strong id="adminAOV">—</strong><small>Average value per order</small></div></div>
+      <div class="stat-card summary-card-clickable" role="button" tabindex="0" data-summary-panel="customer" data-summary-label="Registered Users" aria-label="Open Registered Users details"><span class="summary-card-icon" aria-hidden="true">♙</span><div class="summary-card-content"><span>Registered users</span><strong id="adminUsers">—</strong><small>Platform user accounts</small></div></div>
+      <div class="stat-card summary-card-clickable" role="button" tabindex="0" data-summary-panel="sellers" data-summary-label="Sellers" aria-label="Open Sellers details"><span class="summary-card-icon" aria-hidden="true">♧</span><div class="summary-card-content"><span>Sellers (have listings)</span><strong id="adminSellers">—</strong><small>Seller accounts with listings</small></div></div>
+      <div class="stat-card summary-card-clickable" role="button" tabindex="0" data-summary-panel="finance" data-summary-label="Total Sales" aria-label="Open Total Sales details"><span class="summary-card-icon" aria-hidden="true">৳</span><div class="summary-card-content"><span>Total Sales</span><strong id="adminRevenue">—</strong><small>Recorded marketplace sales</small></div></div>
+      <div class="stat-card summary-card-clickable" role="button" tabindex="0" data-summary-panel="orders" data-summary-label="Total Orders" aria-label="Open Total Orders details"><span class="summary-card-icon" aria-hidden="true">▤</span><div class="summary-card-content"><span>Total Orders</span><strong id="adminOrdersTotal">—</strong><small>All orders placed</small></div></div>
+      <div class="stat-card summary-card-clickable" role="button" tabindex="0" data-summary-panel="orders" data-summary-label="Completed Orders" aria-label="Open Completed Orders details"><span class="summary-card-icon" aria-hidden="true">✓</span><div class="summary-card-content"><span>Completed Orders</span><strong id="adminOrdersCompleted">—</strong><small>Successfully completed</small></div></div>
+      <div class="stat-card summary-card-clickable" role="button" tabindex="0" data-summary-panel="orders" data-summary-label="Pending Orders" aria-label="Open Pending Orders details"><span class="summary-card-icon" aria-hidden="true">◷</span><div class="summary-card-content"><span>Pending Orders</span><strong id="adminOrdersPending">—</strong><small>Awaiting processing</small></div></div>
+      <div class="stat-card summary-card-clickable" role="button" tabindex="0" data-summary-panel="refunds" data-summary-label="Cancelled/Refunded Orders" aria-label="Open Cancelled/Refunded Orders details"><span class="summary-card-icon" aria-hidden="true">↩</span><div class="summary-card-content"><span>Cancelled/Refunded</span><strong id="adminOrdersCancelled">—</strong><small>Cancelled or refunded orders</small></div></div>
+      <div class="stat-card summary-card-clickable" role="button" tabindex="0" data-summary-panel="finance" data-summary-label="Average Order Value" aria-label="Open Average Order Value details"><span class="summary-card-icon" aria-hidden="true">◉</span><div class="summary-card-content"><span>Avg. Order Value</span><strong id="adminAOV">—</strong><small>Average value per order</small></div></div>
     </div>
     </div>
       <div class="admin-overview-block"><div class="admin-overview-block-head"><h3>Sales overview</h3><span>Choose a period</span></div>
@@ -12242,6 +12242,28 @@ async function loadLiveStorefrontPromos(){
     const button=findButton(event);
     if(button) activate(button);
   },true);
+
+  // Dashboard summary cards open their matching existing Admin workspace in full-screen.
+  // Keep the original panels and their data loaders; this is navigation only.
+  const summaryCards=document.getElementById('adminOverviewMetrics');
+  function openSummaryCard(card){
+    if(!card)return;
+    const key=card.dataset.summaryPanel;
+    const root=document.getElementById('view-admin');
+    const panel=root?.querySelector('[data-admin-panel="'+key+'"]');
+    const navButton=root?.querySelector('.admin-modern-nav button[data-admin-jump="'+key+'"]');
+    if(!panel||!navButton)return;
+    navButton.click();
+    openAdminFullscreen(panel,card.dataset.summaryLabel||'Dashboard details','overview');
+  }
+  summaryCards?.addEventListener('click',function(event){
+    const card=event.target.closest('.summary-card-clickable');
+    if(card)openSummaryCard(card);
+  });
+  summaryCards?.addEventListener('keydown',function(event){
+    const card=event.target.closest('.summary-card-clickable');
+    if(card&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openSummaryCard(card);}
+  });
 })();
 </script>
 <script>
@@ -13088,6 +13110,9 @@ html body #view-admin>.admin-modern-nav .orhano-procurement-submenu button{color
 }
 
 /* Business Summary — match the approved reference card composition. */
+html body #view-admin #adminOverviewMetrics .summary-card-clickable{cursor:pointer!important;outline-offset:3px!important;}
+html body #view-admin #adminOverviewMetrics .summary-card-clickable:focus-visible{outline:3px solid #ff790b!important;}
+html body #view-admin #adminOverviewMetrics .summary-card-clickable:active{transform:translateY(-1px)!important;}
 html body #view-admin #adminOverviewMetrics{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important;}
 html body #view-admin #adminOverviewMetrics .stat-card{position:relative!important;isolation:isolate!important;overflow:hidden!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:13px!important;min-height:142px!important;padding:18px 17px!important;border:1px solid var(--summary-border)!important;border-radius:17px!important;box-shadow:0 5px 16px rgba(48,39,62,.07)!important;transition:transform .2s ease,box-shadow .2s ease!important;}
 html body #view-admin #adminOverviewMetrics .stat-card::before,html body #view-admin #adminOverviewMetrics .stat-card::after{content:""!important;position:absolute!important;pointer-events:none!important;z-index:-1!important;border-radius:50%!important;}

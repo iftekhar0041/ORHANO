@@ -1616,10 +1616,15 @@ html body #view-admin #adminOverviewMetrics .summary-ranking-card .pcard-meta{
 </style>
 <style id="orhano-business-summary-date-filter">
 #view-admin .admin-business-summary-head{align-items:center;flex-wrap:wrap;gap:8px}
-#view-admin .admin-summary-date-filter{display:flex;align-items:center;gap:7px;margin-left:auto}
-#view-admin .admin-summary-date-label{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border:1px solid #e8d9c8;border-radius:8px;background:#fff8ef;color:#76583d;font-size:.69rem;font-weight:800;white-space:nowrap}
-#view-admin #adminSummaryDateFilter{width:auto;min-width:118px;max-width:150px;min-height:32px;padding:5px 26px 5px 10px;border:1px solid #e8d9c8;border-radius:8px;background:#fff;color:#30251c;font:800 .72rem Manrope,sans-serif;cursor:pointer}
-@media(max-width:480px){#view-admin .admin-summary-date-filter{width:100%;margin-left:0}#view-admin .admin-summary-date-label,#view-admin #adminSummaryDateFilter{flex:1;min-width:0}}
+#view-admin .admin-summary-date-filter{display:flex;align-items:center;gap:5px;margin-left:auto}
+#view-admin .admin-summary-date-label{display:inline-flex;align-items:center;min-height:27px;padding:0 7px;border:1px solid #e8d9c8;border-radius:6px;background:#fff8ef;color:#76583d;font-size:.61rem;font-weight:800;white-space:nowrap}
+#view-admin .admin-summary-date-menu-wrap{position:relative;display:inline-block}
+#view-admin .admin-summary-date-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:94px;height:27px;padding:0 8px;border:1px solid #e8d9c8;border-radius:6px;background:#fff;color:#30251c;font:800 .65rem Manrope,sans-serif;cursor:pointer}
+#view-admin .admin-summary-date-menu{position:absolute;top:calc(100% + 3px);right:0;z-index:90;width:112px;padding:3px;border:1px solid #e4d8cb;border-radius:7px;background:#fff;box-shadow:0 5px 14px rgba(35,25,15,.16)}
+#view-admin .admin-summary-date-menu[hidden]{display:none}
+#view-admin .admin-summary-date-menu button{display:block;width:100%;min-height:23px;padding:3px 6px;border:0;border-radius:4px;background:transparent;color:#33291f;text-align:left;font:600 .62rem Manrope,sans-serif;cursor:pointer}
+#view-admin .admin-summary-date-menu button:hover,#view-admin .admin-summary-date-menu button.is-selected{background:#fff0df;color:#9a4b00}
+@media(max-width:480px){#view-admin .admin-summary-date-filter{width:auto;margin-left:auto}#view-admin .admin-summary-date-label{flex:0 0 auto}}
 </style>
 </head>
 <body>
@@ -2234,7 +2239,7 @@ html body #view-admin #adminOverviewMetrics .summary-ranking-card .pcard-meta{
     </nav>
     <section data-admin-panel="overview" id="adminOverviewDashboard" class="admin-overview-dashboard" aria-label="Admin dashboard">
       <div class="admin-overview-heading"><div><span class="admin-overview-eyebrow">ORHANO SELLER CENTRE</span><h2>Dashboard</h2><p>Marketplace performance at a glance</p></div><span class="admin-live-indicator"><i></i> Live data</span></div>
-      <div class="admin-overview-block"><div class="admin-overview-block-head admin-business-summary-head"><h3>Business summary</h3><div class="admin-summary-date-filter"><span class="admin-summary-date-label">Filter in date</span><select id="adminSummaryDateFilter" aria-label="Filter dashboard by date"><option value="today">Today</option><option value="last-days">Last Days</option><option value="this-week">This Week</option><option value="last-week">Last Week</option><option value="7d">Last 7 Days</option><option value="15d">Last 15 Days</option><option value="30d">Last 30 Days</option><option value="this-month">This Month</option><option value="last-month">Last Month</option></select></div></div>
+      <div class="admin-overview-block"><div class="admin-overview-block-head admin-business-summary-head"><h3>Business summary</h3><div class="admin-summary-date-filter"><span class="admin-summary-date-label">Filter in date</span><div class="admin-summary-date-menu-wrap"><button type="button" id="adminSummaryDateTrigger" class="admin-summary-date-trigger" aria-expanded="false" aria-controls="adminSummaryDateMenu">Today <span aria-hidden="true">▾</span></button><div id="adminSummaryDateMenu" class="admin-summary-date-menu" hidden><button type="button" data-summary-date="today">Today</button><button type="button" data-summary-date="last-days">Last Days</button><button type="button" data-summary-date="this-week">This Week</button><button type="button" data-summary-date="last-week">Last Week</button><button type="button" data-summary-date="7d">Last 7 Days</button><button type="button" data-summary-date="15d">Last 15 Days</button><button type="button" data-summary-date="30d">Last 30 Days</button><button type="button" data-summary-date="this-month">This Month</button><button type="button" data-summary-date="last-month">Last Month</button></div></div></div></div>
 <div class="stat-row" id="adminOverviewMetrics">
       <div class="stat-card summary-card-clickable" role="button" tabindex="0" data-summary-panel="customer" data-summary-label="Registered Users" aria-label="Open Registered Users details"><span class="summary-card-icon" aria-hidden="true">♙</span><div class="summary-card-content"><span>Registered users</span><strong id="adminUsers">—</strong><small>Platform user accounts</small></div></div>
       <div class="stat-card summary-card-clickable" role="button" tabindex="0" data-summary-panel="sellers" data-summary-label="Sellers" aria-label="Open Sellers details"><span class="summary-card-icon" aria-hidden="true">♧</span><div class="summary-card-content"><span>Sellers (have listings)</span><strong id="adminSellers">—</strong><small>Seller accounts with listings</small></div></div>
@@ -9529,18 +9534,30 @@ document.addEventListener('click', e => {
   if (e.target.closest('button, a, input, select, textarea, summary, [role="button"], [tabindex]')) return;
   e.stopImmediatePropagation();
 }, true);
-document.addEventListener('change', e => {
-  if (e.target?.id !== 'adminSummaryDateFilter') return;
-  state.adminPeriod = e.target.value;
-  renderSalesTrend();
-});
-
 document.addEventListener('click', async e => {
-  const dateFilter = e.target.closest('#adminSummaryDateFilter');
-  if (dateFilter) {
-    state.adminPeriod = dateFilter.value;
+  const dateTrigger = e.target.closest('#adminSummaryDateTrigger');
+  const dateMenu = $('#adminSummaryDateMenu');
+  if (dateTrigger) {
+    if (dateMenu) dateMenu.hidden = !dateMenu.hidden;
+    dateTrigger.setAttribute('aria-expanded', String(!dateMenu?.hidden));
+    return;
+  }
+  const dateOption = e.target.closest('[data-summary-date]');
+  if (dateOption) {
+    state.adminPeriod = dateOption.dataset.summaryDate;
+    const dateTrigger = $('#adminSummaryDateTrigger');
+    if (dateTrigger) {
+      const labels = {today:'Today','last-days':'Last Days','this-week':'This Week','last-week':'Last Week','7d':'Last 7 Days','15d':'Last 15 Days','30d':'Last 30 Days','this-month':'This Month','last-month':'Last Month'};
+      dateTrigger.innerHTML = escapeHtml(labels[state.adminPeriod]) + ' <span aria-hidden="true">▾</span>';
+      dateTrigger.setAttribute('aria-expanded','false');
+    }
+    if (dateMenu) dateMenu.hidden = true;
     renderSalesTrend();
     return;
+  }
+  if (!e.target.closest('.admin-summary-date-menu-wrap') && dateMenu && !dateMenu.hidden) {
+    dateMenu.hidden = true;
+    $('#adminSummaryDateTrigger')?.setAttribute('aria-expanded','false');
   }
   const periodBtn = e.target.closest('[data-admin-period]');
   if (periodBtn) {

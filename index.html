@@ -13815,7 +13815,7 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(8){--summary-bo
   const nav=document.createElement("nav");nav.className="seller-workspace-nav";nav.setAttribute("aria-label","Seller navigation");
   nav.innerHTML='<div class="seller-workspace-brand">ORHANO<small>SELLER CENTRE</small></div><div class="seller-workspace-label">SELLER WORKSPACE</div>'+
    [["dashboard","▦"],["orders","▤"],["products","▣"],["finance","৳"],["review","☆"],["gallery","▧"],["profile","♙"],["verification","✓"]].map(([id,ico])=>'<button type="button" data-seller-page="'+id+'"'+(id==="dashboard"?' class="is-active"':'')+'><span aria-hidden="true">'+ico+'</span>'+names[id]+'</button>'+(id==="finance"?'<div class="seller-finance-subwrap"><button type="button" class="seller-finance-sub" data-seller-page="payment-claim">↳ Payment Claim</button><button type="button" class="seller-finance-sub" data-seller-page="vendor-settlement">↳ Vendor Settlement</button></div>':'')).join('')+
-   '<div class="seller-nav-spacer"></div><button type="button" data-seller-logout>⇥ Logout</button>';
+   '<button type="button" data-seller-logout>⇥ Logout</button>';
   const main=document.createElement("div");main.className="seller-workspace-main";
   Object.entries(names).forEach(([id,name])=>{const p=document.createElement("section");p.className="seller-workspace-panel"+(id==="dashboard"?" is-active":"");p.dataset.sellerPanel=id;p.innerHTML='<div class="seller-workspace-heading"><div><h2>'+name+'</h2><p>Manage your ORHANO seller account</p></div>'+(id==="dashboard"?'<button type="button" class="mini-btn" id="sellerWorkspaceExit">Exit</button>':'')+'</div>';main.appendChild(p)});
   root.insertBefore(nav,body);root.insertBefore(main,body);main.appendChild(body);

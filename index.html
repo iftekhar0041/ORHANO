@@ -1386,6 +1386,22 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
 #view-admin .orhano-panel-fullscreen #orhanoSettingsEditorClose{display:none!important;}
 @media(min-width:760px){#view-admin .orhano-panel-fullscreen>#orhanoSettingsHub{padding:28px 32px!important;}}
 </style>
+
+<style id="vendor-wise-sales-details-style">
+.vws-card{position:relative;overflow:hidden;min-height:116px;border-radius:12px;padding:16px 17px;color:#fff;box-shadow:0 3px 9px #17233718;display:flex;flex-direction:column;gap:5px}
+.vws-card:after{content:"";position:absolute;width:115px;height:48px;right:-15px;bottom:-18px;border:1px solid #ffffff18;border-radius:50%;box-shadow:0 -8px 0 5px #ffffff08,0 -17px 0 10px #ffffff06}
+.vws-card span{font-size:.65rem;font-weight:800;letter-spacing:.35px;color:#ffffffa8}
+.vws-card strong{font-size:1.28rem;line-height:1.25;color:#70c9ff;font-weight:800}
+.vws-card:nth-child(2) strong{color:#d6a1ff}.vws-card:nth-child(3) strong{color:#a9aaff}.vws-card:nth-child(4) strong{color:#ffb66e}.vws-card:nth-child(5) strong{color:#6fe0b4}
+.vws-card small{font-size:.68rem;color:#ffffffb5;border-top:1px solid #ffffff20;padding-top:8px;margin-top:7px}
+.vws-card b{position:absolute;right:15px;top:15px;font-size:1.35rem;color:#ffffff55}
+#vwsTable td{padding:12px;border-top:1px solid #edf0f4;white-space:nowrap}
+#vwsTable tbody tr:nth-child(even){background:#fcfdff}
+#vwsTable tfoot td{padding:14px 12px;background:#f0f3f8;border-top:2px solid #dce3ec;font-weight:800;color:#111827}
+#vwsTable .vws-commission{color:#c34b50;font-weight:800}#vwsTable .vws-net{color:#15965c;font-weight:800}
+@media(max-width:760px){#vendorWiseSalesDetailsView{padding:14px 10px 22px!important}#vendorSalesSummaryCards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}.vws-card{min-height:108px;padding:13px 12px}.vws-card strong{font-size:1.05rem}#vendorWiseSalesDetailsView h2{font-size:1rem!important}}
+@media print{body *{visibility:hidden!important}#vendorWiseSalesDetailsView,#vendorWiseSalesDetailsView *{visibility:visible!important}#vendorWiseSalesDetailsView{position:absolute;left:0;top:0;width:100%;padding:0!important}#vendorSalesPdf,#vendorSalesExcel{display:none!important}}
+</style>
 </head>
 <body>
 
@@ -2386,19 +2402,45 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
  </div>
 </section>
 <section data-admin-panel="reports" hidden>
-<div class="section-head" style="padding:14px 16px 0;">
-      <h2 style="font-size:1rem;">Reported products</h2>
+  <div id="vendorWiseSalesDetailsView" hidden style="padding:18px 16px 26px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
+      <div><h2 style="margin:0;color:#172033;font-size:1.18rem;font-weight:800;">📊 Vendor Wise Sales Details Report</h2><p style="margin:5px 0 0;color:#778397;font-size:.78rem;">Delivered sales summary, total payable, commission &amp; net payable per vendor</p></div>
+      <div style="display:flex;gap:8px;"><button type="button" id="vendorSalesExcel" style="border:0;border-radius:9px;background:#087b4b;color:#fff;padding:10px 15px;font-weight:700;box-shadow:0 3px 8px #087b4b33;">⬇ Excel</button><button type="button" id="vendorSalesPdf" style="border:0;border-radius:9px;background:#d52b32;color:#fff;padding:10px 15px;font-weight:700;box-shadow:0 3px 8px #d52b3233;">▣ PDF</button></div>
     </div>
+    <div id="vendorSalesSummaryCards" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:20px;">
+      <div class="vws-card" style="background:linear-gradient(120deg,#172337,#111827);"><span>TOTAL INVOICES</span><strong id="vwsInvoices">0</strong><small>Delivered Orders</small><b>▤</b></div>
+      <div class="vws-card" style="background:linear-gradient(120deg,#4b168d,#350568);"><span>TOTAL PRODUCT PIECES</span><strong id="vwsPieces">0</strong><small>Units Delivered</small><b>▣</b></div>
+      <div class="vws-card" style="background:linear-gradient(120deg,#27265f,#33318a);"><span>TOTAL PAYABLE AMOUNT</span><strong id="vwsGross">৳0.00</strong><small>Gross Sales Value</small><b>▣</b></div>
+      <div class="vws-card" style="background:linear-gradient(120deg,#77300c,#542006);"><span>SALES COMMISSION</span><strong id="vwsCommission">৳0.00</strong><small>Sales Price - DP Price</small><b>♟</b></div>
+      <div class="vws-card" style="background:linear-gradient(120deg,#087a5a,#05694e);"><span>NET PAYABLE AMOUNT</span><strong id="vwsNet">৳0.00</strong><small>Vendor DP Payable</small><b>▣</b></div>
+    </div>
+    <div style="border:1px solid #e2e7ef;border-radius:13px;overflow:hidden;background:#fff;box-shadow:0 3px 12px #1723370a;">
+      <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid #e8edf3;">
+        <input id="vwsVendorSearch" type="search" placeholder="⌕  Filter Vendor Name..." style="min-width:150px;flex:1;max-width:260px;padding:10px 12px;border:1px solid #d8dee8;border-radius:8px;font-size:.82rem;">
+        <select id="vwsVendorFilter" style="min-width:170px;max-width:260px;padding:10px 12px;border:1px solid #d8dee8;border-radius:8px;background:#fff;color:#606b7b;"><option value="">Vendor Wise (Multiple / All)</option></select>
+        <label style="display:flex;align-items:center;gap:7px;padding:9px 11px;border:1px solid #d8dee8;border-radius:8px;color:#596579;font-size:.8rem;">▦ <span>From</span><input id="vwsDateFrom" type="date" style="border:0;max-width:125px;color:inherit;"></label>
+        <label style="display:flex;align-items:center;gap:7px;padding:9px 11px;border:1px solid #d8dee8;border-radius:8px;color:#596579;font-size:.8rem;">To <input id="vwsDateTo" type="date" style="border:0;max-width:125px;color:inherit;"></label>
+        <button type="button" id="vwsClearDates" style="padding:9px 12px;border:1px solid #d8dee8;border-radius:8px;background:#fff;color:#596579;">All Dates</button>
+        <strong id="vwsVendorCount" style="margin-left:auto;color:#687386;font-size:.76rem;white-space:nowrap;">Vendors Listed: 0</strong>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="vwsTable" style="width:100%;min-width:900px;border-collapse:collapse;font-size:.78rem;color:#344054;">
+          <thead><tr style="background:#f7f9fc;color:#586477;text-align:left;"><th style="padding:13px 12px;">Sl. No.</th><th style="padding:13px 12px;">Vendor Name</th><th style="padding:13px 12px;">Invoice Qty</th><th style="padding:13px 12px;">Product Qty</th><th style="padding:13px 12px;">Total Payable Amount</th><th style="padding:13px 12px;">Sales Commission</th><th style="padding:13px 12px;">Net Payable Amount</th></tr></thead>
+          <tbody id="vwsRows"><tr><td colspan="7" style="padding:22px;text-align:center;color:#7b8798;">Loading vendor sales…</td></tr></tbody>
+          <tfoot id="vwsTotals"></tfoot>
+        </table>
+      </div>
+    </div>
+    <p id="vwsNotice" style="margin:9px 2px;color:#8791a0;font-size:.72rem;"></p>
+  </div>
+  <div id="reportedProductsView">
+    <div class="section-head" style="padding:14px 16px 0;"><h2 style="font-size:1rem;">Reported products</h2></div>
     <div style="padding:8px 16px 0;display:flex;gap:8px;">
-      <input id="adminReportSearch" type="text" placeholder="Search by product or reporter name"
-        style="flex:1;min-width:0;box-sizing:border-box;padding:8px 14px;border:1px solid var(--line);border-radius:999px;font-size:0.8rem;">
-      <select id="adminReportStatusFilter" style="box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:999px;font-size:0.8rem;max-width:38%;">
-        <option value="open">Open</option>
-        <option value="resolved">Resolved</option>
-        <option value="">All</option>
-      </select>
+      <input id="adminReportSearch" type="text" placeholder="Search by product or reporter name" style="flex:1;min-width:0;box-sizing:border-box;padding:8px 14px;border:1px solid var(--line);border-radius:999px;font-size:0.8rem;">
+      <select id="adminReportStatusFilter" style="box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:999px;font-size:0.8rem;max-width:38%;"><option value="open">Open</option><option value="resolved">Resolved</option><option value="">All</option></select>
     </div>
     <div class="admin-list" id="adminReportedProducts"></div>
+  </div>
 </section>
 <section data-admin-panel="campaign" hidden class="admin-functional-panel" data-module="campaign"><div class="section-head" style="padding:14px 16px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;"><h2 style="font-size:1rem;">Campaign</h2><button type="button" class="mini-btn" data-admin-module-refresh="campaign">Refresh</button></div><p class="muted" style="padding:0 16px;font-size:.78rem;line-height:1.5;">Campaign setup and campaign content. Saved settings are stored in Staging; storefront campaign rendering must be connected before campaigns can be published to buyers.</p><div id="adminModuleBody-campaign" class="admin-list" style="padding:0 16px 18px;"><p class="muted">Open this menu to load its Staging data.</p></div></section>
 <section data-admin-panel="customization" hidden class="admin-functional-panel" data-module="customization"><div class="section-head" style="padding:14px 16px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;"><h2 style="font-size:1rem;">Customization</h2><button type="button" class="mini-btn" data-admin-module-refresh="customization">Refresh</button></div><p class="muted" style="padding:0 16px;font-size:.78rem;line-height:1.5;">Manage storefront presentation settings. Existing ORHANO theme colours and layout are preserved unless you change them.</p><div id="adminModuleBody-customization" class="admin-list" style="padding:0 16px 18px;"><p class="muted">Open this menu to load its Staging data.</p></div></section>
@@ -6425,6 +6467,68 @@ let adminPayoutsCache = [];
 let adminReviewsCache = [];
 let adminReportsCache = [];
 
+
+/* Vendor Wise Sales Details — delivered-order view backed by the existing order
+   records and commission ledger. Commission/net values are never estimated. */
+let vendorWiseSalesRowsCache = [];
+let vendorWiseSalesLoaded = false;
+const vwsMoney = n => money(Number(n||0));
+function renderVendorWiseSalesRows(){
+  const body=$('#vwsRows'),foot=$('#vwsTotals'); if(!body||!foot)return;
+  const q=($('#vwsVendorSearch')?.value||'').trim().toLowerCase();
+  const vendor=$('#vwsVendorFilter')?.value||'';
+  const from=$('#vwsDateFrom')?.value||'',to=$('#vwsDateTo')?.value||'';
+  const rows=vendorWiseSalesRowsCache.filter(r=>
+    (!q||r.name.toLowerCase().includes(q))&&(!vendor||r.id===vendor)&&
+    (!from||r.lastDate>=from)&&(!to||r.lastDate<=to));
+  const totals=rows.reduce((a,r)=>({invoices:a.invoices+r.invoices,pieces:a.pieces+r.pieces,gross:a.gross+r.gross,commission:a.commission+r.commission,net:a.net+r.net}),{invoices:0,pieces:0,gross:0,commission:0,net:0});
+  $('#vwsVendorCount').textContent='Vendors Listed: '+rows.length;
+  body.innerHTML=rows.length?rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td style="font-weight:700;">'+escapeHtml(r.name)+'</td><td style="text-align:center;"><span style="display:inline-block;background:#f0f3f8;border:1px solid #e4e9f0;border-radius:6px;padding:4px 9px;">'+r.invoices+'</span></td><td style="text-align:center;"><span style="display:inline-block;background:#f0f3f8;border:1px solid #e4e9f0;border-radius:6px;padding:4px 9px;">'+r.pieces+'</span></td><td style="text-align:right;font-weight:700;">'+vwsMoney(r.gross)+'</td><td class="vws-commission" style="text-align:right;">'+vwsMoney(r.commission)+'</td><td class="vws-net" style="text-align:right;">'+vwsMoney(r.net)+'</td></tr>').join(''):'<tr><td colspan="7" style="padding:24px;text-align:center;color:#7b8798;">No delivered vendor sales match these filters.</td></tr>';
+  foot.innerHTML='<tr><td colspan="2" style="text-align:right;">GRAND TOTAL:</td><td style="text-align:center;">'+totals.invoices+'</td><td style="text-align:center;">'+totals.pieces+'</td><td style="text-align:right;">'+vwsMoney(totals.gross)+'</td><td class="vws-commission" style="text-align:right;">'+vwsMoney(totals.commission)+'</td><td class="vws-net" style="text-align:right;">'+vwsMoney(totals.net)+'</td></tr>';
+  $('#vwsInvoices').textContent=totals.invoices;$('#vwsPieces').textContent=totals.pieces;$('#vwsGross').textContent=vwsMoney(totals.gross);$('#vwsCommission').textContent=vwsMoney(totals.commission);$('#vwsNet').textContent=vwsMoney(totals.net);
+}
+async function loadVendorWiseSalesDetails(force=false){
+  const host=$('#vwsRows');if(!host)return;
+  if(vendorWiseSalesLoaded&&!force){renderVendorWiseSalesRows();return;}
+  host.innerHTML='<tr><td colspan="7" style="padding:22px;text-align:center;color:#7b8798;">Loading delivered orders and commission ledger…</td></tr>';
+  const {data:ledger,error}=await sb.from('commission_entries').select('id,order_id,seller_id,entry_type,gross_amount,commission_amount,seller_net,status').eq('entry_type','earn').neq('status','reversed').order('created_at',{ascending:true}).limit(5000);
+  if(error){host.innerHTML='<tr><td colspan="7" style="padding:22px;color:#b42318;">Commission ledger could not be loaded: '+escapeHtml(error.message)+'</td></tr>';$('#vwsNotice').textContent='Report totals are withheld because verified commission data is unavailable.';return;}
+  const products=adminProductsCache||[];
+  const productById=new Map(products.map(p=>[String(p.id),p]));
+  const commissionBySeller=new Map();
+  (ledger||[]).forEach(x=>{const id=String(x.seller_id);const a=commissionBySeller.get(id)||{commission:0,net:0};a.commission+=Number(x.commission_amount||0);a.net+=Number(x.seller_net||0);commissionBySeller.set(id,a);});
+  const aggregate=new Map();
+  (adminRevenueOrdersCache||[]).filter(o=>o.status==='delivered').forEach(o=>{
+    const perOrder=new Map();
+    (o.order_items||[]).forEach(it=>{
+      const p=productById.get(String(it.product_id));if(!p?.seller_id)return;
+      const sid=String(p.seller_id),a=perOrder.get(sid)||{pieces:0,gross:0};
+      const qty=Number(it.quantity||0);a.pieces+=qty;a.gross+=qty*Number(it.price_at_purchase||0);perOrder.set(sid,a);
+    });
+    perOrder.forEach((v,sid)=>{
+      const p=products.find(x=>String(x.seller_id)===sid);
+      const a=aggregate.get(sid)||{id:sid,name:p?.profiles?.full_name||'Vendor ('+sid.slice(0,6)+')',invoices:0,pieces:0,gross:0,lastDate:''};
+      a.invoices++;a.pieces+=v.pieces;a.gross+=v.gross;
+      const day=o.created_at?new Date(o.created_at).toISOString().slice(0,10):'';if(day>a.lastDate)a.lastDate=day;
+      aggregate.set(sid,a);
+    });
+  });
+  vendorWiseSalesRowsCache=[...aggregate.values()].map(r=>{const c=commissionBySeller.get(r.id)||{commission:0,net:0};return {...r,commission:c.commission,net:c.net};}).sort((a,b)=>a.name.localeCompare(b.name));
+  const select=$('#vwsVendorFilter');if(select){const keep=select.value;select.innerHTML='<option value="">Vendor Wise (Multiple / All)</option>'+vendorWiseSalesRowsCache.map(r=>'<option value="'+escapeHtml(r.id)+'">'+escapeHtml(r.name)+'</option>').join('');select.value=keep;}
+  vendorWiseSalesLoaded=true;
+  $('#vwsNotice').textContent='Only delivered orders are included. Commission and net payable are read from the verified commission ledger; vendors without ledger entries show ৳0.00 until ledger entries exist.';
+  renderVendorWiseSalesRows();
+}
+function syncVendorWiseSalesReportView(){
+  const active=document.querySelector('#view-admin .admin-modern-nav [data-report-subfolder].is-active');
+  const isVendor=active?.dataset.reportSubfolder==='vendor-sales-details';
+  const panel=document.querySelector('#view-admin [data-admin-panel="reports"]');
+  if(!panel)return;
+  const v=$('#vendorWiseSalesDetailsView'),r=$('#reportedProductsView');
+  if(v)v.hidden=!isVendor;if(r)r.hidden=isVendor;
+  if(isVendor)loadVendorWiseSalesDetails();
+}
+
 // Task 13H-3: search (product/reporter name) + status filter, reusing
 // adminReportsCache (all reports, fetched once in renderAdmin). Resolve/
 // Remove only make sense while a report is still open, so resolved rows
@@ -9604,6 +9708,20 @@ $('#adminPayoutSearch')?.addEventListener('input', () => {
 }, { passive: true });
 $('#adminReviewSearch')?.addEventListener('input', () => renderAdminReviews());
 $('#adminReviewRatingFilter')?.addEventListener('change', () => renderAdminReviews());
+
+$('#vwsVendorSearch')?.addEventListener('input',renderVendorWiseSalesRows);
+$('#vwsVendorFilter')?.addEventListener('change',renderVendorWiseSalesRows);
+$('#vwsDateFrom')?.addEventListener('change',renderVendorWiseSalesRows);
+$('#vwsDateTo')?.addEventListener('change',renderVendorWiseSalesRows);
+$('#vwsClearDates')?.addEventListener('click',()=>{$('#vwsDateFrom').value='';$('#vwsDateTo').value='';renderVendorWiseSalesRows();});
+$('#vendorSalesExcel')?.addEventListener('click',()=>{
+ const rows=vendorWiseSalesRowsCache.map(r=>[r.name,r.invoices,r.pieces,r.gross,r.commission,r.net]);
+ const head=['Vendor Name','Invoice Qty','Product Qty','Total Payable Amount','Sales Commission','Net Payable Amount'];
+ const csv=[head,...rows].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='vendor-wise-sales-details.csv';a.click();URL.revokeObjectURL(url);
+});
+$('#vendorSalesPdf')?.addEventListener('click',()=>window.print());
+
 $('#adminReportSearch')?.addEventListener('input', () => renderAdminReports());
 $('#adminReportStatusFilter')?.addEventListener('change', () => renderAdminReports());
 $('#adminSellerSearch')?.addEventListener('input', () => renderAdminSellers());
@@ -13066,6 +13184,10 @@ function renderCourierSettings(){
   if(event.target.closest?.('#view-admin button[data-admin-jump]'))collapse();
  });
 })();
+</script>
+<script id="vendor-wise-sales-details-navigation">
+document.addEventListener('click',e=>{if(e.target.closest('#view-admin [data-report-subfolder]'))setTimeout(syncVendorWiseSalesReportView,0);});
+document.addEventListener('click',e=>{if(e.target.closest('#view-admin [data-admin-jump="reports"]'))setTimeout(syncVendorWiseSalesReportView,0);});
 </script>
 <script id="orhano-admin-mobile-back-navigation">
 (()=>{

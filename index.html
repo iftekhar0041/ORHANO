@@ -6493,30 +6493,31 @@ async function loadVendorWiseSalesDetails(force=false){
   host.innerHTML='<tr><td colspan="7" style="padding:22px;text-align:center;color:#7b8798;">Loading delivered orders and commission ledger…</td></tr>';
   const {data:ledger,error}=await sb.from('commission_entries').select('id,order_id,seller_id,entry_type,gross_amount,commission_amount,seller_net,status').eq('entry_type','earn').neq('status','reversed').order('created_at',{ascending:true}).limit(5000);
   if(error){host.innerHTML='<tr><td colspan="7" style="padding:22px;color:#b42318;">Commission ledger could not be loaded: '+escapeHtml(error.message)+'</td></tr>';$('#vwsNotice').textContent='Report totals are withheld because verified commission data is unavailable.';return;}
-  const products=adminProductsCache||[];
-  const productById=new Map(products.map(p=>[String(p.id),p]));
-  const commissionBySeller=new Map();
-  (ledger||[]).forEach(x=>{const id=String(x.seller_id);const a=commissionBySeller.get(id)||{commission:0,net:0};a.commission+=Number(x.commission_amount||0);a.net+=Number(x.seller_net||0);commissionBySeller.set(id,a);});
+  const products=adminProductsCache||[],productById=new Map(products.map(p=>[String(p.id),p]));
+  const ledgerByOrderSeller=new Map();
+  (ledger||[]).forEach(x=>{const key=String(x.order_id)+'|'+String(x.seller_id),a=ledgerByOrderSeller.get(key)||{gross:0,commission:0,net:0,hasLedger:true};a.gross+=Number(x.gross_amount||0);a.commission+=Number(x.commission_amount||0);a.net+=Number(x.seller_net||0);ledgerByOrderSeller.set(key,a);});
   const aggregate=new Map();
   (adminRevenueOrdersCache||[]).filter(o=>o.status==='delivered').forEach(o=>{
     const perOrder=new Map();
     (o.order_items||[]).forEach(it=>{
       const p=productById.get(String(it.product_id));if(!p?.seller_id)return;
-      const sid=String(p.seller_id),a=perOrder.get(sid)||{pieces:0,gross:0};
-      const qty=Number(it.quantity||0);a.pieces+=qty;a.gross+=qty*Number(it.price_at_purchase||0);perOrder.set(sid,a);
+      const sid=String(p.seller_id),a=perOrder.get(sid)||{pieces:0,itemGross:0};
+      const qty=Number(it.quantity||0);a.pieces+=qty;a.itemGross+=qty*Number(it.price_at_purchase||0);perOrder.set(sid,a);
     });
     perOrder.forEach((v,sid)=>{
-      const p=products.find(x=>String(x.seller_id)===sid);
-      const a=aggregate.get(sid)||{id:sid,name:p?.profiles?.full_name||'Vendor ('+sid.slice(0,6)+')',invoices:0,pieces:0,gross:0,lastDate:''};
-      a.invoices++;a.pieces+=v.pieces;a.gross+=v.gross;
+      const p=products.find(x=>String(x.seller_id)===sid),key=String(o.id)+'|'+sid,ledgerRow=ledgerByOrderSeller.get(key);
+      const a=aggregate.get(sid)||{id:sid,name:p?.profiles?.full_name||'Vendor ('+sid.slice(0,6)+')',invoices:0,pieces:0,gross:0,commission:0,net:0,lastDate:''};
+      a.invoices++;a.pieces+=v.pieces;
+      a.gross+=ledgerRow?ledgerRow.gross:v.itemGross;
+      if(ledgerRow){a.commission+=ledgerRow.commission;a.net+=ledgerRow.net;}
       const day=o.created_at?new Date(o.created_at).toISOString().slice(0,10):'';if(day>a.lastDate)a.lastDate=day;
       aggregate.set(sid,a);
     });
   });
-  vendorWiseSalesRowsCache=[...aggregate.values()].map(r=>{const c=commissionBySeller.get(r.id)||{commission:0,net:0};return {...r,commission:c.commission,net:c.net};}).sort((a,b)=>a.name.localeCompare(b.name));
+  vendorWiseSalesRowsCache=[...aggregate.values()].sort((a,b)=>a.name.localeCompare(b.name));
   const select=$('#vwsVendorFilter');if(select){const keep=select.value;select.innerHTML='<option value="">Vendor Wise (Multiple / All)</option>'+vendorWiseSalesRowsCache.map(r=>'<option value="'+escapeHtml(r.id)+'">'+escapeHtml(r.name)+'</option>').join('');select.value=keep;}
   vendorWiseSalesLoaded=true;
-  $('#vwsNotice').textContent='Only delivered orders are included. Commission and net payable are read from the verified commission ledger; vendors without ledger entries show ৳0.00 until ledger entries exist.';
+  $('#vwsNotice').textContent='Only delivered orders are included. Gross sales uses the order commission ledger where available, otherwise item sale prices. Commission and net payable are shown only from matching verified commission ledger entries; no commission is estimated.';
   renderVendorWiseSalesRows();
 }
 function syncVendorWiseSalesReportView(){

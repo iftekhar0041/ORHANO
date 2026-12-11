@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ORHANO Seller Centre</title>
 <style>
 :root{
@@ -14146,5 +14146,111 @@ html body #view-admin #adminOverviewMetrics > div.summary-ranking-card:nth-child
   --summary-icon-bg:#e8e5ff;--summary-icon-color:#6558a8;
 }
 </style>
+
+<style id="orhano-responsive-layout-audit-v1">
+/* Responsive foundation: visual-only overrides; no application state or event logic changed. */
+html{width:100%;min-width:320px;scroll-padding-top:84px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{width:100%;min-width:320px;overflow-x:hidden}
+.app{width:100%;max-width:1440px;min-height:100svh;margin-inline:auto;padding-bottom:calc(84px + env(safe-area-inset-bottom));overflow:clip}
+img,video,canvas,svg{max-width:100%}
+input,select,textarea,button{max-width:100%;font:inherit}
+input,select,textarea{min-width:0}
+button,a,[role="button"]{-webkit-tap-highlight-color:transparent}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid rgba(255,107,0,.42);outline-offset:2px}
+:where(.view,.section,.shop-content,.cart-info,.seller-workspace-content,#view-admin){min-width:0}
+.view{width:100%;max-width:100%}
+.section{min-width:0}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hscroll{max-width:100%;overscroll-behavior-x:contain}
+.grid{min-width:0}
+.pcard{min-width:0}
+.pcard-name,.pcard-meta,.pcard-shop{overflow-wrap:anywhere}
+.pcard-thumb img,.cart-thumb img{width:100%;height:100%;object-fit:contain}
+.bottomnav{width:100%;padding-bottom:max(10px,env(safe-area-inset-bottom));}
+.cart-summary{max-width:calc(100% - 32px)}
+#view-home .grid,#view-search .grid,#view-shop .grid,#view-saved .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#view-home .section,#view-home>.section{padding-inline:0}
+#view-shop .shop-layout{width:100%;min-width:0}
+#view-shop .shop-content{min-width:0;flex:1}
+#view-shop .shop-content .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#view-admin, #view-seller{min-width:0;max-width:100%}
+#view-admin :where(input,select,textarea),#view-seller :where(input,select,textarea){max-width:100%}
+#view-admin :where(table){width:100%;max-width:100%}
+#view-admin :where(.table-wrap,.table-responsive,.admin-table-wrap){max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#view-admin :where(img,svg),#view-seller :where(img,svg){max-width:100%}
+@media (min-width:640px){
+  .app{padding-bottom:88px}
+  #view-home .grid,#view-search .grid,#view-shop .grid,#view-saved .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #view-home .hero{margin:22px 24px 0;padding:30px 32px;min-height:220px;border-radius:24px}
+  #view-home .hero h1{font-size:clamp(1.65rem,3vw,2.35rem)}
+  #view-home .hero p{font-size:.95rem;max-width:42ch}
+  #view-home .hero-figure{width:132px;height:132px}
+  #view-home .categories{padding-inline:24px;gap:14px}
+  #view-home .section{padding-inline:24px}
+  #view-home #feedGrid{padding-inline:0}
+  #view-search #searchGrid,#view-shop .shop-content .grid,#view-saved .grid{padding-inline:20px}
+  .shop-sidebar{width:132px}
+  .shop-content{padding:18px 20px}
+}
+@media (min-width:900px){
+  .app{padding-bottom:40px}
+  .topbar{padding:14px 28px 12px}
+  .search-row{max-width:1120px;margin-inline:auto}
+  #view-home .hero{margin:26px 32px 0;min-height:260px;padding:38px 44px}
+  #view-home .hero-figure{width:160px;height:160px}
+  #view-home .section{padding-inline:32px}
+  #view-home .categories{padding-inline:32px}
+  #view-home .grid,#view-search .grid,#view-shop .grid,#view-saved .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #view-shop .shop-layout{align-items:stretch}
+  #view-shop .shop-sidebar{position:sticky;top:82px;width:210px;max-height:calc(100svh - 110px);border-radius:0 0 14px 14px}
+  #view-shop .shop-cat-btn{flex-direction:row;justify-content:flex-start;text-align:left;gap:10px;padding:12px}
+  #view-shop .shop-cat-btn span:last-child{font-size:.78rem}
+  #view-shop .shop-content{padding:20px 28px}
+  #view-shop .shop-content .grid{padding:0}
+  .page-title{padding-inline:28px}
+  #view-cart .cart-list{max-width:980px;margin-inline:auto}
+  #view-cart .cart-summary{max-width:948px;margin-inline:auto}
+  #view-admin{max-width:1440px}
+}
+@media (min-width:1200px){
+  #view-home .grid,#view-search .grid,#view-shop .grid,#view-saved .grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media (max-width:639px){
+  .topbar{padding:10px 12px 9px}
+  .search-row{gap:7px}
+  .search-pill{min-width:0;padding:9px 8px 9px 12px}
+  .search-pill input[type="text"]{font-size:16px}
+  .icon-btn{flex:0 0 36px;width:36px;height:36px}
+  #view-home .hero{margin:12px 12px 0;padding:18px 16px;gap:8px}
+  #view-home .hero h1{font-size:clamp(1.25rem,5vw,1.55rem)}
+  #view-home .hero p{font-size:.8rem}
+  #view-home .hero-figure{width:76px;height:76px}
+  #view-home .section{padding-inline:12px}
+  #view-home .categories{padding-inline:12px}
+  #view-home #feedGrid{padding-inline:0}
+  #view-search #searchGrid{padding-inline:12px}
+  #view-shop .shop-sidebar{width:82px;max-height:calc(100svh - 190px)}
+  #view-shop .shop-cat-btn{padding:10px 3px}
+  #view-shop .shop-content{padding:10px 8px}
+  #view-shop .shop-content .grid{gap:8px}
+  .pcard{border-radius:12px}
+  .pcard-thumb .discount{top:6px;left:6px;font-size:.62rem}
+  .wish-btn{width:30px;height:30px;top:5px;right:5px}
+  .cart-list{padding-inline:12px}
+  .cart-summary{margin-inline:12px;max-width:calc(100% - 24px)}
+  .seller-head{flex-wrap:wrap;gap:8px}
+  #view-admin :where(input,select,textarea),#view-seller :where(input,select,textarea){font-size:16px}
+}
+@media (max-width:380px){
+  #view-shop .shop-sidebar{width:72px}
+  #view-shop .shop-cat-btn span:last-child{font-size:.56rem}
+  #view-home .hero-figure{width:64px;height:64px}
+  .navbtn{padding-inline:5px;font-size:.62rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+
 </body>
 </html>

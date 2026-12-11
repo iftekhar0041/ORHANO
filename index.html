@@ -2568,6 +2568,36 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       <div style="overflow-x:auto;"><table id="vssTable"><thead><tr><th>Sl. No.</th><th>Vendor Name</th><th>Total Payable Amount</th><th>Sales Commission</th><th>Net Payable Amount</th></tr></thead><tbody id="vssRows"><tr><td colspan="5">Loading vendor sales…</td></tr></tbody><tfoot id="vssTotals"></tfoot></table></div>
     </div><p id="vssNotice" class="vss-notice"></p>
   </div>
+  <div id="returnPurchaseReportView" hidden style="padding:18px 16px 26px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
+      <div><h2 style="margin:0;color:#172033;font-size:1.18rem;font-weight:800;">↩ Return Purchase Report</h2><p style="margin:5px 0 0;color:#778397;font-size:.78rem;">Returned and cancelled purchase orders · buyer, vendor, product and order value</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" id="returnPurchaseExcel" style="border:0;border-radius:9px;background:#087b4b;color:#fff;padding:10px 15px;font-weight:700;">⬇ Excel</button><button type="button" id="returnPurchasePdf" style="border:0;border-radius:9px;background:#d52b32;color:#fff;padding:10px 15px;font-weight:700;">▣ PDF</button></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-bottom:18px;">
+      <div class="vws-card" style="background:linear-gradient(120deg,#172337,#111827);"><span>RETURN / CANCEL ORDERS</span><strong id="rprOrders">0</strong><small>Matching purchase orders</small><b>↩</b></div>
+      <div class="vws-card" style="background:linear-gradient(120deg,#4b168d,#350568);"><span>RETURNED PRODUCT QTY</span><strong id="rprPieces">0</strong><small>Units in matching orders</small><b>▣</b></div>
+      <div class="vws-card" style="background:linear-gradient(120deg,#77300c,#542006);"><span>ORDER VALUE</span><strong id="rprValue">৳0.00</strong><small>Order total, not refund amount</small><b>৳</b></div>
+      <div class="vws-card" style="background:linear-gradient(120deg,#087a5a,#05694e);"><span>AFFECTED BUYERS</span><strong id="rprBuyers">0</strong><small>Unique buyers</small><b>♙</b></div>
+    </div>
+    <div style="border:1px solid #e2e7ef;border-radius:13px;overflow:hidden;background:#fff;box-shadow:0 3px 12px #1723370a;">
+      <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid #e8edf3;">
+        <input id="rprSearch" type="search" placeholder="⌕  Search order, buyer, vendor, product..." style="min-width:180px;flex:1;max-width:300px;padding:10px 12px;border:1px solid #d8dee8;border-radius:8px;font-size:.82rem;">
+        <select id="rprStatus" style="min-width:150px;padding:10px 12px;border:1px solid #d8dee8;border-radius:8px;background:#fff;color:#606b7b;"><option value="">All Return Statuses</option><option value="returned">Returned</option><option value="cancelled">Cancelled</option><option value="cancel_requested">Cancellation Requested</option></select>
+        <label style="display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid #d8dee8;border-radius:8px;color:#596579;font-size:.8rem;">From <input id="rprFrom" type="date" style="border:0;max-width:125px;color:inherit;"></label>
+        <label style="display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid #d8dee8;border-radius:8px;color:#596579;font-size:.8rem;">To <input id="rprTo" type="date" style="border:0;max-width:125px;color:inherit;"></label>
+        <button type="button" id="rprClear" style="padding:9px 12px;border:1px solid #d8dee8;border-radius:8px;background:#fff;color:#596579;">Clear Filters</button>
+        <strong id="rprCount" style="margin-left:auto;color:#687386;font-size:.76rem;white-space:nowrap;">Records: 0</strong>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="rprTable" style="width:100%;min-width:1050px;border-collapse:collapse;font-size:.78rem;color:#344054;">
+          <thead><tr style="background:#f7f9fc;color:#586477;text-align:left;"><th style="padding:13px 12px;">Sl. No.</th><th style="padding:13px 12px;">Order ID</th><th style="padding:13px 12px;">Date &amp; Time</th><th style="padding:13px 12px;">Buyer Name</th><th style="padding:13px 12px;">Vendor Name</th><th style="padding:13px 12px;">Product</th><th style="padding:13px 12px;">Qty</th><th style="padding:13px 12px;">Order Value (৳)</th><th style="padding:13px 12px;">Payment</th><th style="padding:13px 12px;">Status</th></tr></thead>
+          <tbody id="rprRows"><tr><td colspan="10" style="padding:22px;text-align:center;color:#7b8798;">Loading return purchase records…</td></tr></tbody>
+          <tfoot id="rprTotals"></tfoot>
+        </table>
+      </div>
+    </div>
+    <p id="rprNotice" style="margin:9px 2px;color:#8791a0;font-size:.72rem;line-height:1.5;">Report uses existing order records. The current database does not expose a dedicated return/refund record, return reason, or confirmed refund amount; Order Value is shown instead of claiming a refund.</p>
+  </div>
   <div id="vendorWiseSalesDetailsView" hidden style="padding:18px 16px 26px;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
       <div><h2 style="margin:0;color:#172033;font-size:1.18rem;font-weight:800;">📊 Vendor Wise Sales Details Report</h2><p style="margin:5px 0 0;color:#778397;font-size:.78rem;">Delivered sales summary, total payable, commission &amp; net payable per vendor</p></div>
@@ -6767,15 +6797,71 @@ function initNbrSalesReport(){
   });
   $('#nbrPdf')?.addEventListener('click',()=>window.print());
 }
+/* Return Purchase Report — read-only view over existing order records.
+   No new tables or database mutations. */
+let returnPurchaseReportLoaded=false;
+let returnPurchaseReportRows=[];
+function renderReturnPurchaseReport(){
+  const q=($('#rprSearch')?.value||'').trim().toLowerCase(),status=$('#rprStatus')?.value||'',from=$('#rprFrom')?.value||'',to=$('#rprTo')?.value||'';
+  const rows=returnPurchaseReportRows.filter(r=>{
+    const searchable=[r.orderId,r.buyer,r.vendor,r.product,r.status,r.payment].join(' ').toLowerCase();
+    return (!q||searchable.includes(q))&&(!status||r.status===status)&&(!from||r.day>=from)&&(!to||r.day<=to);
+  });
+  const orders=new Set(rows.map(r=>String(r.orderId))),buyers=new Set(rows.map(r=>r.buyer).filter(Boolean));
+  const pieces=rows.reduce((n,r)=>n+r.qty,0),value=[...new Map(rows.map(r=>[String(r.orderId),r])).values()].reduce((n,r)=>n+r.orderValue,0);
+  $('#rprOrders').textContent=orders.size;$('#rprPieces').textContent=pieces;$('#rprValue').textContent=money(value);$('#rprBuyers').textContent=buyers.size;
+  $('#rprCount').textContent='Records: '+rows.length;
+  $('#rprRows').innerHTML=rows.length?rows.map((r,i)=>'<tr><td style="padding:12px;border-bottom:1px solid #edf0f4;">'+(i+1)+'</td><td style="padding:12px;border-bottom:1px solid #edf0f4;font-weight:700;">#'+escapeHtml(String(r.orderId))+'</td><td style="padding:12px;border-bottom:1px solid #edf0f4;">'+escapeHtml(r.dateLabel)+'</td><td style="padding:12px;border-bottom:1px solid #edf0f4;">'+escapeHtml(r.buyer)+'</td><td style="padding:12px;border-bottom:1px solid #edf0f4;">'+escapeHtml(r.vendor)+'</td><td style="padding:12px;border-bottom:1px solid #edf0f4;">'+escapeHtml(r.product)+'</td><td style="padding:12px;border-bottom:1px solid #edf0f4;text-align:center;">'+r.qty+'</td><td style="padding:12px;border-bottom:1px solid #edf0f4;text-align:right;font-weight:700;">'+money(r.orderValue)+'</td><td style="padding:12px;border-bottom:1px solid #edf0f4;">'+escapeHtml(r.payment||'—')+' / '+escapeHtml(r.paymentStatus||'—')+'</td><td style="padding:12px;border-bottom:1px solid #edf0f4;"><span style="display:inline-block;padding:4px 8px;border-radius:6px;background:'+(r.status==='returned'?'#e8f7ef':r.status==='cancelled'?'#fff0ef':'#fff7e6')+';color:'+(r.status==='returned'?'#087a5a':r.status==='cancelled'?'#c43232':'#986400')+';font-weight:700;">'+escapeHtml(r.status)+'</span></td></tr>').join(''):'<tr><td colspan="10" style="padding:24px;text-align:center;color:#7b8798;">No return purchase records match these filters.</td></tr>';
+  $('#rprTotals').innerHTML=rows.length?'<tr style="background:#f7f9fc;font-weight:800;"><td colspan="6" style="padding:13px 12px;text-align:right;">FILTERED TOTAL</td><td style="padding:13px 12px;text-align:center;">'+pieces+'</td><td style="padding:13px 12px;text-align:right;">'+money(value)+'</td><td colspan="2" style="padding:13px 12px;">'+orders.size+' order(s)</td></tr>':'';
+}
+async function loadReturnPurchaseReport(force=false){
+  const body=$('#rprRows');if(!body)return;
+  if(returnPurchaseReportLoaded&&!force){renderReturnPurchaseReport();return;}
+  if(!adminRevenueOrdersCache?.length){body.innerHTML='<tr><td colspan="10" style="padding:22px;text-align:center;color:#7b8798;">No order records are currently loaded. Refresh the Admin dashboard and try again.</td></tr>';return;}
+  body.innerHTML='<tr><td colspan="10" style="padding:22px;text-align:center;color:#7b8798;">Preparing report…</td></tr>';
+  const products=adminProductsCache||[],productById=new Map(products.map(p=>[String(p.id),p]));
+  const productMap={};products.forEach(p=>{productMap[p.id]=p.profiles?.full_name||'Unknown seller';});
+  const selected=adminRevenueOrdersCache.filter(o=>['returned','cancelled','cancel_requested'].includes(String(o.status||'').toLowerCase()));
+  returnPurchaseReportRows=[];
+  selected.forEach(o=>{
+    const items=o.order_items||[];
+    const vendorNames=adminSellerNamesForOrder(o,productMap);
+    const date=o.created_at?new Date(o.created_at):null,day=date&&!Number.isNaN(date.getTime())?date.toISOString().slice(0,10):'';
+    const dateLabel=date&&!Number.isNaN(date.getTime())?date.toLocaleString():'—';
+    if(!items.length){returnPurchaseReportRows.push({orderId:o.id,day,dateLabel,buyer:o.profiles?.full_name||'Unknown buyer',vendor:vendorNames,product:'—',qty:0,orderValue:Number(o.total)||0,payment:o.payment_method||'—',paymentStatus:o.payment_status||'—',status:String(o.status||'unknown')});return;}
+    items.forEach(it=>{
+      const p=productById.get(String(it.product_id));
+      returnPurchaseReportRows.push({orderId:o.id,day,dateLabel,buyer:o.profiles?.full_name||'Unknown buyer',vendor:p?.profiles?.full_name||'Unknown seller',product:p?.name||'Product unavailable',qty:Number(it.quantity)||0,orderValue:Number(o.total)||0,payment:o.payment_method||'—',paymentStatus:o.payment_status||'—',status:String(o.status||'unknown')});
+    });
+  });
+  returnPurchaseReportRows.sort((a,b)=>new Date(b.day||0)-new Date(a.day||0));
+  returnPurchaseReportLoaded=true;renderReturnPurchaseReport();
+}
+function exportReturnPurchaseReport(){
+  const q=($('#rprSearch')?.value||'').trim().toLowerCase(),status=$('#rprStatus')?.value||'',from=$('#rprFrom')?.value||'',to=$('#rprTo')?.value||'';
+  const rows=returnPurchaseReportRows.filter(r=>(!q||[r.orderId,r.buyer,r.vendor,r.product,r.status,r.payment].join(' ').toLowerCase().includes(q))&&(!status||r.status===status)&&(!from||r.day>=from)&&(!to||r.day<=to));
+  const data=[['Order ID','Date & Time','Buyer','Vendor','Product','Quantity','Order Value','Payment Method','Payment Status','Order Status'],...rows.map(r=>[r.orderId,r.dateLabel,r.buyer,r.vendor,r.product,r.qty,r.orderValue,r.payment,r.paymentStatus,r.status])];
+  const csv=data.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+  const blob=new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='return-purchase-report.csv';a.click();URL.revokeObjectURL(url);
+}
+document.addEventListener('input',e=>{if(e.target?.id==='rprSearch')renderReturnPurchaseReport();});
+['rprStatus','rprFrom','rprTo'].forEach(id=>document.addEventListener('change',e=>{if(e.target?.id===id)renderReturnPurchaseReport();}));
+document.addEventListener('click',e=>{
+  if(e.target?.closest('#rprClear')){['rprSearch','rprStatus','rprFrom','rprTo'].forEach(id=>{const el=$('#'+id);if(el)el.value='';});renderReturnPurchaseReport();}
+  if(e.target?.closest('#returnPurchaseExcel'))exportReturnPurchaseReport();
+  if(e.target?.closest('#returnPurchasePdf'))window.print();
+});
+
 function syncVendorWiseSalesReportView(){
   const key=window.__orhanoSelectedReportSubfolder||'';
-  const isDetails=key==='vendor-sales-details',isSummary=key==='vendor-sales-summary',isPayment=key==='payment-report',isNbr=key==='nbr-sales-report';
+  const isDetails=key==='vendor-sales-details',isSummary=key==='vendor-sales-summary',isPayment=key==='payment-report',isNbr=key==='nbr-sales-report',isReturn=key==='return-report';
   const panel=document.querySelector('#view-admin [data-admin-panel="reports"]');
   if(!panel)return;
-  const d=$('#vendorWiseSalesDetailsView'),v=$('#vendorWiseSalesSummaryView'),p=$('#paymentReportView'),n=$('#nbrSalesReportView'),r=$('#reportedProductsView');
-  if(d)d.hidden=!isDetails;if(v)v.hidden=!isSummary;if(p)p.hidden=!isPayment;if(n)n.hidden=!isNbr;if(r)r.hidden=isDetails||isSummary||isPayment||isNbr;
+  const d=$('#vendorWiseSalesDetailsView'),v=$('#vendorWiseSalesSummaryView'),p=$('#paymentReportView'),n=$('#nbrSalesReportView'),ret=$('#returnPurchaseReportView'),r=$('#reportedProductsView');
+  if(d)d.hidden=!isDetails;if(v)v.hidden=!isSummary;if(p)p.hidden=!isPayment;if(n)n.hidden=!isNbr;if(ret)ret.hidden=!isReturn;if(r)r.hidden=isDetails||isSummary||isPayment||isNbr||isReturn;
   if(isDetails||isSummary||isNbr)loadVendorWiseSalesDetails().then(()=>{if(isSummary)renderVendorWiseSalesSummary();if(isNbr){initNbrSalesReport();renderNbrSalesReport();}});
   if(isPayment)loadPaymentReport();
+  if(isReturn)loadReturnPurchaseReport();
 }
 
 // Task 13H-3: search (product/reporter name) + status filter, reusing

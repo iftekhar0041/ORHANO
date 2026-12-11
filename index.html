@@ -1443,10 +1443,9 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
 #nbrSalesReportView .nbr-vat-breakdown tr{background:#f8fafc!important}
 #nbrSalesReportView .nbr-vat-breakdown tr:nth-child(2){background:#f7f9fc!important}
 #nbrSalesReportView .nbr-vat-breakdown tr:nth-child(3){background:#f0f3f8!important}
-#nbrSalesReportView .nbr-vat-breakdown th,
 #nbrSalesReportView .nbr-vat-breakdown td{background:transparent!important;border:0;border-top:1px solid #edf0f4;vertical-align:middle}
-#nbrSalesReportView .nbr-vat-breakdown th{color:#4b5565!important;text-align:left!important;font-weight:700!important;padding:0 12px!important}
-#nbrSalesReportView .nbr-vat-breakdown td{color:#273244;text-align:right!important;font-weight:800!important;padding:0 12px!important}
+#nbrSalesReportView .nbr-vat-breakdown td.nbr-vat-label{color:#4b5565!important;text-align:left!important;font-weight:700!important;padding:0 12px!important}
+#nbrSalesReportView .nbr-vat-breakdown td:not(.nbr-vat-label){color:#273244;text-align:right!important;font-weight:800!important;padding:0 12px!important}
 
 @media(max-width:760px){#nbrSalesReportView{padding:14px 10px 22px!important}.nbr-filters{padding:12px;gap:8px}.nbr-filters>input{max-width:none;flex-basis:42%}.nbr-filters>select{min-width:145px;flex:1}.nbr-filters>strong{width:100%;text-align:right;margin-left:0}.nbr-vat-control{order:4}.nbr-filters>label{flex:1;min-width:120px}.nbr-filters>label input{width:100%;min-width:0}}
 @media print{body *{visibility:hidden!important}#nbrSalesReportView,#nbrSalesReportView *{visibility:visible!important}#nbrSalesReportView{position:absolute;left:0;top:0;width:100%;padding:0!important}#nbrExcel,#nbrPdf,#nbrSaveVat,#nbrAllDates{display:none!important}}
@@ -2547,9 +2546,9 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
         <table aria-label="Sales commission VAT breakdown">
           <colgroup><col style="width:9%"><col style="width:21%"><col style="width:24%"><col style="width:23%"><col style="width:23%"></colgroup>
           <tbody>
-            <tr><th colspan="3">Gross Sales Commission</th><td id="nbrGrossCommission">৳0.00</td><td></td></tr>
-            <tr><th colspan="3" id="nbrVatLabel">Less: VAT on Sales Commission (5%)</th><td class="nbr-vat-red" id="nbrVatAmount">৳0.00</td><td></td></tr>
-            <tr><th colspan="3">Less: VAT on Sales Commission</th><td class="nbr-vat-green" id="nbrAfterVat">৳0.00</td><td></td></tr>
+            <tr><td colspan="3" class="nbr-vat-label">Gross Sales Commission</td><td id="nbrGrossCommission">৳0.00</td><td></td></tr>
+            <tr><td colspan="3" class="nbr-vat-label" id="nbrVatLabel">Less: VAT on Sales Commission (5%)</td><td class="nbr-vat-red" id="nbrVatAmount">৳0.00</td><td></td></tr>
+            <tr><td colspan="3" class="nbr-vat-label">Less: VAT on Sales Commission</td><td class="nbr-vat-green" id="nbrAfterVat">৳0.00</td><td></td></tr>
           </tbody>
         </table>
       </div>

@@ -12184,6 +12184,9 @@ async function loadLiveStorefrontPromos(){
       root.classList.remove('orhano-drawer-open');
       const menu=document.getElementById('orhanoAdminMenu');
       if(menu){menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open navigation');}
+      // Even the already-selected sidebar destination must enter fullscreen.
+      const sameLabel=button.querySelector('span')?.textContent?.trim()||button.textContent.trim();
+      openAdminFullscreen(target,sameLabel,key);
       return;
     }
 
@@ -12218,6 +12221,11 @@ async function loadLiveStorefrontPromos(){
     root.classList.remove('orhano-drawer-open');
     const menu=document.getElementById('orhanoAdminMenu');
     if(menu){menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open navigation');}
+
+    // Sidebar destinations are workspaces: open the selected panel full-screen.
+    // Keep the original panel renderer and data-loading hooks intact.
+    const panelLabel=button.querySelector('span')?.textContent?.trim()||button.textContent.trim();
+    openAdminFullscreen(target,panelLabel,priorKey);
 
     window.setTimeout(()=>{
       try{

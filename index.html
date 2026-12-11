@@ -1424,18 +1424,21 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
 .nbr-vat-control strong{font-size:.7rem}.nbr-vat-control input{width:42px;padding:4px;border:1px solid #dce2ea;border-radius:5px;text-align:center;font-weight:700}
 .nbr-vat-control button{border:1px solid #b9e6d1;border-radius:6px;background:#e9f8f0;color:#16845c;padding:5px 7px;font-size:.66rem;font-weight:800;white-space:nowrap}
 .nbr-filters>label{display:flex;align-items:center;gap:5px}.nbr-filters>label input{width:115px;border:0;background:transparent;color:#596579;font-size:.72rem}
-#nbrTable{width:100%;min-width:650px;border-collapse:collapse;font-size:.76rem;color:#344054}
-#nbrTable th{padding:13px 12px;background:#f7f9fc;color:#586477;text-align:left;white-space:nowrap}
-#nbrTable td{padding:12px;border-top:1px solid #edf0f4;white-space:nowrap}
+#nbrTable{width:100%;min-width:650px;table-layout:fixed;border-collapse:collapse;font-size:.76rem;color:#344054}
+#nbrTable th{padding:13px 12px;background:#f7f9fc;color:#586477;text-align:left;white-space:normal;vertical-align:middle}
+#nbrTable td{padding:12px;border-top:1px solid #edf0f4;white-space:nowrap;vertical-align:middle}
+#nbrTable th:nth-child(n+3),#nbrTable td:nth-child(n+3){text-align:right}
+#nbrTable th:first-child,#nbrTable td:first-child{text-align:center}
 #nbrTable tbody tr:nth-child(even){background:#fcfdff}
 #nbrTable tfoot td{padding:14px 12px;background:#f0f3f8;border-top:2px solid #dce3ec;font-weight:800;color:#111827}
 #nbrTable .nbr-commission{color:#c34b50;font-weight:800}#nbrTable .nbr-net{color:#15965c;font-weight:800}
 .nbr-vat-breakdown{border-top:1px solid #e3e8ef;margin-top:0;background:#fff}
-.nbr-vat-breakdown>div{display:grid;grid-template-columns:56% 44%;align-items:center;min-height:43px;padding:0 18px;border-top:1px solid #edf0f4;background:#f8fafc;font-size:.73rem}
+.nbr-vat-breakdown>div{display:grid;grid-template-columns:9% 21% 24% 23% 23%;align-items:center;min-height:43px;padding:0 0;border-top:1px solid #edf0f4;background:#f8fafc;font-size:.73rem}
 .nbr-vat-breakdown>div:nth-child(2){background:#f7f9fc}.nbr-vat-breakdown>div:nth-child(3){background:#f0f3f8}
-.nbr-vat-breakdown strong{color:#4b5565}.nbr-vat-breakdown b{padding-right:12px;text-align:right;color:#273244}
+.nbr-vat-breakdown strong{grid-column:1/4;padding:0 12px;color:#4b5565}
+.nbr-vat-breakdown b{grid-column:4/5;padding:0 12px;text-align:right;color:#273244;white-space:nowrap}
 .nbr-vat-breakdown .nbr-vat-red{color:#c34b50}.nbr-vat-breakdown .nbr-vat-green{color:#15965c}
-@media(max-width:760px){#nbrSalesReportView{padding:14px 10px 22px!important}.nbr-filters{padding:12px;gap:8px}.nbr-filters>input{max-width:none;flex-basis:42%}.nbr-filters>select{min-width:145px;flex:1}.nbr-filters>strong{width:100%;text-align:right;margin-left:0}.nbr-vat-control{order:4}.nbr-filters>label{flex:1;min-width:120px}.nbr-filters>label input{width:100%;min-width:0}.nbr-vat-breakdown>div{grid-template-columns:58% 42%;padding:0 12px}}
+@media(max-width:760px){#nbrSalesReportView{padding:14px 10px 22px!important}.nbr-filters{padding:12px;gap:8px}.nbr-filters>input{max-width:none;flex-basis:42%}.nbr-filters>select{min-width:145px;flex:1}.nbr-filters>strong{width:100%;text-align:right;margin-left:0}.nbr-vat-control{order:4}.nbr-filters>label{flex:1;min-width:120px}.nbr-filters>label input{width:100%;min-width:0}.nbr-vat-breakdown>div{grid-template-columns:9% 21% 24% 23% 23%;padding:0}.nbr-vat-breakdown strong{padding:0 9px}.nbr-vat-breakdown b{padding:0 9px}}
 @media print{body *{visibility:hidden!important}#nbrSalesReportView,#nbrSalesReportView *{visibility:visible!important}#nbrSalesReportView{position:absolute;left:0;top:0;width:100%;padding:0!important}#nbrExcel,#nbrPdf,#nbrSaveVat,#nbrAllDates{display:none!important}}
 </style>
 <style id="vendor-wise-sales-summary-style">
@@ -2529,7 +2532,7 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
         <label>From <input id="nbrDateFrom" type="date" aria-label="From date"></label>
         <label>To <input id="nbrDateTo" type="date" aria-label="To date"></label>
       </div>
-      <div style="overflow-x:auto;"><table id="nbrTable"><thead><tr><th>Sl. No.</th><th>Vendor Name</th><th>Total Payable Amount</th><th>Sales Commission</th><th>Net Payable Amount</th></tr></thead><tbody id="nbrRows"><tr><td colspan="5">Loading NBR sales…</td></tr></tbody><tfoot id="nbrTotals"></tfoot></table></div>
+      <div style="overflow-x:auto;"><table id="nbrTable"><colgroup><col style="width:9%"><col style="width:21%"><col style="width:24%"><col style="width:23%"><col style="width:23%"></colgroup><thead><tr><th>Sl. No.</th><th>Vendor Name</th><th>Total Payable Amount</th><th>Sales Commission</th><th>Net Payable Amount</th></tr></thead><tbody id="nbrRows"><tr><td colspan="5">Loading NBR sales…</td></tr></tbody><tfoot id="nbrTotals"></tfoot></table></div>
       <div class="nbr-vat-breakdown">
         <div><strong>Gross Sales Commission</strong><b id="nbrGrossCommission">৳0.00</b></div>
         <div><strong id="nbrVatLabel">Less: VAT on Sales Commission (5%)</strong><b class="nbr-vat-red" id="nbrVatAmount">৳0.00</b></div>

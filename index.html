@@ -1413,6 +1413,31 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
 @media(max-width:760px){#paymentReportView{padding:14px 10px 22px!important}.pr-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.pr-card{min-height:70px;padding:13px 12px}.pr-card strong{font-size:1.12rem}.pr-filters>input{max-width:none;flex-basis:42%}.pr-filters>select{min-width:125px;flex:1}.pr-head h2{font-size:1rem}.pr-date{flex:1;min-width:100%}.pr-date input{flex:1}}
 @media print{body *{visibility:hidden!important}#paymentReportView,#paymentReportView *{visibility:visible!important}#paymentReportView{position:absolute;left:0;top:0;width:100%;padding:0!important}#prExcel,#prPdf{display:none!important}.pr-table-scroll{overflow:visible!important}#prTable{min-width:0!important;font-size:9px!important}}
 </style>
+<style id="nbr-sales-report-style">
+#nbrSalesReportView{color:#172033}
+.nbr-table-wrap{border:1px solid #e2e7ef;border-radius:13px;overflow:hidden;background:#fff;box-shadow:0 3px 12px #1723370a}
+.nbr-filters{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid #e8edf3}
+.nbr-filters>input,.nbr-filters>select,.nbr-filters>label,.nbr-filters>button,.nbr-vat-control{box-sizing:border-box;min-height:36px;padding:8px 11px;border:1px solid #d8dee8;border-radius:8px;background:#fff;color:#596579;font-size:.76rem}
+.nbr-filters>input{min-width:150px;flex:1;max-width:260px}.nbr-filters>select{min-width:170px;max-width:230px}
+.nbr-filters>strong{margin-left:auto;color:#687386;font-size:.74rem;white-space:nowrap}
+.nbr-vat-control{display:flex;align-items:center;gap:6px;padding:4px 7px;background:#f8fafc}
+.nbr-vat-control strong{font-size:.7rem}.nbr-vat-control input{width:42px;padding:4px;border:1px solid #dce2ea;border-radius:5px;text-align:center;font-weight:700}
+.nbr-vat-control button{border:1px solid #b9e6d1;border-radius:6px;background:#e9f8f0;color:#16845c;padding:5px 7px;font-size:.66rem;font-weight:800;white-space:nowrap}
+.nbr-filters>label{display:flex;align-items:center;gap:5px}.nbr-filters>label input{width:115px;border:0;background:transparent;color:#596579;font-size:.72rem}
+#nbrTable{width:100%;min-width:650px;border-collapse:collapse;font-size:.76rem;color:#344054}
+#nbrTable th{padding:13px 12px;background:#f7f9fc;color:#586477;text-align:left;white-space:nowrap}
+#nbrTable td{padding:12px;border-top:1px solid #edf0f4;white-space:nowrap}
+#nbrTable tbody tr:nth-child(even){background:#fcfdff}
+#nbrTable tfoot td{padding:14px 12px;background:#f0f3f8;border-top:2px solid #dce3ec;font-weight:800;color:#111827}
+#nbrTable .nbr-commission{color:#c34b50;font-weight:800}#nbrTable .nbr-net{color:#15965c;font-weight:800}
+.nbr-vat-breakdown{border-top:1px solid #e3e8ef;margin-top:0;background:#fff}
+.nbr-vat-breakdown>div{display:grid;grid-template-columns:56% 44%;align-items:center;min-height:43px;padding:0 18px;border-top:1px solid #edf0f4;background:#f8fafc;font-size:.73rem}
+.nbr-vat-breakdown>div:nth-child(2){background:#f7f9fc}.nbr-vat-breakdown>div:nth-child(3){background:#f0f3f8}
+.nbr-vat-breakdown strong{color:#4b5565}.nbr-vat-breakdown b{padding-right:12px;text-align:right;color:#273244}
+.nbr-vat-breakdown .nbr-vat-red{color:#c34b50}.nbr-vat-breakdown .nbr-vat-green{color:#15965c}
+@media(max-width:760px){#nbrSalesReportView{padding:14px 10px 22px!important}.nbr-filters{padding:12px;gap:8px}.nbr-filters>input{max-width:none;flex-basis:42%}.nbr-filters>select{min-width:145px;flex:1}.nbr-filters>strong{width:100%;text-align:right;margin-left:0}.nbr-vat-control{order:4}.nbr-filters>label{flex:1;min-width:120px}.nbr-filters>label input{width:100%;min-width:0}.nbr-vat-breakdown>div{grid-template-columns:58% 42%;padding:0 12px}}
+@media print{body *{visibility:hidden!important}#nbrSalesReportView,#nbrSalesReportView *{visibility:visible!important}#nbrSalesReportView{position:absolute;left:0;top:0;width:100%;padding:0!important}#nbrExcel,#nbrPdf,#nbrSaveVat,#nbrAllDates{display:none!important}}
+</style>
 <style id="vendor-wise-sales-summary-style">
 #vendorWiseSalesSummaryView{color:#172033}
 .vws-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 18px}
@@ -2485,6 +2510,33 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       <div class="pr-table-scroll"><table id="prTable"><thead><tr><th>#</th><th>Date &amp; Time</th><th>Vendor Name</th><th>Type</th><th>Amount (৳)</th><th>Running Balance (৳)</th><th>Note</th></tr></thead><tbody id="prRows"><tr><td colspan="7" class="pr-empty">Loading payment records…</td></tr></tbody></table></div>
     </div>
     <p id="prNotice" class="pr-notice" role="status"></p>
+  </div>
+  <div id="nbrSalesReportView" hidden style="padding:18px 16px 26px;">
+    <div class="vws-head"><div><h2>📋 NBR Sales Report</h2><p>Aggregated Delivered Sales · Gross Sales Commission · VAT Breakdown (5%)</p></div><div class="vws-actions"><button type="button" id="nbrExcel">⬇ Excel</button><button type="button" id="nbrPdf">▣ PDF</button></div></div>
+    <div class="vss-cards">
+      <div class="vss-card vss-vendors"><span>TOTAL VENDORS</span><strong id="nbrVendorTotal">0</strong><small>Unique Vendors</small><b>▤</b></div>
+      <div class="vss-card vss-gross"><span>TOTAL PAYABLE AMOUNT</span><strong id="nbrGrossTotal">৳0.00</strong><small>Gross Sales Value</small><b>▣</b></div>
+      <div class="vss-card vss-commission"><span>SALES COMMISSION</span><strong id="nbrCommissionTotal">৳0.00</strong><small>Sales Price - DP Price</small><b>♟</b></div>
+      <div class="vss-card vss-net"><span>NET PAYABLE AMOUNT</span><strong id="nbrNetTotal">৳0.00</strong><small>Vendor DP Payable</small><b>▣</b></div>
+    </div>
+    <div class="nbr-table-wrap">
+      <div class="nbr-filters">
+        <input id="nbrVendorSearch" type="search" placeholder="⌕  Filter Vendor Name...">
+        <select id="nbrVendorFilter"><option value="">Vendor Wise (Multiple / All)</option></select>
+        <strong id="nbrVendorCount">Vendors Listed: 0</strong>
+        <div class="nbr-vat-control"><strong>VAT Rate:</strong><input id="nbrVatRate" type="number" min="0" max="100" step="0.01" value="5"><span>%</span><button type="button" id="nbrSaveVat">▣ Save Default</button></div>
+        <button type="button" id="nbrAllDates">▦ &nbsp; All Dates</button>
+        <label>From <input id="nbrDateFrom" type="date" aria-label="From date"></label>
+        <label>To <input id="nbrDateTo" type="date" aria-label="To date"></label>
+      </div>
+      <div style="overflow-x:auto;"><table id="nbrTable"><thead><tr><th>Sl. No.</th><th>Vendor Name</th><th>Total Payable Amount</th><th>Sales Commission</th><th>Net Payable Amount</th></tr></thead><tbody id="nbrRows"><tr><td colspan="5">Loading NBR sales…</td></tr></tbody><tfoot id="nbrTotals"></tfoot></table></div>
+      <div class="nbr-vat-breakdown">
+        <div><strong>Gross Sales Commission</strong><b id="nbrGrossCommission">৳0.00</b></div>
+        <div><strong id="nbrVatLabel">Less: VAT on Sales Commission (5%)</strong><b class="nbr-vat-red" id="nbrVatAmount">৳0.00</b></div>
+        <div><strong>Less: VAT on Sales Commission</strong><b class="nbr-vat-green" id="nbrAfterVat">৳0.00</b></div>
+      </div>
+    </div>
+    <p id="nbrNotice" class="vss-notice"></p>
   </div>
   <div id="vendorWiseSalesSummaryView" hidden style="padding:18px 16px 26px;">
     <div class="vws-head"><div><h2>📋 Vendor Wise Sales Summary</h2><p>Aggregated from Delivered Orders · Total Payable · Commission · Net Payable</p></div><div class="vws-actions"><button type="button" id="vssExcel">⬇ Excel</button><button type="button" id="vssPdf">▣ PDF</button></div></div>
@@ -6672,14 +6724,40 @@ function initPaymentReport(){
   $('#prExcel')?.addEventListener('click',()=>{const rows=paymentReportRows;const csv=[['#','Date & Time','Vendor Name','Type','Amount (BDT)','Running Balance (BDT)','Note'],...rows.map((r,i)=>[i+1,r.date.toISOString(),r.vendor,r.type,r.amount,r.balance,r.note])].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');const blob=new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='payment-report.csv';a.click();URL.revokeObjectURL(url);});
   $('#prPdf')?.addEventListener('click',()=>window.print());
 }
+function renderNbrSalesReport(){
+  const q=($('#nbrVendorSearch')?.value||'').trim().toLowerCase(),vendor=$('#nbrVendorFilter')?.value||'',from=$('#nbrDateFrom')?.value||'',to=$('#nbrDateTo')?.value||'';
+  const rate=Math.max(0,Math.min(100,Number($('#nbrVatRate')?.value??5)||0));
+  const rows=vendorWiseSalesRowsCache.filter(r=>(!q||r.name.toLowerCase().includes(q))&&(!vendor||r.id===vendor)&&(!from||r.lastDate>=from)&&(!to||r.lastDate<=to));
+  const t=rows.reduce((a,r)=>({gross:a.gross+r.gross,commission:a.commission+r.commission,net:a.net+r.net}),{gross:0,commission:0,net:0});
+  const vat=t.commission*rate/100,after=t.commission-vat;
+  $('#nbrVendorTotal').textContent=rows.length;$('#nbrGrossTotal').textContent=vwsMoney(t.gross);$('#nbrCommissionTotal').textContent=vwsMoney(t.commission);$('#nbrNetTotal').textContent=vwsMoney(t.net);$('#nbrVendorCount').textContent='Vendors Listed: '+rows.length;
+  $('#nbrRows').innerHTML=rows.length?rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td style="font-weight:700;">'+escapeHtml(r.name)+'</td><td style="text-align:right;font-weight:700;">'+vwsMoney(r.gross)+'</td><td class="nbr-commission" style="text-align:right;">'+vwsMoney(r.commission)+'</td><td class="nbr-net" style="text-align:right;">'+vwsMoney(r.net)+'</td></tr>').join(''):'<tr><td colspan="5" style="padding:24px;text-align:center;color:#7b8798;">No delivered vendor sales match these filters.</td></tr>';
+  $('#nbrTotals').innerHTML='<tr><td colspan="2" style="text-align:right;">GRAND TOTAL:</td><td style="text-align:right;">'+vwsMoney(t.gross)+'</td><td class="nbr-commission" style="text-align:right;">'+vwsMoney(t.commission)+'</td><td class="nbr-net" style="text-align:right;">'+vwsMoney(t.net)+'</td></tr>';
+  $('#nbrGrossCommission').textContent=vwsMoney(t.commission);$('#nbrVatAmount').textContent=vwsMoney(vat);$('#nbrAfterVat').textContent=vwsMoney(after);$('#nbrVatLabel').textContent='Less: VAT on Sales Commission ('+rate+'%)';
+}
+function initNbrSalesReport(){
+  try{const saved=localStorage.getItem('orhano_nbr_vat_rate');if(saved!==null&&Number.isFinite(Number(saved)))$('#nbrVatRate').value=String(Math.max(0,Math.min(100,Number(saved))));}catch(e){}
+  const select=$('#nbrVendorFilter');if(select){select.innerHTML='<option value="">Vendor Wise (Multiple / All)</option>'+vendorWiseSalesRowsCache.map(r=>'<option value="'+escapeHtml(r.id)+'">'+escapeHtml(r.name)+'</option>').join('');}
+  ['nbrVendorSearch','nbrVendorFilter','nbrDateFrom','nbrDateTo','nbrVatRate'].forEach(id=>$('#'+id)?.addEventListener(id==='nbrVendorSearch'?'input':'change',renderNbrSalesReport));
+  $('#nbrSaveVat')?.addEventListener('click',()=>{const rate=Math.max(0,Math.min(100,Number($('#nbrVatRate').value)||0));$('#nbrVatRate').value=String(rate);try{localStorage.setItem('orhano_nbr_vat_rate',String(rate));$('#nbrNotice').textContent='Default VAT rate saved on this device.';}catch(e){$('#nbrNotice').textContent='Could not save the default VAT rate in this browser.';}renderNbrSalesReport();});
+  $('#nbrAllDates')?.addEventListener('click',()=>{$('#nbrDateFrom').value='';$('#nbrDateTo').value='';renderNbrSalesReport();});
+  $('#nbrExcel')?.addEventListener('click',()=>{
+    const q=($('#nbrVendorSearch')?.value||'').trim().toLowerCase(),v=$('#nbrVendorFilter')?.value||'',f=$('#nbrDateFrom')?.value||'',t=$('#nbrDateTo')?.value||'',rate=Math.max(0,Math.min(100,Number($('#nbrVatRate')?.value??5)||0));
+    const rows=vendorWiseSalesRowsCache.filter(r=>(!q||r.name.toLowerCase().includes(q))&&(!v||r.id===v)&&(!f||r.lastDate>=f)&&(!t||r.lastDate<=t));
+    const sums=rows.reduce((a,r)=>({gross:a.gross+r.gross,commission:a.commission+r.commission,net:a.net+r.net}),{gross:0,commission:0,net:0}),vat=sums.commission*rate/100;
+    const data=[['Vendor Name','Total Payable Amount','Sales Commission','Net Payable Amount'],...rows.map(r=>[r.name,r.gross,r.commission,r.net]),[],['GRAND TOTAL','',sums.gross,sums.commission,sums.net],['Gross Sales Commission',sums.commission],['Less: VAT on Sales Commission ('+rate+'%)',vat],['Net Sales Commission',sums.commission-vat]];
+    const csv=data.map(row=>row.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n'),blob=new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='nbr-sales-report.csv';a.click();URL.revokeObjectURL(url);
+  });
+  $('#nbrPdf')?.addEventListener('click',()=>window.print());
+}
 function syncVendorWiseSalesReportView(){
   const key=window.__orhanoSelectedReportSubfolder||'';
-  const isDetails=key==='vendor-sales-details',isSummary=key==='vendor-sales-summary',isPayment=key==='payment-report';
+  const isDetails=key==='vendor-sales-details',isSummary=key==='vendor-sales-summary',isPayment=key==='payment-report',isNbr=key==='nbr-sales-report';
   const panel=document.querySelector('#view-admin [data-admin-panel="reports"]');
   if(!panel)return;
-  const d=$('#vendorWiseSalesDetailsView'),v=$('#vendorWiseSalesSummaryView'),p=$('#paymentReportView'),r=$('#reportedProductsView');
-  if(d)d.hidden=!isDetails;if(v)v.hidden=!isSummary;if(p)p.hidden=!isPayment;if(r)r.hidden=isDetails||isSummary||isPayment;
-  if(isDetails||isSummary)loadVendorWiseSalesDetails().then(()=>{if(isSummary)renderVendorWiseSalesSummary();});
+  const d=$('#vendorWiseSalesDetailsView'),v=$('#vendorWiseSalesSummaryView'),p=$('#paymentReportView'),n=$('#nbrSalesReportView'),r=$('#reportedProductsView');
+  if(d)d.hidden=!isDetails;if(v)v.hidden=!isSummary;if(p)p.hidden=!isPayment;if(n)n.hidden=!isNbr;if(r)r.hidden=isDetails||isSummary||isPayment||isNbr;
+  if(isDetails||isSummary||isNbr)loadVendorWiseSalesDetails().then(()=>{if(isSummary)renderVendorWiseSalesSummary();if(isNbr){initNbrSalesReport();renderNbrSalesReport();}});
   if(isPayment)loadPaymentReport();
 }
 

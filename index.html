@@ -13074,9 +13074,16 @@ function renderCourierSettings(){
     if(!(target instanceof Element))return;
     const toggle=target.closest('#view-admin .admin-modern-nav button.orhano-procurement-toggle[aria-controls]');
     if(toggle){closeAll(toggle);return;}
-    const submenuItem=target.closest('#view-admin .admin-modern-nav .orhano-procurement-submenu button');
-    if(submenuItem){
-      // Let the selected tool's existing handler run, then tuck the submenu away.
+    const procurementItem=target.closest('#view-admin #orhanoProcurementSubmenu button[data-proc-sidebar-tab]');
+    if(procurementItem){
+      // Keep Procurement expanded while any of its submenu tools is selected.
+      // The selected tool page changes, but the user can still choose another tool.
+      closeAll(document.getElementById('orhanoProcurementToggle'));
+      return;
+    }
+    const otherSubmenuItem=target.closest('#view-admin .admin-modern-nav .orhano-procurement-submenu button');
+    if(otherSubmenuItem){
+      // Other folders retain the normal auto-collapse behavior.
       Promise.resolve().then(()=>closeAll());
       return;
     }

@@ -1510,6 +1510,20 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
 @media(max-width:480px){#view-admin>.orhano-admin-topbar{gap:8px;padding-left:10px;padding-right:10px}#view-admin .orhano-admin-search-wrap{height:36px;padding:0 9px}#view-admin #orhanoAdminTopSearch{font-size:12px}#view-admin #orhanoAdminTopSearch::placeholder{font-size:11px}#view-admin .orhano-admin-top-actions button{padding:6px 9px}}
 </style>
 
+
+<style id="orhano-business-summary-ranking-cards">
+#view-admin #adminOverviewMetrics .summary-ranking-card{grid-column:span 2;min-width:0;align-self:stretch}
+#view-admin #adminOverviewMetrics .summary-ranking-heading{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#view-admin #adminOverviewMetrics .summary-ranking-heading>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+#view-admin #adminOverviewMetrics .summary-ranking-heading>div>span{font-size:.82rem;font-weight:800;color:var(--ink)}
+#view-admin #adminOverviewMetrics .summary-ranking-heading small{font-size:.67rem;color:var(--muted)}
+#view-admin #adminOverviewMetrics .summary-ranking-card>.admin-list{padding:0;gap:6px}
+#view-admin #adminOverviewMetrics .summary-ranking-card .admin-row{padding:8px 10px;margin:0;min-width:0}
+#view-admin #adminOverviewMetrics .summary-ranking-card .pcard-name{font-size:.76rem;overflow-wrap:anywhere}
+#view-admin #adminOverviewMetrics .summary-ranking-card .pcard-meta{font-size:.66rem}
+@media(max-width:720px){#view-admin #adminOverviewMetrics .summary-ranking-card{grid-column:1/-1}#view-admin #adminOverviewMetrics .summary-ranking-card .admin-row{padding:8px}}
+</style>
+
 </head>
 <body>
 
@@ -2133,6 +2147,8 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       <div class="stat-card summary-card-clickable" role="button" tabindex="0" data-summary-panel="orders" data-summary-label="Pending Orders" aria-label="Open Pending Orders details"><span class="summary-card-icon" aria-hidden="true">◷</span><div class="summary-card-content"><span>Pending Orders</span><strong id="adminOrdersPending">—</strong><small>Awaiting processing</small></div></div>
       <div class="stat-card summary-card-clickable" role="button" tabindex="0" data-summary-panel="refunds" data-summary-label="Cancelled/Refunded Orders" aria-label="Open Cancelled/Refunded Orders details"><span class="summary-card-icon" aria-hidden="true">↩</span><div class="summary-card-content"><span>Cancelled/Refunded</span><strong id="adminOrdersCancelled">—</strong><small>Cancelled or refunded orders</small></div></div>
       <div class="stat-card summary-card-clickable" role="button" tabindex="0" data-summary-panel="finance" data-summary-label="Average Order Value" aria-label="Open Average Order Value details"><span class="summary-card-icon" aria-hidden="true">◉</span><div class="summary-card-content"><span>Avg. Order Value</span><strong id="adminAOV">—</strong><small>Average value per order</small></div></div>
+      <div class="stat-card summary-ranking-card"><div class="summary-ranking-heading"><span class="summary-card-icon" aria-hidden="true">♧</span><div><span>Top Sellers</span><small>Top 5 by sales</small></div></div><div class="admin-list" id="adminTopSellers"><p class="muted">Loading sellers…</p></div></div>
+      <div class="stat-card summary-ranking-card"><div class="summary-ranking-heading"><span class="summary-card-icon" aria-hidden="true">▣</span><div><span>Top Products</span><small>Top 5 by sales</small></div></div><div class="admin-list" id="adminTopProducts"><p class="muted">Loading products…</p></div></div>
     </div>
     </div>
       <div class="admin-overview-block"><div class="admin-overview-block-head"><h3>Sales overview</h3><span>Choose a period</span></div>
@@ -2163,16 +2179,7 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
           <div class="admin-dashboard-chart" id="adminOrdersChart" role="img" aria-label="Order volume graph"><p class="muted">Loading order graph…</p></div>
         </div>
       </div>
-      <div class="admin-overview-lists">
-<div class="section-head" style="padding:14px 16px 0;">
-      <h2 style="font-size:1rem;">Top sellers</h2>
-    </div>
-    <div class="admin-list" id="adminTopSellers"></div>
-    <div class="section-head" style="padding:14px 16px 0;">
-      <h2 style="font-size:1rem;">Top products</h2>
-    </div>
-    <div class="admin-list" id="adminTopProducts"></div>
-      </div>
+      
     </section>
 
     <div data-admin-panel="delivery" hidden>

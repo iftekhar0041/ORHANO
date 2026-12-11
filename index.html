@@ -13096,6 +13096,7 @@ function renderCourierSettings(){
     const panel=root()?.dataset.activeAdminPanel||'overview';
     return {expanded,selected:locate(active)||locate(procTab),panel};
   };
+  let restoring=false;
   const restore=(snapshot)=>{
     const n=nav(),r=root();if(!n||!r)return;
     const expanded=new Set(snapshot.expanded||[]);
@@ -13108,7 +13109,8 @@ function renderCourierSettings(){
     const selected=find(snapshot.selected);
     if(selected){
       const action=selected;
-      action.click();
+      restoring=true;
+      try{action.click();}finally{restoring=false;}
       // Reapply folder state after existing accordion handlers have completed.
       queueMicrotask(()=>{
         n.querySelectorAll('button[aria-controls]').forEach(toggle=>{
@@ -13132,7 +13134,7 @@ function renderCourierSettings(){
   window.addEventListener('click',event=>{
     const r=root();if(!r||!(event.target instanceof Element))return;
     const target=event.target.closest('#view-admin .admin-modern-nav button[aria-controls],#view-admin .admin-modern-nav button[data-report-subfolder],#view-admin .admin-modern-nav button[data-campaign-subfolder],#view-admin .admin-modern-nav button[data-finance-subfolder],#view-admin .admin-modern-nav button[data-customization-subfolder],#view-admin .admin-modern-nav button[data-catalog-subfolder],#view-admin .admin-modern-nav button[data-client-automation-subfolder],#view-admin .admin-modern-nav button[data-proc-sidebar-tab],#view-admin [data-proc-tab],#view-admin [role="tab"][data-tab]');
-    if(!target)return;
+    if(!target||restoring)return;
     const snapshot=capture();
     try{
       history.replaceState({...history.state,orhano:true,type:'admin-nav-state',snapshot},'',window.location.href);

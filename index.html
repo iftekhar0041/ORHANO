@@ -12238,32 +12238,28 @@ async function loadLiveStorefrontPromos(){
 
   // Use click only. Mobile browsers synthesize click after touch/pointer events;
   // handling pointerup as well can activate a destination twice and trigger controls.
-  document.addEventListener('click',function(event){
-    const button=findButton(event);
-    if(button) activate(button);
-  },true);
-
-  // Dashboard summary cards open their matching existing Admin workspace in full-screen.
-  // Keep the original panels and their data loaders; this is navigation only.
-  const summaryCards=document.getElementById('adminOverviewMetrics');
+  // Dashboard summary cards are handled in capture phase so other Admin handlers
+  // cannot swallow the tap. Activate the real panel directly, then enter fullscreen.
   function openSummaryCard(card){
     if(!card)return;
     const key=card.dataset.summaryPanel;
     const root=document.getElementById('view-admin');
     const panel=root?.querySelector('[data-admin-panel="'+key+'"]');
     const navButton=root?.querySelector('.admin-modern-nav button[data-admin-jump="'+key+'"]');
-    if(!panel||!navButton)return;
-    navButton.click();
+    if(!root||!panel||!navButton)return;
+    activate(navButton);
     openAdminFullscreen(panel,card.dataset.summaryLabel||'Dashboard details','overview');
   }
-  summaryCards?.addEventListener('click',function(event){
-    const card=event.target.closest('.summary-card-clickable');
-    if(card)openSummaryCard(card);
-  });
-  summaryCards?.addEventListener('keydown',function(event){
-    const card=event.target.closest('.summary-card-clickable');
+  document.addEventListener('click',function(event){
+    const card=event.target?.closest?.('#adminOverviewMetrics .summary-card-clickable');
+    if(card){event.preventDefault();openSummaryCard(card);return;}
+    const button=findButton(event);
+    if(button) activate(button);
+  },true);
+  document.addEventListener('keydown',function(event){
+    const card=event.target?.closest?.('#adminOverviewMetrics .summary-card-clickable');
     if(card&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openSummaryCard(card);}
-  });
+  },true);
 })();
 </script>
 <script>

@@ -1512,16 +1512,36 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
 
 
 <style id="orhano-business-summary-ranking-cards">
-#view-admin #adminOverviewMetrics .summary-ranking-card{grid-column:span 2;min-width:0;align-self:stretch}
-#view-admin #adminOverviewMetrics .summary-ranking-heading{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+/* Keep each ranking list inside one complete Business Summary card. */
+#view-admin #adminOverviewMetrics .summary-ranking-card{
+ grid-column:span 2;min-width:0;align-self:stretch;padding:15px!important;
+ border:1px solid #efe2d4!important;border-radius:15px!important;
+ background:linear-gradient(145deg,#fff 0%,#fff8ef 100%)!important;
+ box-shadow:0 4px 14px rgba(55,35,18,.045)!important;
+}
+#view-admin #adminOverviewMetrics .summary-ranking-heading{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:0 0 10px;border-bottom:1px solid #f0dfcc}
+#view-admin #adminOverviewMetrics .summary-ranking-heading>.summary-card-icon{
+ display:flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;
+ margin:0;border-radius:11px;background:#fff0df;color:#e87512;font-size:1.1rem;
+}
 #view-admin #adminOverviewMetrics .summary-ranking-heading>div{display:flex;flex-direction:column;gap:3px;min-width:0}
-#view-admin #adminOverviewMetrics .summary-ranking-heading>div>span{font-size:.82rem;font-weight:800;color:var(--ink)}
-#view-admin #adminOverviewMetrics .summary-ranking-heading small{font-size:.67rem;color:var(--muted)}
-#view-admin #adminOverviewMetrics .summary-ranking-card>.admin-list{padding:0;gap:6px}
-#view-admin #adminOverviewMetrics .summary-ranking-card .admin-row{padding:8px 10px;margin:0;min-width:0}
-#view-admin #adminOverviewMetrics .summary-ranking-card .pcard-name{font-size:.76rem;overflow-wrap:anywhere}
-#view-admin #adminOverviewMetrics .summary-ranking-card .pcard-meta{font-size:.66rem}
-@media(max-width:720px){#view-admin #adminOverviewMetrics .summary-ranking-card{grid-column:1/-1}#view-admin #adminOverviewMetrics .summary-ranking-card .admin-row{padding:8px}}
+#view-admin #adminOverviewMetrics .summary-ranking-heading>div>span{margin:0;font-size:.88rem;font-weight:850;color:#201a15}
+#view-admin #adminOverviewMetrics .summary-ranking-heading small{font-size:.67rem;color:#98785e}
+#view-admin #adminOverviewMetrics .summary-ranking-card>.admin-list{
+ display:flex;flex-direction:column;gap:7px;padding:0!important;border:0!important;
+ border-radius:0!important;background:transparent!important;
+}
+#view-admin #adminOverviewMetrics .summary-ranking-card .admin-row{
+ display:flex;align-items:center;padding:9px 11px!important;margin:0;min-width:0;
+ border:1px solid #f1e4d6;border-radius:10px;background:linear-gradient(110deg,#fff 0%,#fffaf4 100%);
+}
+#view-admin #adminOverviewMetrics .summary-ranking-card .pcard-name{font-size:.77rem;font-weight:750;color:#30251c;overflow-wrap:anywhere}
+#view-admin #adminOverviewMetrics .summary-ranking-card .pcard-meta{font-size:.67rem;color:#9a704e}
+#view-admin #adminOverviewMetrics .summary-ranking-card .muted{margin:0;padding:8px 2px;color:#8b7664}
+@media(max-width:720px){
+ #view-admin #adminOverviewMetrics .summary-ranking-card{grid-column:1/-1;padding:12px!important}
+ #view-admin #adminOverviewMetrics .summary-ranking-card .admin-row{padding:8px 9px!important}
+}
 </style>
 
 </head>

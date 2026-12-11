@@ -12171,6 +12171,18 @@ async function loadLiveStorefrontPromos(){
     const key=button.getAttribute('data-admin-jump');
     if(!nav || !key) return;
 
+    // Close Procurement accordion synchronously inside the primary router.
+    // The document-level accordion listener may run after this router has
+    // already switched panels, leaving its submenu visibly stranded.
+    const procurementToggle=root.querySelector('#orhanoProcurementToggle');
+    const procurementSubmenu=root.querySelector('#orhanoProcurementSubmenu');
+    if(procurementToggle)procurementToggle.setAttribute('aria-expanded','false');
+    if(procurementSubmenu){
+      procurementSubmenu.hidden=true;
+      procurementSubmenu.style.removeProperty('display');
+      procurementSubmenu.querySelectorAll('button').forEach(item=>item.classList.remove('is-active'));
+    }
+
     const panels=Array.from(root.querySelectorAll('[data-admin-panel]'));
     const target=panels.find(panel=>panel.getAttribute('data-admin-panel')===key);
     if(!target){

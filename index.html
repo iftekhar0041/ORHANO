@@ -5399,22 +5399,9 @@ window.addEventListener('popstate', e => {
   const adminRoot = document.getElementById('view-admin');
   if ((e.state && e.state.orhano && e.state.type === 'admin-panel') || adminRoot?.classList.contains('orhano-fullscreen-active')) {
     const root = adminRoot;
-    // Each device/browser Back event restores exactly one previously visited Admin panel.
-    restorePreviousAdminPanel();
-    // Android browsers consume the current history entry when firing popstate.
-    // Re-arm a lightweight Admin entry while nested Admin history remains, so
-    // the next hardware Back continues through the Admin stack instead of
-    // leaving the app or appearing to do nothing.
-    if (typeof adminPanelHistory !== 'undefined' && adminPanelHistory.length > 0) {
-      const activePanel = adminRoot?.dataset.activeAdminPanel || 'overview';
-      history.pushState({
-        orhano:true,
-        type:'admin-panel',
-        panel:activePanel,
-        previousPanel:adminRoot?.dataset.adminPreviousPanel || 'overview',
-        fullscreen:!!adminRoot?.classList.contains('orhano-fullscreen-active')
-      }, '', window.location.href);
-    }
+    // The Admin navigation controller owns its history stack in a private scope.
+    // Ask that controller to restore one step; do not call its private function here.
+    window.dispatchEvent(new Event('orhano-admin-device-back'));
     return;
   }
   // Product editor/add-product modal is a temporary layer. Device/browser Back
@@ -12138,6 +12125,22 @@ async function loadLiveStorefrontPromos(){
     const step=adminPanelHistory.pop()||{key:root?.dataset.adminPreviousPanel||'overview',fullscreen:false};
     renderAdminPanelStep(step);
   }
+
+  // Device/browser Back is handled inside this controller's scope so it can
+  // safely access the private Admin history stack.
+  window.addEventListener('orhano-admin-device-back',function(){
+    restorePreviousAdminPanel();
+    if(adminPanelHistory.length>0){
+      const root=document.getElementById('view-admin');
+      history.pushState({
+        orhano:true,
+        type:'admin-panel',
+        panel:root?.dataset.activeAdminPanel||'overview',
+        previousPanel:root?.dataset.adminPreviousPanel||'overview',
+        fullscreen:!!root?.classList.contains('orhano-fullscreen-active')
+      },'',window.location.href);
+    }
+  });
   function closeAdminFullscreen(){if(!fullscreenPanel)return;restorePreviousAdminPanel();}
   function openAdminFullscreen(panel,label,fromKey){
     const root=document.getElementById('view-admin');

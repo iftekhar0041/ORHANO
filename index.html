@@ -5400,17 +5400,27 @@ window.addEventListener('popstate', e => {
   if ((e.state && e.state.orhano && e.state.type === 'admin-panel') || adminRoot?.classList.contains('orhano-fullscreen-active')) {
     const root = adminRoot;
     const panels = Array.from(root?.querySelectorAll('[data-admin-panel]') || []);
-    // Leaving any Admin fullscreen workspace always returns to the Dashboard main page.
-    const key = 'overview';
-    const target = panels.find(p => p.dataset.adminPanel === key);
-    const header = root?.querySelector('.orhano-settings-fullscreen-head');
-    const current = root?.querySelector('.orhano-panel-fullscreen');
-    header?.remove();
+    const isPreviousFullscreen=!!(e.state && e.state.orhano && e.state.type==='admin-panel' && e.state.fullscreen);
+    const key=isPreviousFullscreen?e.state.panel:(root?.dataset.adminPreviousPanel||'overview');
+    const target=panels.find(p=>p.dataset.adminPanel===key);
+    const header=root?.querySelector('.orhano-settings-fullscreen-head');
+    const current=root?.querySelector('.orhano-panel-fullscreen');
+    if(!target)return;
     current?.classList.remove('orhano-panel-fullscreen','orhano-settings-fullview');
-    root?.classList.remove('orhano-fullscreen-active');
-    panels.forEach(p => { const on = p === target; p.hidden = !on; if(on)p.removeAttribute('aria-hidden');else p.setAttribute('aria-hidden','true'); });
-    root?.querySelectorAll('.admin-modern-nav button[data-admin-jump]').forEach(b => { const on=b.dataset.adminJump===key;b.classList.toggle('is-active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current'); });
-    if(root){root.dataset.activeAdminPanel=key;delete root.dataset.adminPreviousPanel;}
+    panels.forEach(p=>{const on=p===target;p.hidden=!on;if(on)p.removeAttribute('aria-hidden');else p.setAttribute('aria-hidden','true');});
+    if(isPreviousFullscreen){
+      root?.classList.add('orhano-fullscreen-active');
+      target.classList.add('orhano-panel-fullscreen');
+      if(header&&header.parentElement!==target)target.prepend(header);
+      const navLabel=root?.querySelector('.admin-modern-nav button[data-admin-jump="'+key+'"] span')?.textContent?.trim()||key;
+      if(header?.querySelector('strong'))header.querySelector('strong').textContent=navLabel;
+    }else{
+      header?.remove();
+      root?.classList.remove('orhano-fullscreen-active');
+      delete root.dataset.adminPreviousPanel;
+    }
+    root?.querySelectorAll('.admin-modern-nav button[data-admin-jump]').forEach(b=>{const on=b.dataset.adminJump===key;b.classList.toggle('is-active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+    if(root)root.dataset.activeAdminPanel=key;
     window.dispatchEvent(new Event('orhano-admin-fullscreen-restored'));
     window.scrollTo({top:0,behavior:'instant'});
     return;
@@ -12113,7 +12123,7 @@ async function loadLiveStorefrontPromos(){
     fullscreenPanel.classList.remove('orhano-panel-fullscreen','orhano-settings-fullview');
     fullscreenPanel=null;
     root?.classList.remove('orhano-fullscreen-active');
-    const key='overview';previousPanelKey=null;
+    const key=previousPanelKey||root?.dataset.adminPreviousPanel||'overview';previousPanelKey=null;
     const panels=Array.from(root?.querySelectorAll('[data-admin-panel]')||[]);
     panels.forEach(p=>{const on=p.dataset.adminPanel===key;p.hidden=!on;if(on)p.removeAttribute('aria-hidden');else p.setAttribute('aria-hidden','true');});
     root?.querySelectorAll('.admin-modern-nav button[data-admin-jump]').forEach(b=>{const on=b.dataset.adminJump===key;b.classList.toggle('is-active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
@@ -12123,21 +12133,20 @@ async function loadLiveStorefrontPromos(){
   function openAdminFullscreen(panel,label,fromKey){
     const root=document.getElementById('view-admin');
     if(!root||!panel)return;
-    if(fullscreenPanel&&fullscreenPanel!==panel){fullscreenPanel.classList.remove('orhano-panel-fullscreen');fullscreenHeader?.remove();}
+    const switching=!!fullscreenPanel&&fullscreenPanel!==panel;
     if(!fullscreenPanel){
       previousPanelKey=fromKey||root.dataset.activeAdminPanel||'overview';
       root.dataset.adminPreviousPanel=previousPanelKey;
-      // Add exactly one history entry. A single Android/browser Back then
-      // reaches popstate, where the active fullscreen panel is restored to its
-      // previous sidebar panel without consuming a second Back action.
-      // Navigation must never depend on browser history accepting a state entry.
-      // Some mobile/webview contexts reject pushState; still open the requested Admin panel.
+    }
+    if(!fullscreenPanel||switching){
+      const backPanel=fullscreenPanel?.dataset.adminPanel||previousPanelKey||fromKey||'overview';
       try {
-        history.pushState({orhano:true,type:'admin-panel',panel:panel.dataset.adminPanel||'overview',previousPanel:previousPanelKey,fullscreen:true},'',window.location.href);
+        history.pushState({orhano:true,type:'admin-panel',panel:panel.dataset.adminPanel||'overview',previousPanel:backPanel,fullscreen:true},'',window.location.href);
       } catch(historyError) {
         console.warn('[ORHANO Admin] Could not add panel history entry; opening panel without it.',historyError);
       }
     }
+    if(switching){fullscreenPanel.classList.remove('orhano-panel-fullscreen','orhano-settings-fullview');fullscreenHeader?.remove();fullscreenHeader=null;}
     fullscreenPanel=panel;
     root.classList.add('orhano-fullscreen-active');
     panel.classList.add('orhano-panel-fullscreen');
@@ -12199,11 +12208,9 @@ async function loadLiveStorefrontPromos(){
       return;
     }
 
-    const priorKey=fullscreenPanel?(previousPanelKey||'overview'):(root.dataset.activeAdminPanel||'overview');
-
-    // Close a previously opened fullscreen panel BEFORE selecting the next
-    // destination; closeAdminFullscreen restores the previous panel.
-    if(fullscreenPanel) closeAdminFullscreen();
+    // When navigating from a fullscreen workspace, preserve it as the
+    // immediately previous history step so Back returns exactly one level.
+    const priorKey=fullscreenPanel?(fullscreenPanel.dataset.adminPanel||'overview'):(root.dataset.activeAdminPanel||'overview');
 
     panels.forEach(panel=>{
       const active=panel===target;
@@ -12219,14 +12226,8 @@ async function loadLiveStorefrontPromos(){
     });
 
     root.dataset.activeAdminPanel=key;
-    // Keep the Admin sidebar visible for every destination, including Settings.
-    // Settings content now opens in the normal workspace panel so its menu item
-    // and the rest of navigation do not disappear behind fullscreen mode.
-    root.classList.remove('orhano-fullscreen-active');
-    target.classList.remove('orhano-panel-fullscreen','orhano-settings-fullview');
-    if(fullscreenHeader){fullscreenHeader.remove();fullscreenHeader=null;}
-    if(fullscreenPanel){fullscreenPanel.classList.remove('orhano-panel-fullscreen','orhano-settings-fullview');fullscreenPanel=null;}
-    previousPanelKey=null;
+    // Preserve fullscreen navigation state; openAdminFullscreen moves the
+    // fullscreen header to the new panel and records the previous history step.
     root.classList.remove('orhano-drawer-open');
     const menu=document.getElementById('orhanoAdminMenu');
     if(menu){menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open navigation');}
@@ -12248,9 +12249,10 @@ async function loadLiveStorefrontPromos(){
 
   // Keep the navigation controller's private references in sync with browser/Android Back.
   window.addEventListener('orhano-admin-fullscreen-restored',function(){
-    fullscreenPanel=null;
-    fullscreenHeader=null;
-    previousPanelKey=null;
+    const root=document.getElementById('view-admin');
+    fullscreenPanel=root?.querySelector('.orhano-panel-fullscreen')||null;
+    fullscreenHeader=fullscreenPanel?.querySelector('.orhano-settings-fullscreen-head')||null;
+    previousPanelKey=root?.dataset.adminPreviousPanel||null;
   });
 
   // Use click only. Mobile browsers synthesize click after touch/pointer events;

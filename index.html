@@ -1387,6 +1387,41 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
 @media(min-width:760px){#view-admin .orhano-panel-fullscreen>#orhanoSettingsHub{padding:28px 32px!important;}}
 </style>
 
+<style id="vendor-wise-sales-summary-style">
+#vendorWiseSalesSummaryView{color:#172033}
+.vws-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 18px}
+.vws-head h2{margin:0;font-size:1.18rem;font-weight:800;color:#172033}
+.vws-head p{margin:5px 0 0;color:#778397;font-size:.78rem}
+.vws-actions{display:flex;gap:8px}
+.vws-actions button{border:0;border-radius:9px;padding:10px 15px;color:#fff;font-weight:700;box-shadow:0 3px 8px #17233720}
+#vssExcel{background:#087b4b}#vssPdf{background:#d52b32}
+.vss-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:20px}
+.vss-card{position:relative;overflow:hidden;min-height:110px;border-radius:12px;padding:16px 17px;color:#fff;display:flex;flex-direction:column;gap:5px;box-shadow:0 3px 9px #17233718}
+.vss-card:after{content:"";position:absolute;width:115px;height:48px;right:-15px;bottom:-18px;border:1px solid #ffffff18;border-radius:50%;box-shadow:0 -8px 0 5px #ffffff08,0 -17px 0 10px #ffffff06}
+.vss-card span{font-size:.65rem;font-weight:800;letter-spacing:.35px;color:#ffffffa8}
+.vss-card strong{font-size:1.28rem;line-height:1.25;font-weight:800}
+.vss-card small{font-size:.68rem;color:#ffffffb5;border-top:1px solid #ffffff20;padding-top:8px;margin-top:7px}
+.vss-card b{position:absolute;right:15px;top:15px;font-size:1.35rem;color:#ffffff55}
+.vss-vendors{background:linear-gradient(120deg,#172337,#111827)}.vss-vendors strong{color:#49c5ff}
+.vss-gross{background:linear-gradient(120deg,#27265f,#33318a)}.vss-gross strong{color:#a9aaff}
+.vss-commission{background:linear-gradient(120deg,#77300c,#542006)}.vss-commission strong{color:#ffad62}
+.vss-net{background:linear-gradient(120deg,#087a5a,#05694e)}.vss-net strong{color:#62dfb0}
+.vss-table-wrap{border:1px solid #e2e7ef;border-radius:13px;overflow:hidden;background:#fff;box-shadow:0 3px 12px #1723370a}
+.vss-filters{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid #e8edf3}
+.vss-filters>input,.vss-filters>select,.vss-filters>label,.vss-filters>button{box-sizing:border-box;min-height:36px;padding:8px 11px;border:1px solid #d8dee8;border-radius:8px;background:#fff;color:#596579;font-size:.78rem}
+.vss-filters>input{min-width:150px;flex:1;max-width:260px}.vss-filters>select{min-width:170px;max-width:260px}
+.vss-filters>label{display:flex;align-items:center;gap:6px}.vss-filters>label input{border:0;max-width:125px;min-width:0;color:inherit;background:transparent}
+.vss-filters>button{white-space:nowrap}.vss-filters>strong{margin-left:auto;color:#687386;font-size:.76rem;white-space:nowrap}
+#vssTable{width:100%;min-width:650px;border-collapse:collapse;font-size:.78rem;color:#344054}
+#vssTable th{padding:13px 12px;background:#f7f9fc;color:#586477;text-align:left;white-space:nowrap}
+#vssTable td{padding:12px;border-top:1px solid #edf0f4;white-space:nowrap}
+#vssTable tbody tr:nth-child(even){background:#fcfdff}
+#vssTable tfoot td{padding:14px 12px;background:#f0f3f8;border-top:2px solid #dce3ec;font-weight:800;color:#111827}
+#vssTable .vss-commission{color:#c34b50;font-weight:800}#vssTable .vss-net{color:#15965c;font-weight:800}
+.vss-notice{margin:9px 2px;color:#8791a0;font-size:.72rem}
+@media(max-width:760px){#vendorWiseSalesSummaryView{padding:14px 10px 22px!important}.vss-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.vss-card{min-height:108px;padding:13px 12px}.vss-card strong{font-size:1.05rem}.vws-head h2{font-size:1rem}}
+@media print{body *{visibility:hidden!important}#vendorWiseSalesSummaryView,#vendorWiseSalesSummaryView *{visibility:visible!important}#vendorWiseSalesSummaryView{position:absolute;left:0;top:0;width:100%;padding:0!important}#vssExcel,#vssPdf{display:none!important}}
+</style>
 <style id="vendor-wise-sales-details-style">
 .vws-card{position:relative;overflow:hidden;min-height:116px;border-radius:12px;padding:16px 17px;color:#fff;box-shadow:0 3px 9px #17233718;display:flex;flex-direction:column;gap:5px}
 .vws-card:after{content:"";position:absolute;width:115px;height:48px;right:-15px;bottom:-18px;border:1px solid #ffffff18;border-radius:50%;box-shadow:0 -8px 0 5px #ffffff08,0 -17px 0 10px #ffffff06}
@@ -2402,6 +2437,19 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
  </div>
 </section>
 <section data-admin-panel="reports" hidden>
+  <div id="vendorWiseSalesSummaryView" hidden style="padding:18px 16px 26px;">
+    <div class="vws-head"><div><h2>📋 Vendor Wise Sales Summary</h2><p>Aggregated from Delivered Orders · Total Payable · Commission · Net Payable</p></div><div class="vws-actions"><button type="button" id="vssExcel">⬇ Excel</button><button type="button" id="vssPdf">▣ PDF</button></div></div>
+    <div class="vss-cards">
+      <div class="vss-card vss-vendors"><span>TOTAL VENDORS</span><strong id="vssVendorTotal">0</strong><small>Unique Vendors</small><b>▤</b></div>
+      <div class="vss-card vss-gross"><span>TOTAL PAYABLE AMOUNT</span><strong id="vssGrossTotal">৳0.00</strong><small>Gross Sales Value</small><b>▣</b></div>
+      <div class="vss-card vss-commission"><span>SALES COMMISSION</span><strong id="vssCommissionTotal">৳0.00</strong><small>Sales Price - DP Price</small><b>♟</b></div>
+      <div class="vss-card vss-net"><span>NET PAYABLE AMOUNT</span><strong id="vssNetTotal">৳0.00</strong><small>Vendor DP Payable</small><b>▣</b></div>
+    </div>
+    <div class="vss-table-wrap">
+      <div class="vss-filters"><input id="vssVendorSearch" type="search" placeholder="⌕  Filter Vendor Name..."><select id="vssVendorFilter"><option value="">Vendor Wise (Multiple / All)</option></select><label>▦ <input id="vssDateFrom" type="date" aria-label="From date"></label><label>To <input id="vssDateTo" type="date" aria-label="To date"></label><button type="button" id="vssClearDates">▦ &nbsp; All Dates</button><strong id="vssVendorCount">Vendors Listed: 0</strong></div>
+      <div style="overflow-x:auto;"><table id="vssTable"><thead><tr><th>Sl. No.</th><th>Vendor Name</th><th>Total Payable Amount</th><th>Sales Commission</th><th>Net Payable Amount</th></tr></thead><tbody id="vssRows"><tr><td colspan="5">Loading vendor sales…</td></tr></tbody><tfoot id="vssTotals"></tfoot></table></div>
+    </div><p id="vssNotice" class="vss-notice"></p>
+  </div>
   <div id="vendorWiseSalesDetailsView" hidden style="padding:18px 16px 26px;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
       <div><h2 style="margin:0;color:#172033;font-size:1.18rem;font-weight:800;">📊 Vendor Wise Sales Details Report</h2><p style="margin:5px 0 0;color:#778397;font-size:.78rem;">Delivered sales summary, total payable, commission &amp; net payable per vendor</p></div>
@@ -6520,16 +6568,34 @@ async function loadVendorWiseSalesDetails(force=false){
   $('#vwsNotice').textContent='Only delivered orders are included. Gross sales uses the order commission ledger where available, otherwise item sale prices. Commission and net payable are shown only from matching verified commission ledger entries; no commission is estimated.';
   renderVendorWiseSalesRows();
 }
+function renderVendorWiseSalesSummary(){
+  const q=($('#vssVendorSearch')?.value||'').trim().toLowerCase(),vendor=$('#vssVendorFilter')?.value||'';
+  const from=$('#vssDateFrom')?.value||'',to=$('#vssDateTo')?.value||'';
+  const rows=vendorWiseSalesRowsCache.filter(r=>(!q||r.name.toLowerCase().includes(q))&&(!vendor||r.id===vendor)&&(!from||r.lastDate>=from)&&(!to||r.lastDate<=to));
+  const t=rows.reduce((a,r)=>({gross:a.gross+r.gross,commission:a.commission+r.commission,net:a.net+r.net}),{gross:0,commission:0,net:0});
+  $('#vssVendorTotal').textContent=rows.length;$('#vssGrossTotal').textContent=vwsMoney(t.gross);$('#vssCommissionTotal').textContent=vwsMoney(t.commission);$('#vssNetTotal').textContent=vwsMoney(t.net);$('#vssVendorCount').textContent='Vendors Listed: '+rows.length;
+  $('#vssRows').innerHTML=rows.length?rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td style="font-weight:700;">'+escapeHtml(r.name)+'</td><td style="text-align:right;font-weight:700;">'+vwsMoney(r.gross)+'</td><td class="vss-commission" style="text-align:right;">'+vwsMoney(r.commission)+'</td><td class="vss-net" style="text-align:right;">'+vwsMoney(r.net)+'</td></tr>').join(''):'<tr><td colspan="5" style="padding:24px;text-align:center;color:#7b8798;">No delivered vendor sales match these filters.</td></tr>';
+  $('#vssTotals').innerHTML='<tr><td colspan="2" style="text-align:right;">GRAND TOTAL:</td><td style="text-align:right;">'+vwsMoney(t.gross)+'</td><td class="vss-commission" style="text-align:right;">'+vwsMoney(t.commission)+'</td><td class="vss-net" style="text-align:right;">'+vwsMoney(t.net)+'</td></tr>';
+}
+function initVendorWiseSalesSummary(){
+  const select=$('#vssVendorFilter');if(select){select.innerHTML='<option value="">Vendor Wise (Multiple / All)</option>'+vendorWiseSalesRowsCache.map(r=>'<option value="'+escapeHtml(r.id)+'">'+escapeHtml(r.name)+'</option>').join('');}
+  ['vssVendorSearch','vssVendorFilter','vssDateFrom','vssDateTo'].forEach(id=>$('#'+id)?.addEventListener(id==='vssVendorSearch'?'input':'change',renderVendorWiseSalesSummary));
+  $('#vssClearDates')?.addEventListener('click',()=>{$('#vssDateFrom').value='';$('#vssDateTo').value='';renderVendorWiseSalesSummary();});
+  $('#vssExcel')?.addEventListener('click',()=>{
+    const rows=vendorWiseSalesRowsCache.filter(r=>{const q=($('#vssVendorSearch')?.value||'').trim().toLowerCase(),v=$('#vssVendorFilter')?.value||'',f=$('#vssDateFrom')?.value||'',t=$('#vssDateTo')?.value||'';return(!q||r.name.toLowerCase().includes(q))&&(!v||r.id===v)&&(!f||r.lastDate>=f)&&(!t||r.lastDate<=t);});
+    const csv=[['Vendor Name','Total Payable Amount','Sales Commission','Net Payable Amount'],...rows.map(r=>[r.name,r.gross,r.commission,r.net])].map(row=>row.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+    const blob=new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='vendor-wise-sales-summary.csv';a.click();URL.revokeObjectURL(url);
+  });
+  $('#vssPdf')?.addEventListener('click',()=>window.print());
+}
 function syncVendorWiseSalesReportView(){
-  // The unified sidebar closes subfolders in a capture-phase microtask and
-  // clears .is-active; retain the clicked report key independently of CSS state.
   const key=window.__orhanoSelectedReportSubfolder||'';
-  const isVendor=key==='vendor-sales-details';
+  const isDetails=key==='vendor-sales-details',isSummary=key==='vendor-sales-summary';
   const panel=document.querySelector('#view-admin [data-admin-panel="reports"]');
   if(!panel)return;
-  const v=$('#vendorWiseSalesDetailsView'),r=$('#reportedProductsView');
-  if(v)v.hidden=!isVendor;if(r)r.hidden=isVendor;
-  if(isVendor)loadVendorWiseSalesDetails();
+  const d=$('#vendorWiseSalesDetailsView'),v=$('#vendorWiseSalesSummaryView'),r=$('#reportedProductsView');
+  if(d)d.hidden=!isDetails;if(v)v.hidden=!isSummary;if(r)r.hidden=isDetails||isSummary;
+  if(isDetails||isSummary)loadVendorWiseSalesDetails().then(()=>{if(isSummary)renderVendorWiseSalesSummary();});
 }
 
 // Task 13H-3: search (product/reporter name) + status filter, reusing
@@ -9712,6 +9778,7 @@ $('#adminPayoutSearch')?.addEventListener('input', () => {
 $('#adminReviewSearch')?.addEventListener('input', () => renderAdminReviews());
 $('#adminReviewRatingFilter')?.addEventListener('change', () => renderAdminReviews());
 
+initVendorWiseSalesSummary();
 $('#vwsVendorSearch')?.addEventListener('input',renderVendorWiseSalesRows);
 $('#vwsVendorFilter')?.addEventListener('change',renderVendorWiseSalesRows);
 $('#vwsDateFrom')?.addEventListener('change',renderVendorWiseSalesRows);

@@ -1500,6 +1500,16 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
 @media(max-width:760px){#vendorWiseSalesDetailsView{padding:14px 10px 22px!important}#vendorSalesSummaryCards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}.vws-card{min-height:108px;padding:13px 12px}.vws-card strong{font-size:1.05rem}#vendorWiseSalesDetailsView h2{font-size:1rem!important}}
 @media print{body *{visibility:hidden!important}#vendorWiseSalesDetailsView,#vendorWiseSalesDetailsView *{visibility:visible!important}#vendorWiseSalesDetailsView{position:absolute;left:0;top:0;width:100%;padding:0!important}#vendorSalesPdf,#vendorSalesExcel{display:none!important}}
 </style>
+
+<style id="orhano-admin-topbar-search">
+#view-admin .orhano-admin-search-wrap{display:flex;align-items:center;gap:9px;flex:1;width:min(100%,520px);max-width:520px;height:38px;padding:0 13px;border:1px solid #e5e5e5;border-radius:9px;background:#f8f8f8;color:#777;box-sizing:border-box}
+#view-admin .orhano-admin-search-wrap>span{font-size:23px;line-height:1;transform:rotate(-20deg)}
+#view-admin #orhanoAdminTopSearch{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#292929;font:500 13px Manrope,system-ui,sans-serif}
+#view-admin #orhanoAdminTopSearch::placeholder{color:#929292}
+#view-admin .orhano-admin-search-wrap:focus-within{border-color:#7456e8;box-shadow:0 0 0 3px rgba(116,86,232,.10);background:#fff}
+@media(max-width:480px){#view-admin>.orhano-admin-topbar{gap:8px;padding-left:10px;padding-right:10px}#view-admin .orhano-admin-search-wrap{height:36px;padding:0 9px}#view-admin #orhanoAdminTopSearch{font-size:12px}#view-admin #orhanoAdminTopSearch::placeholder{font-size:11px}#view-admin .orhano-admin-top-actions button{padding:6px 9px}}
+</style>
+
 </head>
 <body>
 
@@ -2005,7 +2015,10 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
   <main id="view-admin" class="view">
     <div class="orhano-admin-topbar">
       <button type="button" class="orhano-admin-menu" id="orhanoAdminMenu" aria-label="Open navigation" aria-expanded="false">☰</button>
-      
+      <div class="orhano-admin-search-wrap">
+        <span aria-hidden="true">⌕</span>
+        <input id="orhanoAdminTopSearch" type="search" autocomplete="off" aria-label="Search Admin Panel" placeholder="Search dashboard, orders, products..." />
+      </div>
       <div class="orhano-admin-top-actions">
         
         <button type="button" data-goto="account" aria-label="Profile">♙</button>
@@ -13866,6 +13879,24 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(8){--summary-bo
  }
  function boot(){const root=$("#view-seller"),body=$("#sellerBody");if(!root||!body)return;const tryMount=()=>{if(body.style.display!=="none")mount()};tryMount();new MutationObserver(tryMount).observe(body,{attributes:true,attributeFilter:["style"]})}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
+})();
+</script>
+
+
+<script id="orhano-admin-topbar-search-logic">
+(function(){
+  const root=document.getElementById('view-admin');
+  const search=document.getElementById('orhanoAdminTopSearch');
+  if(!root||!search||search.dataset.ready==='1')return;
+  search.dataset.ready='1';
+  search.addEventListener('keydown',function(event){
+    if(event.key!=='Enter')return;
+    const query=search.value.trim().toLocaleLowerCase();
+    if(!query)return;
+    const buttons=Array.from(root.querySelectorAll('.admin-modern-nav button[data-admin-jump]'));
+    const match=buttons.find(button=>(button.innerText||button.textContent||'').trim().toLocaleLowerCase().includes(query));
+    if(match){event.preventDefault();match.click();search.blur();}
+  });
 })();
 </script>
 

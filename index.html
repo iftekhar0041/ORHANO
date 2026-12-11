@@ -2570,18 +2570,18 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
   </div>
   <div id="returnPurchaseReportView" hidden style="padding:18px 16px 26px;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
-      <div><h2 style="margin:0;color:#172033;font-size:1.18rem;font-weight:800;">↩ Return Purchase Report</h2><p style="margin:5px 0 0;color:#778397;font-size:.78rem;">Returned and cancelled purchase orders · buyer, vendor, product and order value</p></div>
+      <div><h2 style="margin:0;color:#172033;font-size:1.18rem;font-weight:800;">↩ Return Purchase Report</h2><p style="margin:5px 0 0;color:#778397;font-size:.78rem;">Procurement return records · vendor, purchase order, warehouse and returned items</p></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" id="returnPurchaseExcel" style="border:0;border-radius:9px;background:#087b4b;color:#fff;padding:10px 15px;font-weight:700;">⬇ Excel</button><button type="button" id="returnPurchasePdf" style="border:0;border-radius:9px;background:#d52b32;color:#fff;padding:10px 15px;font-weight:700;">▣ PDF</button></div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-bottom:18px;">
-      <div class="vws-card" style="background:linear-gradient(120deg,#172337,#111827);"><span>RETURN / CANCEL ORDERS</span><strong id="rprOrders">0</strong><small>Matching purchase orders</small><b>↩</b></div>
-      <div class="vws-card" style="background:linear-gradient(120deg,#4b168d,#350568);"><span>RETURNED PRODUCT QTY</span><strong id="rprPieces">0</strong><small>Units in matching orders</small><b>▣</b></div>
-      <div class="vws-card" style="background:linear-gradient(120deg,#77300c,#542006);"><span>ORDER VALUE</span><strong id="rprValue">৳0.00</strong><small>Order total, not refund amount</small><b>৳</b></div>
-      <div class="vws-card" style="background:linear-gradient(120deg,#087a5a,#05694e);"><span>AFFECTED BUYERS</span><strong id="rprBuyers">0</strong><small>Unique buyers</small><b>♙</b></div>
+      <div class="vws-card" style="background:linear-gradient(120deg,#172337,#111827);"><span>TOTAL PURCHASE RETURNS</span><strong id="rprOrders">0</strong><small>Purchase return records</small><b>↩</b></div>
+      <div class="vws-card" style="background:linear-gradient(120deg,#4b168d,#350568);"><span>RETURNED QUANTITY</span><strong id="rprPieces">0</strong><small>Total returned units</small><b>▣</b></div>
+      <div class="vws-card" style="background:linear-gradient(120deg,#77300c,#542006);"><span>RETURN VALUE</span><strong id="rprValue">৳0.00</strong><small>Recorded return item cost</small><b>৳</b></div>
+      <div class="vws-card" style="background:linear-gradient(120deg,#087a5a,#05694e);"><span>VENDORS</span><strong id="rprBuyers">0</strong><small>Unique vendors</small><b>♙</b></div>
     </div>
     <div style="border:1px solid #e2e7ef;border-radius:13px;overflow:hidden;background:#fff;box-shadow:0 3px 12px #1723370a;">
       <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid #e8edf3;">
-        <input id="rprSearch" type="search" placeholder="⌕  Search order, buyer, vendor, product..." style="min-width:180px;flex:1;max-width:300px;padding:10px 12px;border:1px solid #d8dee8;border-radius:8px;font-size:.82rem;">
+        <input id="rprSearch" type="search" placeholder="⌕  Search return no., vendor, PO, product..." style="min-width:180px;flex:1;max-width:300px;padding:10px 12px;border:1px solid #d8dee8;border-radius:8px;font-size:.82rem;">
         <select id="rprStatus" style="min-width:150px;padding:10px 12px;border:1px solid #d8dee8;border-radius:8px;background:#fff;color:#606b7b;"><option value="">All Return Statuses</option><option value="returned">Returned</option><option value="cancelled">Cancelled</option><option value="cancel_requested">Cancellation Requested</option></select>
         <label style="display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid #d8dee8;border-radius:8px;color:#596579;font-size:.8rem;">From <input id="rprFrom" type="date" style="border:0;max-width:125px;color:inherit;"></label>
         <label style="display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid #d8dee8;border-radius:8px;color:#596579;font-size:.8rem;">To <input id="rprTo" type="date" style="border:0;max-width:125px;color:inherit;"></label>
@@ -2590,13 +2590,13 @@ body:has(#view-admin.active) .app{padding-bottom:0!important;}
       </div>
       <div style="overflow-x:auto;">
         <table id="rprTable" style="width:100%;min-width:1050px;border-collapse:collapse;font-size:.78rem;color:#344054;">
-          <thead><tr style="background:#f7f9fc;color:#586477;text-align:left;"><th style="padding:13px 12px;">Sl. No.</th><th style="padding:13px 12px;">Order ID</th><th style="padding:13px 12px;">Date &amp; Time</th><th style="padding:13px 12px;">Buyer Name</th><th style="padding:13px 12px;">Vendor Name</th><th style="padding:13px 12px;">Product</th><th style="padding:13px 12px;">Qty</th><th style="padding:13px 12px;">Order Value (৳)</th><th style="padding:13px 12px;">Payment</th><th style="padding:13px 12px;">Status</th></tr></thead>
+          <thead><tr style="background:#f7f9fc;color:#586477;text-align:left;"><th style="padding:13px 12px;">Sl. No.</th><th style="padding:13px 12px;">Return No.</th><th style="padding:13px 12px;">Date &amp; Time</th><th style="padding:13px 12px;">Vendor Name</th><th style="padding:13px 12px;">Purchase Order</th><th style="padding:13px 12px;">Returned Items</th><th style="padding:13px 12px;">Qty</th><th style="padding:13px 12px;">Order Value (৳)</th><th style="padding:13px 12px;">Payment</th><th style="padding:13px 12px;">Status</th></tr></thead>
           <tbody id="rprRows"><tr><td colspan="10" style="padding:22px;text-align:center;color:#7b8798;">Loading return purchase records…</td></tr></tbody>
           <tfoot id="rprTotals"></tfoot>
         </table>
       </div>
     </div>
-    <p id="rprNotice" style="margin:9px 2px;color:#8791a0;font-size:.72rem;line-height:1.5;">Report uses existing order records. The current database does not expose a dedicated return/refund record, return reason, or confirmed refund amount; Order Value is shown instead of claiming a refund.</p>
+    <p id="rprNotice" style="margin:9px 2px;color:#8791a0;font-size:.72rem;line-height:1.5;">Source: Procurement → Return POs. Return values are based only on unit-cost fields saved in each return item.</p>
   </div>
   <div id="vendorWiseSalesDetailsView" hidden style="padding:18px 16px 26px;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
@@ -6815,27 +6815,32 @@ function renderReturnPurchaseReport(){
   $('#rprTotals').innerHTML=rows.length?'<tr style="background:#f7f9fc;font-weight:800;"><td colspan="6" style="padding:13px 12px;text-align:right;">FILTERED TOTAL</td><td style="padding:13px 12px;text-align:center;">'+pieces+'</td><td style="padding:13px 12px;text-align:right;">'+money(value)+'</td><td colspan="2" style="padding:13px 12px;">'+orders.size+' order(s)</td></tr>':'';
 }
 async function loadReturnPurchaseReport(force=false){
-  const body=$('#rprRows');if(!body)return;
-  if(returnPurchaseReportLoaded&&!force){renderReturnPurchaseReport();return;}
-  if(!adminRevenueOrdersCache?.length){body.innerHTML='<tr><td colspan="10" style="padding:22px;text-align:center;color:#7b8798;">No order records are currently loaded. Refresh the Admin dashboard and try again.</td></tr>';return;}
-  body.innerHTML='<tr><td colspan="10" style="padding:22px;text-align:center;color:#7b8798;">Preparing report…</td></tr>';
-  const products=adminProductsCache||[],productById=new Map(products.map(p=>[String(p.id),p]));
-  const productMap={};products.forEach(p=>{productMap[p.id]=p.profiles?.full_name||'Unknown seller';});
-  const selected=adminRevenueOrdersCache.filter(o=>['returned','cancelled','cancel_requested'].includes(String(o.status||'').toLowerCase()));
-  returnPurchaseReportRows=[];
-  selected.forEach(o=>{
-    const items=o.order_items||[];
-    const vendorNames=adminSellerNamesForOrder(o,productMap);
-    const date=o.created_at?new Date(o.created_at):null,day=date&&!Number.isNaN(date.getTime())?date.toISOString().slice(0,10):'';
-    const dateLabel=date&&!Number.isNaN(date.getTime())?date.toLocaleString():'—';
-    if(!items.length){returnPurchaseReportRows.push({orderId:o.id,day,dateLabel,buyer:o.profiles?.full_name||'Unknown buyer',vendor:vendorNames,product:'—',qty:0,orderValue:Number(o.total)||0,payment:o.payment_method||'—',paymentStatus:o.payment_status||'—',status:String(o.status||'unknown')});return;}
-    items.forEach(it=>{
-      const p=productById.get(String(it.product_id));
-      returnPurchaseReportRows.push({orderId:o.id,day,dateLabel,buyer:o.profiles?.full_name||'Unknown buyer',vendor:p?.profiles?.full_name||'Unknown seller',product:p?.name||'Product unavailable',qty:Number(it.quantity)||0,orderValue:Number(o.total)||0,payment:o.payment_method||'—',paymentStatus:o.payment_status||'—',status:String(o.status||'unknown')});
-    });
-  });
-  returnPurchaseReportRows.sort((a,b)=>new Date(b.day||0)-new Date(a.day||0));
-  returnPurchaseReportLoaded=true;renderReturnPurchaseReport();
+ const body=$('#rprRows');if(!body)return;
+ if(returnPurchaseReportLoaded&&!force){renderReturnPurchaseReport();return;}
+ body.innerHTML='<tr><td colspan="10" style="padding:22px;text-align:center;color:#7b8798;">Loading purchase return records…</td></tr>';
+ const [ret,vendors,warehouses,pos]=await Promise.all([
+  sb.from('procurement_returns').select('*').order('created_at',{ascending:false}).limit(2000),
+  sb.from('procurement_vendors').select('id,name').limit(2000),
+  sb.from('procurement_warehouses').select('id,name').limit(2000),
+  sb.from('procurement_purchase_orders').select('id,po_number').limit(2000)
+ ]);
+ const err=ret.error||vendors.error||warehouses.error||pos.error;
+ if(err){body.innerHTML='<tr><td colspan="10" style="padding:22px;text-align:center;color:#b42318;">Could not load purchase return records: '+escapeHtml(err.message)+'</td></tr>';$('#rprNotice').textContent='Procurement Return POs could not be read. No database records were changed.';return;}
+ const vm=new Map((vendors.data||[]).map(x=>[String(x.id),x.name||'Vendor']));
+ const wm=new Map((warehouses.data||[]).map(x=>[String(x.id),x.name||'Warehouse']));
+ const pm=new Map((pos.data||[]).map(x=>[String(x.id),x.po_number||String(x.id)]));
+ returnPurchaseReportRows=(ret.data||[]).map(x=>{
+  let items=Array.isArray(x.items)?x.items:[];if(typeof x.items==='string'){try{const v=JSON.parse(x.items);if(Array.isArray(v))items=v;}catch(e){}}
+  const qty=items.reduce((n,it)=>n+Number(it.quantity||0),0);
+  const costs=items.map(it=>it.unit_cost??it.unit_price??it.price);
+  const hasCost=items.length>0&&costs.every(v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v)));
+  const amount=hasCost?items.reduce((n,it)=>n+Number(it.quantity||0)*Number(it.unit_cost??it.unit_price??it.price),0):null;
+  const dt=x.created_at?new Date(x.created_at):null,valid=dt&&!Number.isNaN(dt.getTime());
+  return {orderId:x.id,day:valid?dt.toISOString().slice(0,10):'',dateLabel:valid?dt.toLocaleString():'—',buyer:'—',vendor:vm.get(String(x.vendor_id))||'Unknown vendor',product:items.map(it=>(it.product_name||it.name||it.sku||it.product_id||'Item')+' × '+(Number(it.quantity)||0)).join(', ')||'—',qty,orderValue:amount===null?0:amount,payment:pm.get(String(x.po_id))||'—',paymentStatus:x.status||'requested',status:String(x.status||'requested').toLowerCase(),returnNo:x.return_number||String(x.id),warehouse:wm.get(String(x.warehouse_id))||'—',reason:x.reason||x.notes||'—',hasCost:amount!==null};
+ }).sort((a,b)=>new Date(b.day||0)-new Date(a.day||0));
+ returnPurchaseReportLoaded=true;
+ $('#rprNotice').textContent='Source: Procurement → Return POs. Return value is shown only when unit cost is recorded in the return items.';
+ renderReturnPurchaseReport();
 }
 function exportReturnPurchaseReport(){
   const q=($('#rprSearch')?.value||'').trim().toLowerCase(),status=$('#rprStatus')?.value||'',from=$('#rprFrom')?.value||'',to=$('#rprTo')?.value||'';

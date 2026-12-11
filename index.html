@@ -7231,12 +7231,16 @@ function renderAdminDashboardRecentOrders(){
   const host=$('#adminDashboardRecentOrders');
   if(!host)return;
   const rows=[...(adminRevenueOrdersCache||[])].filter(o=>!((window.adminHiddenOrderIds instanceof Set)&&window.adminHiddenOrderIds.has(String(o.id)))).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,10);
+  host.style.setProperty('display','grid','important');
+  host.style.setProperty('grid-template-columns','repeat(3,minmax(0,1fr))','important');
+  host.style.setProperty('gap','10px','important');
+  host.style.setProperty('align-items','stretch','important');
   if(!rows.length){host.innerHTML='<p class="muted">No orders yet.</p>';return;}
   host.innerHTML=rows.map(o=>{
     const date=o.created_at?new Date(o.created_at).toLocaleString(undefined,{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
     const status=String(o.status||'pending').toLowerCase();
     const safeStatus=escapeHtml(status.replace(/_/g,' '));
-    return '<div class="admin-dashboard-order-row"><div class="admin-dashboard-order-main"><span class="admin-dashboard-order-id">#'+escapeHtml(String(o.id))+'</span><div class="admin-dashboard-order-customer">'+escapeHtml(o.profiles?.full_name||'Unknown buyer')+'</div></div><div class="admin-dashboard-order-date">'+escapeHtml(date)+'</div><div class="admin-dashboard-order-total">'+money(Number(o.total||0))+'</div><span class="admin-dashboard-order-status status-'+escapeHtml(status.replace(/[^a-z0-9_-]/g,''))+'">'+safeStatus+'</span><button type="button" class="mini-btn" data-order-details="'+escapeHtml(String(o.id))+'">Details</button></div>';
+    return '<div class="admin-dashboard-order-row" style="display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:7px!important;min-width:0!important;min-height:145px!important;width:100%!important;box-sizing:border-box!important;padding:10px!important;border:1px solid var(--line)!important;border-radius:11px!important;background:var(--paper,#fff)!important;box-shadow:0 3px 10px rgba(20,48,82,.05)!important"><div class="admin-dashboard-order-main" style="width:100%!important;min-width:0!important;display:flex!important;align-items:center!important;gap:6px!important"><span class="admin-dashboard-order-id" style="min-width:30px!important;height:26px!important;font-size:.62rem!important">#'+escapeHtml(String(o.id))+'</span><div class="admin-dashboard-order-customer" style="min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important;font-size:.68rem!important">'+escapeHtml(o.profiles?.full_name||'Unknown buyer')+'</div></div><div class="admin-dashboard-order-date" style="font-size:.59rem!important;line-height:1.25!important;overflow-wrap:anywhere!important">'+escapeHtml(date)+'</div><div class="admin-dashboard-order-total" style="font-size:.72rem!important;font-weight:800!important">'+money(Number(o.total||0))+'</div><span class="admin-dashboard-order-status status-'+escapeHtml(status.replace(/[^a-z0-9_-]/g,''))+'" style="font-size:.57rem!important;padding:3px 6px!important;max-width:100%!important;white-space:normal!important">'+safeStatus+'</span><button type="button" class="mini-btn" style="margin-top:auto!important;align-self:flex-end!important;padding:5px 7px!important;font-size:.6rem!important" data-order-details="'+escapeHtml(String(o.id))+'">Details</button></div>';
   }).join('');
 }
 

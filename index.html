@@ -2281,7 +2281,13 @@ html body #view-admin #adminOverviewMetrics .summary-ranking-card .pcard-meta{
           <div class="admin-dashboard-chart" id="adminOrdersChart" role="img" aria-label="Order volume graph"><p class="muted">Loading order graph…</p></div>
         </div>
       </div>
-      
+      <section class="admin-dashboard-chart-card admin-dashboard-recent-card" aria-label="Recent orders">
+        <div class="admin-dashboard-card-head admin-dashboard-recent-head">
+          <div><span class="admin-dashboard-kicker">LATEST ACTIVITY</span><h3>Recent Order</h3><p class="muted" style="margin:4px 0 0;font-size:.76rem;">Your latest 6 orders</p></div>
+          <button type="button" class="mini-btn admin-dashboard-view-all" data-admin-jump="orders">View All Orders</button>
+        </div>
+        <div id="adminDashboardRecentOrders" class="admin-dashboard-recent-list"><p class="muted">Loading recent orders…</p></div>
+      </section>
     </section>
 
     <div data-admin-panel="delivery" hidden>
@@ -7222,6 +7228,19 @@ function canArchiveOrder(o){
   return (o.status === 'pending' || o.status === 'processing') && o.stock_held === true;
 }
 
+function renderAdminDashboardRecentOrders(){
+  const host=$('#adminDashboardRecentOrders');
+  if(!host)return;
+  const rows=[...(adminRevenueOrdersCache||[])].filter(o=>!((window.adminHiddenOrderIds instanceof Set)&&window.adminHiddenOrderIds.has(String(o.id)))).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,6);
+  if(!rows.length){host.innerHTML='<p class="muted">No orders yet.</p>';return;}
+  host.innerHTML=rows.map(o=>{
+    const date=o.created_at?new Date(o.created_at).toLocaleString(undefined,{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+    const status=String(o.status||'pending').toLowerCase();
+    const safeStatus=escapeHtml(status.replace(/_/g,' '));
+    return '<div class="admin-dashboard-order-row"><div class="admin-dashboard-order-main"><span class="admin-dashboard-order-id">#'+escapeHtml(String(o.id))+'</span><div class="admin-dashboard-order-customer">'+escapeHtml(o.profiles?.full_name||'Unknown buyer')+'</div></div><div class="admin-dashboard-order-date">'+escapeHtml(date)+'</div><div class="admin-dashboard-order-total">'+money(Number(o.total||0))+'</div><span class="admin-dashboard-order-status status-'+escapeHtml(status.replace(/[^a-z0-9_-]/g,''))+'">'+safeStatus+'</span><button type="button" class="mini-btn" data-order-details="'+escapeHtml(String(o.id))+'">Details</button></div>';
+  }).join('');
+}
+
 function adminOrderRowHtml(o, productMap){
   const sellerNames = adminSellerNamesForOrder(o, productMap || {});
   const dateLabel = o.created_at ? new Date(o.created_at).toLocaleDateString() : '—';
@@ -8299,6 +8318,7 @@ async function renderAdmin(){
   }
 
   renderSalesTrend();
+  renderAdminDashboardRecentOrders();
   loadAdminUsers();
 }
 
@@ -13394,6 +13414,22 @@ function renderCourierSettings(){
  async function renderCustomSms(){
   const escv=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   form.innerHTML=`<section style="display:grid;gap:18px;"><div style="display:flex;gap:12px;align-items:center;padding:18px;border-radius:16px;background:#fff;box-shadow:0 5px 25px #0000000b;"><div style="width:54px;height:54px;border-radius:14px;background:linear-gradient(135deg,#667eea,#764ba2);display:grid;place-items:center;color:white;font-size:25px;">▣</div><div><strong style="font-size:22px;color:#4054b8;">Send Custom SMS</strong><div style="font-size:13px;color:#777;">Reach out to your customers with personalized messages</div></div></div><div id="customSmsProvider" style="padding:16px;border-radius:14px;background:white;box-shadow:0 5px 25px #0000000b;">Loading active SMS provider…</div><div style="padding:18px;border-radius:16px;background:white;box-shadow:0 5px 25px #0000000b;display:grid;gap:18px;"><section><strong>▤　Compose Message</strong><hr style="border:0;border-top:1px solid #eee;margin:12px 0;"><textarea id="customSmsMessage" maxlength="500" rows="6" placeholder="Your SMS Message*" style="box-sizing:border-box;width:100%;padding:14px;border:1px solid #ccc;border-radius:6px;resize:vertical;"></textarea><div style="text-align:right;color:#777;font-size:12px;"><span id="customSmsCount">0</span>/500</div></section><section><strong>♟　Select Recipients</strong><hr style="border:0;border-top:1px solid #eee;margin:12px 0;"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;"><label class="custom-sms-choice"><input type="radio" name="customSmsRecipients" value="all" checked><span><b>All Customers</b><small>Send to all registered customers</small></span></label><label class="custom-sms-choice"><input type="radio" name="customSmsRecipients" value="selected"><span><b>Selected Customers</b><small>Choose specific customers to send</small></span></label></div><div id="customSmsCustomerPicker" hidden style="margin-top:12px;"><input id="customSmsSearch" placeholder="Search customer by name, phone or email" style="width:100%;box-sizing:border-box;padding:11px;border:1px solid #ddd;border-radius:8px;"><div style="display:flex;justify-content:space-between;align-items:center;margin:9px 0;font-size:12px;"><span id="customSmsSelectedCount">0 selected</span><button type="button" id="customSmsSelectVisible" class="mini-btn">Select visible</button></div><div id="customSmsCustomerList" style="max-height:260px;overflow:auto;border:1px solid #eee;border-radius:8px;padding:8px;">Loading customers…</div></div></section><section><strong>⚙　Delivery Method</strong><hr style="border:0;border-top:1px solid #eee;margin:12px 0;"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;"><label class="custom-sms-choice"><input type="radio" name="customSmsDelivery" value="phone" ><span><b>☎　Phone SMS Only</b><small>Send via mobile SMS only</small></span></label><label class="custom-sms-choice"><input type="radio" name="customSmsDelivery" value="email" ><span><b>✉　Email Only</b><small>Send via email only</small></span></label><label class="custom-sms-choice"><input type="radio" name="customSmsDelivery" value="both" ><span><b>▣　Both Phone & Email</b><small>Send to both phone and email</small></span></label><label class="custom-sms-choice"><input type="radio" name="customSmsDelivery" value="auto" checked><span><b>♙　Auto (Recommended)</b><small>Phone if available, else email</small></span></label></div><p id="customSmsDeliveryNote" style="font-size:12px;color:#777;margin:9px 0 0;">Auto currently uses phone SMS. Email delivery requires an email provider integration.</p></section><hr style="border:0;border-top:1px solid #eee;width:100%;"><div style="display:flex;justify-content:flex-end;"><button type="button" id="customSmsSend" class="mini-btn primary" style="padding:13px 24px;border-radius:10px;">➤　Send SMS</button></div><div id="customSmsResult" role="status" style="font-size:13px;"></div></div></section><style>.custom-sms-choice{display:flex;gap:10px;align-items:center;padding:14px;border-radius:12px;background:#f7f8fa;border:2px solid transparent;cursor:pointer;min-height:64px;box-sizing:border-box}.custom-sms-choice:has(input:checked){border-color:#7185e5;background:#eef1ff}.custom-sms-choice input{accent-color:#687ee0;flex:0 0 auto}.custom-sms-choice span{display:grid;gap:4px;font-size:13px}.custom-sms-choice small{font-size:11px;color:#78808b}
+/* Dashboard recent orders */
+#view-admin .admin-dashboard-recent-card{margin:0 0 20px;min-width:0;}
+#view-admin .admin-dashboard-recent-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;}
+#view-admin .admin-dashboard-recent-head h3{margin:3px 0 0;font-size:1.05rem;color:var(--ink);}
+#view-admin .admin-dashboard-recent-list{display:grid;gap:0;}
+#view-admin .admin-dashboard-order-row{display:grid;grid-template-columns:minmax(150px,1.4fr) minmax(145px,1fr) minmax(90px,.7fr) minmax(95px,.7fr) auto;align-items:center;gap:12px;padding:13px 4px;border-top:1px solid var(--line);}
+#view-admin .admin-dashboard-order-main{display:flex;align-items:center;gap:9px;min-width:0;}
+#view-admin .admin-dashboard-order-id{display:inline-grid;place-items:center;min-width:42px;height:34px;padding:0 6px;border-radius:9px;background:#fff0df;color:#9b5b20;font-size:.72rem;font-weight:800;}
+#view-admin .admin-dashboard-order-customer{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.82rem;font-weight:700;color:var(--ink);}
+#view-admin .admin-dashboard-order-date{font-size:.73rem;color:var(--ink-soft);}
+#view-admin .admin-dashboard-order-total{font-size:.82rem;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;}
+#view-admin .admin-dashboard-order-status{justify-self:start;padding:5px 9px;border-radius:20px;background:#f1f3f5;color:#58616b;font-size:.68rem;font-weight:750;text-transform:capitalize;white-space:nowrap;}
+#view-admin .admin-dashboard-order-status.status-delivered{background:#e8f6ed;color:#237346;}
+#view-admin .admin-dashboard-order-status.status-pending,#view-admin .admin-dashboard-order-status.status-processing{background:#fff3dc;color:#98610b;}
+#view-admin .admin-dashboard-order-status.status-cancelled,#view-admin .admin-dashboard-order-status.status-returned{background:#fdebea;color:#a33c36;}
+#view-admin .admin-dashboard-order-status.status-shipped{background:#eaf1fb;color:#315f9a;}
 /* Modern Admin dashboard analytics */
 #view-admin .admin-dashboard-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0;}
 #view-admin .admin-dashboard-chart-card{min-width:0;background:var(--paper,#fff);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 8px 24px rgba(20,48,82,.055);}

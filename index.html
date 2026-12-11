@@ -5395,12 +5395,6 @@ window.addEventListener('popstate', e => {
     window.dispatchEvent(new Event('orhano-settings-editor-pop'));
     return;
   }
-  // Procurement tabs are nested history steps inside the Admin workspace.
-  // Restore the exact previous tab before considering a panel-level Back.
-  if (e.state && e.state.orhano && e.state.type === 'admin-procurement-tab') {
-    window.dispatchEvent(new CustomEvent('orhano-admin-procurement-back',{detail:{tab:Number(e.state.tab)||0}}));
-    return;
-  }
   // Admin full-screen navigation: Android/browser Back restores the previous workspace panel.
   const adminRoot = document.getElementById('view-admin');
   if ((e.state && e.state.orhano && e.state.type === 'admin-panel') || adminRoot?.classList.contains('orhano-fullscreen-active')) {
@@ -12330,7 +12324,7 @@ async function loadLiveStorefrontPromos(){
  }
  async function loadCache(){const [v,w,p]=await Promise.all([sb.from('procurement_vendors').select('id,name').eq('is_active',true).order('name'),sb.from('procurement_warehouses').select('id,name').eq('is_active',true).order('name'),sb.from('procurement_purchase_orders').select('id,po_number').order('created_at',{ascending:false})]);if(v.error||w.error||p.error)throw(v.error||w.error||p.error);cache={vendors:v.data||[],warehouses:w.data||[],pos:p.data||[]};}
  async function load(){if(!window.sb||!window.authState?.user){notice('Admin sign-in required.',true);return;}notice('Loading '+tabs[active].name+'…');await loadCache();const tab=tabs[active];let q=sb.from(tab.table).select('*').order('created_at',{ascending:false}).limit(100);const r=await q;if(r.error)throw r.error;rows=r.data||[];render();}
- window.openOrhanoProcurement=async function(requestedTab){const panel=root.querySelector('[data-admin-panel="procurement"]');if(!panel)return;if(Number.isInteger(Number(requestedTab))&&requestedTab!==undefined)active=Math.max(0,Math.min(tabs.length-1,Number(requestedTab)));else if(history.state?.orhano&&history.state.type==='admin-panel'){history.replaceState({orhano:true,type:'admin-procurement-tab',panel:'procurement',tab:active},'',window.location.href);}const title=$('procurementPageTitle');if(title)title.textContent=tabs[active].name;root.querySelectorAll('[data-admin-panel]').forEach(p=>{p.hidden=p!==panel;if(p===panel)p.removeAttribute('aria-hidden');else p.setAttribute('aria-hidden','true');});root.dataset.activeAdminPanel='procurement';const nav=root.querySelector('.admin-modern-nav');nav?.querySelectorAll('[data-admin-jump]').forEach(b=>{const isActive=b.dataset.adminJump==='procurement';b.classList.toggle('is-active',isActive);if(isActive)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(requestedTab!==undefined||(!loaded&&!loading)){if(loading){notice('Loading '+tabs[active].name+'…');return;}loading=true;try{editing=null;await load();loaded=true;}catch(e){notice('Procurement load failed: '+(e?.message||String(e)),true);}finally{loading=false;}}};
+ window.openOrhanoProcurement=async function(requestedTab){const panel=root.querySelector('[data-admin-panel="procurement"]');if(!panel)return;if(Number.isInteger(Number(requestedTab))&&requestedTab!==undefined)active=Math.max(0,Math.min(tabs.length-1,Number(requestedTab)));const title=$('procurementPageTitle');if(title)title.textContent=tabs[active].name;root.querySelectorAll('[data-admin-panel]').forEach(p=>{p.hidden=p!==panel;if(p===panel)p.removeAttribute('aria-hidden');else p.setAttribute('aria-hidden','true');});root.dataset.activeAdminPanel='procurement';const nav=root.querySelector('.admin-modern-nav');nav?.querySelectorAll('[data-admin-jump]').forEach(b=>{const isActive=b.dataset.adminJump==='procurement';b.classList.toggle('is-active',isActive);if(isActive)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(requestedTab!==undefined||(!loaded&&!loading)){if(loading){notice('Loading '+tabs[active].name+'…');return;}loading=true;try{editing=null;await load();loaded=true;}catch(e){notice('Procurement load failed: '+(e?.message||String(e)),true);}finally{loading=false;}}};
  function renderForm(){const tab=tabs[active];if(tab.readonly){formHost.innerHTML='';return;}const obj=editing||{};formHost.innerHTML='<form id="procurementRecordForm" style="display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:14px;"><strong>'+(editing?'Edit ':'Add ')+tab.name+'</strong>'+tab.fields.map(f=>fieldHtml(f,obj)).join('')+'<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="mini-btn" type="submit">'+(editing?'Update':'Save')+'</button>'+(editing?'<button class="mini-btn" type="button" id="procurementCancelEdit">Cancel</button>':'')+'</div></form>';
   $('procurementRecordForm').addEventListener('submit',save);$('procurementCancelEdit')?.addEventListener('click',()=>{editing=null;render();});}
  function rowLabel(row){const tab=tabs[active];if(tab.table==='procurement_vendors')return [row.name,row.phone,row.email,row.address].filter(Boolean).join(' · ');if(tab.table==='procurement_warehouses')return [row.name,row.code,row.district,row.upazila].filter(Boolean).join(' · ');if(tab.table==='procurement_purchase_orders')return row.po_number+' · '+money(row.subtotal)+' · '+row.status;if(tab.table==='procurement_grns')return row.grn_number+' · '+row.status+' · '+new Date(row.received_at).toLocaleString();if(tab.table==='procurement_returns')return row.return_number+' · '+row.status+' · '+row.reason;if(tab.table==='procurement_damage_entries')return row.product_name+' × '+row.quantity+' · '+row.status;if(tab.table==='procurement_vendor_settlements'||tab.table==='procurement_vendor_payments')return (cache.vendors.find(v=>v.id===row.vendor_id)?.name||'Vendor')+' · '+money(row.amount)+' · '+(row.status||row.payment_method);return row.id;}
@@ -13111,18 +13105,8 @@ function renderCourierSettings(){
     }
     closeAll();
   },true);
-  window.addEventListener('orhano-admin-fullscreen-restored',()=>{
-    const active=root()?.dataset.activeAdminPanel;
-    const procurementToggle=document.getElementById('orhanoProcurementToggle');
-    closeAll(active==='procurement'?procurementToggle:null);
-  });
-  window.addEventListener('popstate',()=>{
-    const state=history.state;
-    const active=root()?.dataset.activeAdminPanel;
-    const procurementToggle=document.getElementById('orhanoProcurementToggle');
-    if(state?.orhano&&state.type==='admin-procurement-tab'&&active==='procurement')closeAll(procurementToggle);
-    else closeAll();
-  });
+  window.addEventListener('orhano-admin-fullscreen-restored',()=>closeAll());
+  window.addEventListener('popstate',()=>closeAll());
 })();
 </script>
 <script id="orhano-procurement-sidebar-accordion">
@@ -13147,24 +13131,13 @@ function renderCourierSettings(){
    const {toggle,submenu}=parts();
    submenu?.querySelectorAll('button').forEach(b=>{const active=b===item;b.classList.toggle('is-active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
    if(toggle&&submenu){toggle.setAttribute('aria-expanded','true');submenu.hidden=false;submenu.style.removeProperty('display');}
-   const nextTab=Number(item.dataset.procSidebarTab);
-   const current=history.state;
-   if(current?.orhano&&current.type==='admin-procurement-tab'&&Number(current.tab)!==nextTab){
-    history.pushState({orhano:true,type:'admin-procurement-tab',panel:'procurement',tab:nextTab},'',window.location.href);
-   }
-   if(typeof window.openOrhanoProcurement==='function')window.openOrhanoProcurement(nextTab);
+   if(typeof window.openOrhanoProcurement==='function')window.openOrhanoProcurement(Number(item.dataset.procSidebarTab));
    event.stopPropagation();return;
   }
   if(target.closest?.('#view-admin .admin-modern-nav button[data-admin-jump]'))collapse();
  });
- const showFolder=()=>{const {toggle,submenu}=parts();if(!toggle||!submenu)return;if(document.getElementById('view-admin')?.dataset.activeAdminPanel==='procurement'){toggle.setAttribute('aria-expanded','true');submenu.hidden=false;}else collapse();};
- window.addEventListener('orhano-admin-fullscreen-restored',showFolder);
- window.addEventListener('orhano-admin-procurement-back',event=>{
-  const tab=Number(event.detail?.tab)||0;
-  const {toggle,submenu}=parts();
-  if(toggle&&submenu){toggle.setAttribute('aria-expanded','true');submenu.hidden=false;submenu.querySelectorAll('button[data-proc-sidebar-tab]').forEach(button=>{const active=Number(button.dataset.procSidebarTab)===tab;button.classList.toggle('is-active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});}
-  if(typeof window.openOrhanoProcurement==='function')window.openOrhanoProcurement(tab);
- });
+ window.addEventListener('orhano-admin-fullscreen-restored',()=>{const {toggle,submenu}=parts();if(!toggle||!submenu)return;if(document.getElementById('view-admin')?.dataset.activeAdminPanel==='procurement'){toggle.setAttribute('aria-expanded','true');submenu.hidden=false;}else collapse();});
+ window.addEventListener('popstate',()=>{const {toggle,submenu}=parts();if(!toggle||!submenu)return;if(document.getElementById('view-admin')?.dataset.activeAdminPanel==='procurement'){toggle.setAttribute('aria-expanded','true');submenu.hidden=false;}else collapse();});
 })();
 </script>
 

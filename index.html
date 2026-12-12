@@ -10320,9 +10320,17 @@ function exportOrhanoOrderReport(kind){
 document.querySelector('#view-admin [data-admin-panel="orders"]')?.addEventListener('click',e=>{
  const b=e.target.closest('[data-order-report]');if(!b)return;
  const kind=b.dataset.orderReport;
- if(kind==='vendor-details'||kind==='sales-summary'||kind==='payment'||kind==='nbr'||kind==='returns'||kind==='stock'){
+ if(kind==='stock'){
+  const key='stock-report',item=document.querySelector('#view-admin #orhanoReportsSubmenu [data-report-subfolder="'+key+'"]');
+  if(!item){toast('Stock Report page navigation is unavailable.');return;}
+  window.__orhanoSelectedReportSubfolder=key;
+  item.click();
+  setTimeout(()=>{if(typeof syncVendorWiseSalesReportView==='function')syncVendorWiseSalesReportView();},30);
+  return;
+ }
+ if(kind==='vendor-details'||kind==='sales-summary'||kind==='payment'||kind==='nbr'||kind==='returns'){
   document.querySelector('#orhanoReportsToggle')?.click();
-  const key={'vendor-details':'vendor-sales-details','sales-summary':'vendor-sales-summary',payment:'payment-report',nbr:'nbr-sales-report',returns:'return-report',stock:'stock-report'}[kind];
+  const key={'vendor-details':'vendor-sales-details','sales-summary':'vendor-sales-summary',payment:'payment-report',nbr:'nbr-sales-report',returns:'return-report'}[kind];
   document.querySelector('[data-report-subfolder="'+key+'"]')?.click();return;
  }
  exportOrhanoOrderReport(kind);

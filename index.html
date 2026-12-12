@@ -14336,6 +14336,23 @@ button,a,[role="button"]{-webkit-tap-highlight-color:transparent}
   #view-home .pcard-name,#view-search .pcard-name,#view-shop .pcard-name{font-size:.75rem}
 }
 </style>
+<style id="orhano-business-summary-three-column-enforced">
+/* Business Summary: exactly three cards per row at every viewport width. */
+html body #view-admin #adminOverviewMetrics,
+html body #view-admin .admin-overview-dashboard #adminOverviewMetrics{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
+  align-items:stretch!important;
+  gap:12px!important;
+}
+html body #view-admin #adminOverviewMetrics > .stat-card,
+html body #view-admin #adminOverviewMetrics > div.summary-ranking-card{
+  grid-column:span 1!important;
+  min-width:0!important;
+  width:auto!important;
+}
+</style>
 
 </body>
 </html>

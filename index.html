@@ -1646,6 +1646,44 @@ html body #view-admin #adminOverviewMetrics>.stat-card{
   html body #view-admin #adminOverviewMetrics{grid-template-columns:1fr!important;}
 }
 </style>
+<style id="orhano-products-reference-workspace">
+#view-admin .orp-workspace{margin:14px 12px 24px;padding:14px;background:#fff;border:1px solid #e9e5f0;border-radius:14px;color:#26233a;min-width:0}
+#view-admin .orp-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+#view-admin .orp-head h2{font:800 1.05rem Manrope,system-ui,sans-serif;margin:0}
+#view-admin .orp-head p{font-size:.74rem;color:#777184;margin:4px 0 0}
+#view-admin .orp-export{border:0;border-radius:7px;background:#13824f;color:#fff;padding:10px 14px;font-size:.75rem;font-weight:800;white-space:nowrap}
+#view-admin .orp-toolbar{display:grid;grid-template-columns:minmax(220px,1fr) repeat(3,minmax(130px,180px));gap:8px;margin:12px 0}
+#view-admin .orp-search{display:flex;align-items:center;gap:8px;background:#f4f2fb;border:1px solid #e5e0f4;border-radius:7px;padding:0 10px;min-width:0}
+#view-admin .orp-search span{font-size:1.35rem;color:#7655cf}
+#view-admin .orp-search input{border:0!important;background:transparent!important;outline:0!important;padding:11px 0!important;width:100%;min-width:0;font-size:.78rem!important}
+#view-admin .orp-toolbar select{min-width:0;width:100%;border:1px solid #e5e0f4;border-radius:7px;background:#fff;padding:9px 8px;font-size:.75rem}
+#view-admin .orp-tabs{display:flex;gap:18px;overflow-x:auto;white-space:nowrap;border-bottom:1px solid #e4e1eb;margin-bottom:10px}
+#view-admin .orp-tabs button{border:0;background:transparent;padding:9px 2px;color:#494454;font-size:.78rem}
+#view-admin .orp-tabs button b{display:inline-grid;place-items:center;min-width:21px;height:19px;padding:0 5px;border-radius:20px;background:#eeeafc;color:#6e50c5;font-size:.68rem}
+#view-admin .orp-tabs button.is-active{color:#7655cf;border-bottom:2px solid #7655cf;font-weight:800}
+#view-admin .orp-table-shell{width:100%;overflow:auto;border:1px solid #eeebf3;border-radius:8px;-webkit-overflow-scrolling:touch}
+#view-admin .orp-table{border-collapse:separate;border-spacing:0;width:100%;min-width:1250px;background:#fff;font-size:11px}
+#view-admin .orp-table th{position:sticky;top:0;background:#f0edfc;color:#34313f;padding:11px 9px;text-align:left;white-space:nowrap;border-bottom:1px solid #e4e0ee}
+#view-admin .orp-table th button{border:0;background:transparent;color:#6b6478;font-size:10px;padding:0 2px}
+#view-admin .orp-table td{padding:8px 9px;border-bottom:1px solid #efedf2;vertical-align:middle;white-space:nowrap}
+#view-admin .orp-table tbody tr:hover{background:#faf9ff}
+#view-admin .orp-check{width:42px;text-align:center}
+#view-admin .orp-thumb{width:42px;height:42px;object-fit:cover;border-radius:4px;background:#f4f2f8;border:1px solid #eee}
+#view-admin .orp-stock{display:inline-flex;align-items:center;gap:7px;background:#f1f4f8;border:1px solid #e3e8ef;border-radius:10px;padding:8px 10px;font-weight:800;min-width:70px}
+#view-admin .orp-unit{background:#e4eaf2;border-radius:12px;padding:3px 6px;font-size:9px;color:#596578}
+#view-admin .orp-badge{display:inline-block;border-radius:20px;padding:4px 8px;font-size:10px;font-weight:800}
+#view-admin .orp-green{background:#e2f5e9;color:#167347}#view-admin .orp-amber{background:#fff0d4;color:#96600b}#view-admin .orp-grey{background:#eeedf2;color:#666}
+#view-admin .orp-actions{display:flex;gap:5px}
+#view-admin .orp-actions button{border:1px solid #ded9e9;background:#fff;border-radius:6px;padding:6px 8px;font-size:10px;font-weight:700}
+#view-admin .orp-actions .danger{color:#b52b35;border-color:#f0cbd0}
+#view-admin .orp-empty{text-align:center!important;padding:28px!important;color:#777}
+#view-admin .orp-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px 4px;color:#777;font-size:.72rem}
+#view-admin .orp-pagination{display:flex;align-items:center;gap:10px}
+#view-admin .orp-pagination button{border:1px solid #dcd8e6;background:#fff;border-radius:5px;width:30px;height:28px;font-size:18px}
+#view-admin .orp-data-note{font-size:10px;color:#888;margin:8px 0 0}
+@media(max-width:700px){#view-admin .orp-workspace{margin:10px 8px;padding:10px;border-radius:11px}#view-admin .orp-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}#view-admin .orp-search{grid-column:1/-1}#view-admin .orp-export{padding:9px 11px}#view-admin .orp-head p{max-width:35ch}#view-admin .orp-table{min-width:1190px}}
+@media(max-width:360px){#view-admin .orp-toolbar{grid-template-columns:minmax(0,1fr)}#view-admin .orp-search{grid-column:auto}}
+</style>
 </head>
 <body>
 
@@ -2410,22 +2448,32 @@ html body #view-admin #adminOverviewMetrics>.stat-card{
     <div class="admin-list" id="adminFinanceAuditHistory"></div>
     </div>
     <div data-admin-panel="products" hidden>
-    <div class="section-head" id="adminProductsAnchor" style="padding:14px 16px 0;">
-      <h2 style="font-size:1rem;">All products</h2>
-    </div>
-    <div style="padding:8px 16px 0;display:flex;gap:8px;">
-      <input id="adminProductSearch" type="text" placeholder="Search by product name"
-        style="flex:1;min-width:0;box-sizing:border-box;padding:8px 14px;border:1px solid var(--line);border-radius:999px;font-size:0.8rem;">
-      <select id="adminProductSellerFilter" style="box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:999px;font-size:0.8rem;max-width:38%;">
-        <option value="">All sellers</option>
-      </select>
-      <select id="adminProductReviewFilter" style="box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:999px;font-size:0.8rem;max-width:34%;">
-        <option value="">All review states</option>
-        <option value="pending">Pending Review</option>
-        <option value="approved">Approved</option>
-      </select>
-    </div>
-    <div class="admin-list" id="adminProductsList"></div>
+      <section id="adminProductsWorkspace" class="orp-workspace">
+        <div class="orp-head"><div><h2 id="adminProductsAnchor">Products</h2><p>Manage product listings, stock, publication and moderation.</p></div><button type="button" class="orp-export" id="adminProductsExport">↓ Export Excel</button></div>
+        <div class="orp-toolbar">
+          <label class="orp-search"><span>⌕</span><input id="adminProductSearch" type="search" placeholder="Search Name, SKU, Barcode..." aria-label="Search products"></label>
+          <select id="adminProductSellerFilter" aria-label="Filter vendor"><option value="">All Vendors</option></select>
+          <select id="adminProductReviewFilter" aria-label="Filter moderation"><option value="">All Moderation</option><option value="pending">Pending</option><option value="approved">Approved</option></select>
+          <select id="adminProductCategoryFilter" aria-label="Filter category"><option value="">All Categories</option></select>
+        </div>
+        <div class="orp-tabs" role="tablist" aria-label="Product publication status">
+          <button type="button" data-product-tab="all" class="is-active">All Data <b id="orpCountAll">0</b></button>
+          <button type="button" data-product-tab="publish">Publish <b id="orpCountPublish">0</b></button>
+          <button type="button" data-product-tab="draft">Draft <b id="orpCountDraft">0</b></button>
+          <button type="button" data-product-tab="trash">Trash <b id="orpCountTrash">0</b></button>
+        </div>
+        <div class="orp-table-shell">
+          <table class="orp-table">
+            <thead><tr>
+              <th class="orp-check"><input type="checkbox" id="adminProductsSelectAll" aria-label="Select all products"></th>
+              <th>Image</th><th>Name</th><th>SKU / Barcode</th><th>Category <button type="button" data-product-sort="category">▼</button></th><th>Sub Category</th><th>Stock <button type="button" data-product-sort="stock">↑↓</button></th><th>Tags</th><th>Vendor</th><th>Publication</th><th>Moderation</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="adminProductsList"><tr><td colspan="12" class="orp-empty">Loading products…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="orp-footer"><span id="orpPageSummary">0 products</span><div class="orp-pagination"><button type="button" id="orpPrevPage" aria-label="Previous page">‹</button><span id="orpPageNumber">1 / 1</span><button type="button" id="orpNextPage" aria-label="Next page">›</button></div></div>
+        <p class="orp-data-note">SKU, sub-category and tags display as “—” when those fields are not present in the current product records. Trash is shown as empty until a dedicated product-trash record exists; existing Remove actions remain available.</p>
+      </section>
     </div>
     <div data-admin-panel="sellers" hidden>
     <div class="section-head" id="adminSellersAnchor" style="padding:14px 16px 0;">
@@ -14446,6 +14494,56 @@ function exportOrhanoStockReport(){
 document.addEventListener('input',e=>{if(e.target?.closest('#view-admin #orhanoStockReportView')&&['osrSearch','osrThreshold'].includes(e.target.id))renderOrhanoStockReport();});
 document.addEventListener('change',e=>{if(e.target?.closest('#view-admin #orhanoStockReportView')&&['osrCategory','osrSeller','osrStockStatus','osrListingStatus','osrThreshold'].includes(e.target.id))renderOrhanoStockReport();});
 document.addEventListener('click',e=>{if(e.target?.closest('#osrClear')){['osrSearch','osrCategory','osrSeller','osrStockStatus','osrListingStatus'].forEach(id=>{const x=$('#'+id);if(x)x.value='';});$('#osrThreshold').value='5';renderOrhanoStockReport();}if(e.target?.closest('#osrRefresh')){orhanoStockReportReady=false;renderOrhanoStockReport();}if(e.target?.closest('#osrExcel'))exportOrhanoStockReport();if(e.target?.closest('#osrPrint'))window.print();});
+</script>
+<script id="orhano-products-reference-workspace-logic">
+(function(){
+ let tab='all',page=1,sort='name',sortDir=1;const pageSize=10;
+ const $=s=>document.querySelector(s),esc=v=>typeof escapeHtml==='function'?escapeHtml(String(v??'')):String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ function list(){
+  const q=($('#adminProductSearch')?.value||'').trim().toLowerCase(),seller=$('#adminProductSellerFilter')?.value||'',review=$('#adminProductReviewFilter')?.value||'',category=$('#adminProductCategoryFilter')?.value||'';
+  return (window.adminProductsCache||[]).filter(p=>{
+   const active=p.is_active!==false,pending=p.review_status==='pending_review';
+   if(tab==='publish'&&!active)return false;if(tab==='draft'&&active)return false;if(tab==='trash')return false;
+   if(seller&&String(p.seller_id)!==seller)return false;
+   if(review&&(review==='pending'?!pending:pending))return false;
+   if(category&&String(p.category||'Uncategorized')!==category)return false;
+   const hay=[p.name,p.id,p.sku,p.barcode,p.category,p.profiles?.full_name].join(' ').toLowerCase();
+   return !q||hay.includes(q);
+  }).sort((a,b)=>{let av=sort==='stock'?Number(a.stock_quantity)||0:String(a[sort]||'').toLowerCase(),bv=sort==='stock'?Number(b.stock_quantity)||0:String(b[sort]||'').toLowerCase();return (av>bv?1:av<bv?-1:0)*sortDir});
+ }
+ function render(){
+  const all=window.adminProductsCache||[],body=$('#adminProductsList');if(!body)return;
+  $('#orpCountAll').textContent=all.length;$('#orpCountPublish').textContent=all.filter(p=>p.is_active!==false).length;$('#orpCountDraft').textContent=all.filter(p=>p.is_active===false).length;$('#orpCountTrash').textContent='0';
+  const rows=list(),pages=Math.max(1,Math.ceil(rows.length/pageSize));page=Math.min(page,pages);const start=(page-1)*pageSize,visible=rows.slice(start,start+pageSize);
+  body.innerHTML=visible.length?visible.map(p=>{
+   const image=p.image_url?'<img class="orp-thumb" src="'+esc(p.image_url)+'" alt="">':'<span class="orp-thumb" style="display:inline-grid;place-items:center;">▧</span>';
+   const active=p.is_active!==false,pending=p.review_status==='pending_review',qty=p.stock_quantity==null?'—':Math.max(0,Number(p.stock_quantity)||0);
+   return '<tr><td class="orp-check"><input type="checkbox" data-product-select="'+esc(p.id)+'" aria-label="Select '+esc(p.name)+'"></td><td>'+image+'</td><td style="max-width:210px;overflow:hidden;text-overflow:ellipsis;">'+esc(p.name||'Untitled product')+'</td><td>'+esc(p.sku||p.barcode||'—')+'</td><td>'+esc(p.category||'Uncategorized')+'</td><td>—</td><td><span class="orp-stock">'+qty+' <small class="orp-unit">UNITS</small></span></td><td>—</td><td>'+esc(p.profiles?.full_name||'Unknown vendor')+'</td><td><span class="orp-badge '+(active?'orp-green':'orp-grey')+'">'+(active?'Publish':'Draft')+'</span></td><td><span class="orp-badge '+(pending?'orp-amber':'orp-green')+'">'+(pending?'Pending':'Approved')+'</span></td><td><div class="orp-actions"><button type="button" data-admin-product-details="'+esc(p.id)+'">Details</button>'+(pending?'<button type="button" data-admin-product-review-approve="'+esc(p.id)+'">Approve</button>':'')+'<button type="button" class="danger" data-admin-product-remove="'+esc(p.id)+'">Remove</button></div></td></tr>';
+  }).join(''):'<tr><td colspan="12" class="orp-empty">'+(tab==='trash'?'No products in Trash. Product trash history is not currently stored.':'No matching products found.')+'</td></tr>';
+  $('#orpPageSummary').textContent=rows.length?('Showing '+(start+1)+'–'+Math.min(start+pageSize,rows.length)+' of '+rows.length+' products'):'0 products';
+  $('#orpPageNumber').textContent=page+' / '+pages;$('#orpPrevPage').disabled=page<=1;$('#orpNextPage').disabled=page>=pages;
+ }
+ function fillFilters(){
+  const cats=$('#adminProductCategoryFilter');if(cats){const old=cats.value,vals=[...new Set((window.adminProductsCache||[]).map(p=>p.category||'Uncategorized'))].sort();cats.innerHTML='<option value="">All Categories</option>'+vals.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');cats.value=old}
+ }
+ function exportCsv(){
+  const rows=list(),head=['Image','Name','SKU / Barcode','Category','Sub Category','Stock','Tags','Vendor','Publication','Moderation','Actions'];
+  const data=rows.map(p=>[p.image_url||'',p.name||'',p.sku||p.barcode||'',p.category||'',p.sub_category||'',p.stock_quantity??'',(p.tags||[]).join?.(', ')||'',p.profiles?.full_name||'',p.is_active===false?'Draft':'Publish',p.review_status==='pending_review'?'Pending':'Approved','Open details / approve / remove']);
+  const csv=[head,...data].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n'),blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='orhano-products.csv';a.click();URL.revokeObjectURL(url);
+ }
+ document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-product-tab]');if(t){tab=t.dataset.productTab;page=1;document.querySelectorAll('[data-product-tab]').forEach(b=>b.classList.toggle('is-active',b===t));render();return}
+  const s=e.target.closest('[data-product-sort]');if(s){const key=s.dataset.productSort;sort=key==='stock'?'stock':'category';sortDir=sortDir*-1;render();return}
+  if(e.target.closest('#orpPrevPage')){page=Math.max(1,page-1);render()}if(e.target.closest('#orpNextPage')){page++;render()}
+  if(e.target.closest('#adminProductsExport'))exportCsv();
+ });
+ document.addEventListener('input',e=>{if(e.target.id==='adminProductSearch'){page=1;render()}});
+ document.addEventListener('change',e=>{if(['adminProductSellerFilter','adminProductReviewFilter','adminProductCategoryFilter'].includes(e.target.id)){page=1;render()}if(e.target.id==='adminProductsSelectAll')document.querySelectorAll('[data-product-select]').forEach(x=>x.checked=e.target.checked)});
+ const originalRender=window.renderAdminProducts;
+ window.renderAdminProducts=function(){if(typeof originalRender==='function'){}fillFilters();render()};
+ window.addEventListener('orhano:admin-products-updated',()=>{fillFilters();render()});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{fillFilters();render()},{once:true});else{fillFilters();render()}
+})();
 </script>
 </body>
 </html>

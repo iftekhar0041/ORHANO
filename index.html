@@ -1626,6 +1626,26 @@ html body #view-admin #adminOverviewMetrics .summary-ranking-card .pcard-meta{
 #view-admin .admin-summary-date-menu button:hover,#view-admin .admin-summary-date-menu button.is-selected{background:#fff0df;color:#9a4b00}
 @media(max-width:480px){#view-admin .admin-summary-date-filter{width:auto;margin-left:auto}#view-admin .admin-summary-date-label{flex:0 0 auto}}
 </style>
+
+<style id="orhano-business-summary-three-column-final">
+/* Keep all ten Business Summary cards in a consistent three-column desktop grid. */
+html body #view-admin #adminOverviewMetrics{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  gap:12px!important;
+}
+html body #view-admin #adminOverviewMetrics>.stat-card{
+  grid-column:span 1!important;
+  min-width:0!important;
+}
+@media(max-width:720px){
+  html body #view-admin #adminOverviewMetrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;}
+}
+@media(max-width:390px){
+  html body #view-admin #adminOverviewMetrics{grid-template-columns:1fr!important;}
+}
+</style>
 </head>
 <body>
 

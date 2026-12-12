@@ -8023,9 +8023,9 @@ async function renderSeller(){
 async function fetchAdminProducts(){
   // products has no image_urls column. The photo list is derived below from the description
   // marker and image_url, exactly as the storefront does, so the details view keeps its photos.
-  let columns = ['id', 'name', 'category', 'seller_id', 'price', 'is_active', 'stock_quantity', 'review_status', 'admin_suspended', 'image_url', 'description'];
-  const optional = ['is_active', 'stock_quantity', 'review_status', 'admin_suspended'];
-  const defaults = { is_active: true, stock_quantity: null, review_status: 'approved', admin_suspended: false };
+  let columns = ['id', 'name', 'category', 'seller_id', 'price', 'is_active', 'stock_quantity', 'review_status', 'admin_suspended', 'image_url', 'description', 'sku', 'barcode', 'sub_category', 'tags'];
+  const optional = ['is_active', 'stock_quantity', 'review_status', 'admin_suspended', 'sku', 'barcode', 'sub_category', 'tags'];
+  const defaults = { is_active: true, stock_quantity: null, review_status: 'approved', admin_suspended: false, sku: null, barcode: null, sub_category: null, tags: null };
   const withAdminImages = (p) => {
     let urls = [];
     const m = String(p.description || '').match(/\[\[ORHANO_IMAGES:(.*?)\]\]/);

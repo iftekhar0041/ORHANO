@@ -2284,9 +2284,9 @@ html body #view-admin #adminOverviewMetrics>.stat-card{
       <button class="mini-btn admin-period-btn primary" data-admin-period="all">All Time</button>
     </div>
     <div class="stat-row admin-sales-trend-cards">
-      <div class="stat-card"><strong id="adminTrendOrders">—</strong><span>Orders</span></div>
-      <div class="stat-card"><strong id="adminTrendSales">—</strong><span>Sales</span></div>
-      <div class="stat-card"><strong id="adminTrendCompleted">—</strong><span>Completed Orders</span></div>
+      <div id="adminTrendOrdersCard" class="stat-card" style="background:#ffe1e1!important;background-image:linear-gradient(135deg,#fff1f1 0%,#ffdede 100%)!important;border:1px solid #f2b8b8!important;color:#8f2525!important;"><strong id="adminTrendOrders">—</strong><span>Orders</span></div>
+      <div id="adminTrendSalesCard" class="stat-card" style="background:#dcf3e2!important;background-image:linear-gradient(135deg,#effbf2 0%,#d7f3df 100%)!important;border:1px solid #b5dfc0!important;color:#216b3b!important;"><strong id="adminTrendSales">—</strong><span>Sales</span></div>
+      <div id="adminTrendCompletedCard" class="stat-card" style="background:#e9ddff!important;background-image:linear-gradient(135deg,#f6f1ff 0%,#e6dcff 100%)!important;border:1px solid #cbb9f2!important;color:#5b3b91!important;"><strong id="adminTrendCompleted">—</strong><span>Completed Orders</span></div>
     </div>
       </div>
       <div class="admin-dashboard-charts">
@@ -14388,6 +14388,15 @@ html body #view-admin .admin-sales-trend-cards>.stat-card:nth-child(2){backgroun
 html body #view-admin .admin-sales-trend-cards>.stat-card:nth-child(3){background:linear-gradient(135deg,#f6f1ff 0%,#e6dcff 100%)!important;border:1px solid #cbb9f2!important;color:#5b3b91!important;}
 html body #view-admin .admin-sales-trend-cards>.stat-card strong{color:inherit!important;}
 html body #view-admin .admin-sales-trend-cards>.stat-card span{color:inherit!important;opacity:.88;}
+</style>
+
+<style id="orhano-sales-trend-card-colours-final">
+#adminTrendOrdersCard{background:#ffe1e1!important;background-image:linear-gradient(135deg,#fff1f1 0%,#ffdede 100%)!important;border:1px solid #f2b8b8!important;color:#8f2525!important;}
+#adminTrendSalesCard{background:#dcf3e2!important;background-image:linear-gradient(135deg,#effbf2 0%,#d7f3df 100%)!important;border:1px solid #b5dfc0!important;color:#216b3b!important;}
+#adminTrendCompletedCard{background:#e9ddff!important;background-image:linear-gradient(135deg,#f6f1ff 0%,#e6dcff 100%)!important;border:1px solid #cbb9f2!important;color:#5b3b91!important;}
+#adminTrendOrdersCard strong,#adminTrendOrdersCard span{color:#8f2525!important;}
+#adminTrendSalesCard strong,#adminTrendSalesCard span{color:#216b3b!important;}
+#adminTrendCompletedCard strong,#adminTrendCompletedCard span{color:#5b3b91!important;}
 </style>
 </body>
 </html>

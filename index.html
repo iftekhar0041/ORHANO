@@ -1692,7 +1692,7 @@ html body #view-admin #adminOverviewMetrics>.stat-card{
 #view-admin .orp-action-menu button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 10px;border:0;border-radius:7px;background:#fff;color:#292733;text-align:left;font-size:13px;cursor:pointer}
 #view-admin .orp-action-menu button:hover{background:#f5f2fc}
 #view-admin .orp-action-menu button span{width:20px;text-align:center;font-size:18px;font-weight:800}
-@media(max-width:700px){#view-admin .orp-action-menu{position:fixed;right:14px;top:auto;bottom:90px;width:min(270px,calc(100vw - 28px));max-width:none}#view-admin .orp-action-menu button{padding:13px 11px;font-size:14px}}
+@media(max-width:700px){#view-admin .orp-action-menu{position:fixed;right:10px;top:auto;bottom:auto;width:min(270px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 24px);overflow-y:auto}#view-admin .orp-action-menu button{padding:13px 11px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -14560,7 +14560,7 @@ document.addEventListener('click',e=>{if(e.target?.closest('#osrClear')){['osrSe
  function closeMenus(){document.querySelectorAll('[data-product-menu-panel]').forEach(x=>x.hidden=true);document.querySelectorAll('[data-product-menu]').forEach(x=>x.setAttribute('aria-expanded','false'))}
  document.addEventListener('click',async e=>{
   const trigger=e.target.closest('[data-product-menu]');
-  if(trigger){const id=trigger.dataset.productMenu,panel=document.querySelector('[data-product-menu-panel="'+CSS.escape(id)+'"]'),wasOpen=panel&&!panel.hidden;closeMenus();if(panel&&!wasOpen){panel.hidden=false;trigger.setAttribute('aria-expanded','true')}return}
+  if(trigger){const id=trigger.dataset.productMenu,panel=document.querySelector('[data-product-menu-panel="'+CSS.escape(id)+'"]'),wasOpen=panel&&!panel.hidden;closeMenus();if(panel&&!wasOpen){panel.hidden=false;trigger.setAttribute('aria-expanded','true');panel.style.position='fixed';panel.style.top='auto';panel.style.bottom='auto';panel.style.right=Math.max(10,window.innerWidth-trigger.getBoundingClientRect().right)+'px';panel.style.left='auto';panel.style.maxHeight='calc(100dvh - 24px)';panel.style.overflowY='auto';requestAnimationFrame(()=>{const r=trigger.getBoundingClientRect(),h=panel.getBoundingClientRect().height;let top=r.top-h-8;if(top<12){top=12;panel.style.maxHeight=Math.max(120,r.top-20)+'px'}panel.style.top=top+'px'})}return}
   if(!e.target.closest('.orp-action-wrap'))closeMenus();
   const edit=e.target.closest('[data-orhano-product-edit]');
   if(edit){closeMenus();const id=edit.dataset.orhanoProductEdit,p=(typeof adminProductsCache!=='undefined'?adminProductsCache:[]).find(x=>String(x.id)===String(id));if(!p)return;if(!window.ORHANO_V4?.modal){toast('Product editor is unavailable');return}

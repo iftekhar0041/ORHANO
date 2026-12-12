@@ -2955,7 +2955,6 @@ function ensureTurnstileWidget(){
   if (turnstileState.widgetId === null) {
     turnstileState.widgetId = window.turnstile.render('#turnstileSlot', {
       sitekey: TURNSTILE_SITE_KEY,
-      size: 'invisible',
       execution: 'execute',
       appearance: 'interaction-only'
     });

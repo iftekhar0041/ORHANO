@@ -2283,7 +2283,7 @@ html body #view-admin #adminOverviewMetrics>.stat-card{
       <button class="mini-btn admin-period-btn" data-admin-period="30d">30 Days</button>
       <button class="mini-btn admin-period-btn primary" data-admin-period="all">All Time</button>
     </div>
-    <div class="stat-row">
+    <div class="stat-row admin-sales-trend-cards">
       <div class="stat-card"><strong id="adminTrendOrders">—</strong><span>Orders</span></div>
       <div class="stat-card"><strong id="adminTrendSales">—</strong><span>Sales</span></div>
       <div class="stat-card"><strong id="adminTrendCompleted">—</strong><span>Completed Orders</span></div>
@@ -14380,5 +14380,14 @@ html body #view-admin #adminOverviewMetrics > div.summary-ranking-card{
   window.setTimeout(enforceBusinessSummaryColumns,1000);
 })();
 </script>
+
+<style id="orhano-sales-trend-card-colours">
+/* Sales trend: distinct red, green and violet summary cards. */
+html body #view-admin .admin-sales-trend-cards>.stat-card:nth-child(1){background:linear-gradient(135deg,#fff1f1 0%,#ffdede 100%)!important;border:1px solid #f2b8b8!important;color:#8f2525!important;}
+html body #view-admin .admin-sales-trend-cards>.stat-card:nth-child(2){background:linear-gradient(135deg,#effbf2 0%,#d7f3df 100%)!important;border:1px solid #b5dfc0!important;color:#216b3b!important;}
+html body #view-admin .admin-sales-trend-cards>.stat-card:nth-child(3){background:linear-gradient(135deg,#f6f1ff 0%,#e6dcff 100%)!important;border:1px solid #cbb9f2!important;color:#5b3b91!important;}
+html body #view-admin .admin-sales-trend-cards>.stat-card strong{color:inherit!important;}
+html body #view-admin .admin-sales-trend-cards>.stat-card span{color:inherit!important;opacity:.88;}
+</style>
 </body>
 </html>

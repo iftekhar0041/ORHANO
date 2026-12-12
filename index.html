@@ -14362,14 +14362,15 @@ button,a,[role="button"]{-webkit-tap-highlight-color:transparent}
   #view-home .pcard-name,#view-search .pcard-name,#view-shop .pcard-name{font-size:.75rem}
 }
 </style>
-<style id="orhano-business-summary-three-column-enforced">
-/* Business Summary: exactly three cards per row at every viewport width. */
+<style id="orhano-business-summary-responsive-columns">
+/* Business Summary: three columns on desktop, two on phones/tablets, one on very narrow screens. */
 html body #view-admin #adminOverviewMetrics,
 html body #view-admin .admin-overview-dashboard #adminOverviewMetrics{
   display:grid!important;
   grid-template-columns:repeat(3,minmax(0,1fr))!important;
   grid-auto-flow:row!important;
   align-items:stretch!important;
+  width:100%!important;
   gap:12px!important;
 }
 html body #view-admin #adminOverviewMetrics > .stat-card,
@@ -14378,34 +14379,21 @@ html body #view-admin #adminOverviewMetrics > div.summary-ranking-card{
   min-width:0!important;
   width:auto!important;
 }
+@media(max-width:899px){
+  html body #view-admin #adminOverviewMetrics,
+  html body #view-admin .admin-overview-dashboard #adminOverviewMetrics{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:10px!important;
+  }
+}
+@media(max-width:380px){
+  html body #view-admin #adminOverviewMetrics,
+  html body #view-admin .admin-overview-dashboard #adminOverviewMetrics{
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:10px!important;
+  }
+}
 </style>
-
-<script id="orhano-business-summary-three-column-runtime">
-(function(){
-  function enforceBusinessSummaryColumns(){
-    var grid=document.querySelector('#view-admin #adminOverviewMetrics');
-    if(!grid) return;
-    grid.style.setProperty('display','grid','important');
-    grid.style.setProperty('grid-template-columns','repeat(3,minmax(0,1fr))','important');
-    grid.style.setProperty('grid-auto-flow','row','important');
-    grid.style.setProperty('width','100%','important');
-    Array.prototype.forEach.call(grid.children,function(card){
-      card.style.setProperty('grid-column','span 1','important');
-      card.style.setProperty('min-width','0','important');
-    });
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',enforceBusinessSummaryColumns,{once:true});
-  else enforceBusinessSummaryColumns();
-  var root=document.getElementById('view-admin');
-  if(root&&window.MutationObserver){
-    var observer=new MutationObserver(enforceBusinessSummaryColumns);
-    observer.observe(root,{childList:true,subtree:true});
-  }
-  window.addEventListener('resize',enforceBusinessSummaryColumns,{passive:true});
-  window.setTimeout(enforceBusinessSummaryColumns,250);
-  window.setTimeout(enforceBusinessSummaryColumns,1000);
-})();
-</script>
 
 <style id="orhano-sales-trend-card-colours">
 /* Sales trend: distinct red, green and violet summary cards. */

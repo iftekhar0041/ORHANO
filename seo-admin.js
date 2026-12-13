@@ -13,6 +13,7 @@
   const getCanonical = () => document.head.querySelector('link[rel="canonical"]')?.href || '';
   let active = 'overview';
   let report = null;
+  let seoConfig = null;
   let endpoints = { sitemap: 'Checking…', robots: 'Checking…' };
 
   const sections = [
@@ -78,7 +79,7 @@
       '.osa-nav{display:flex;gap:7px;overflow:auto;padding:5px 0 12px;margin-bottom:14px;border-bottom:1px solid #eadfd5}' +
       '.osa-tab{white-space:nowrap;border:1px solid #e7ddd4;background:#fff;color:#554b43;border-radius:9px;padding:9px 12px;font:700 12px inherit;cursor:pointer}.osa-tab.active{background:#1d1b19;color:#fff;border-color:#1d1b19}' +
       '.osa-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.osa-card{background:#fff;border:1px solid #eee3d9;border-radius:14px;padding:16px;min-width:0;box-shadow:0 4px 14px #3b241008}.osa-card h3{font-size:14px;margin:0 0 8px;color:#28231f}.osa-value{font-size:25px;font-weight:850;letter-spacing:-.04em}.osa-label{font-size:11px;color:#81766c}.osa-status{font-size:12px;font-weight:750}.osa-ok{color:#16834a}.osa-warn{color:#a65c00}.osa-bad{color:#b42318}' +
-      '.osa-row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid #f0e9e2}.osa-row:last-child{border:0}.osa-row strong{font-size:12px}.osa-row small{display:block;color:#82786f;font-size:11px;overflow-wrap:anywhere}.osa-btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:9px;padding:10px 13px;background:#f47718;color:#fff;font-weight:800;font-size:12px;text-decoration:none;cursor:pointer}.osa-btn.secondary{background:#201d1b}.osa-link{color:#bd590d;font-weight:750;text-decoration:none}.osa-note{background:#fff7ed;border:1px solid #f3ddc4;border-radius:11px;padding:12px;color:#74502d;font-size:12px;margin:12px 0}.osa-table{width:100%;border-collapse:collapse}.osa-table td{padding:10px 7px;border-bottom:1px solid #f0e9e2;font-size:12px;vertical-align:top}.osa-table td:last-child{text-align:right}.osa-score{font-size:42px;font-weight:900;letter-spacing:-.06em}.osa-actions{display:flex;gap:8px;flex-wrap:wrap}.osa-kv{font-size:12px;overflow-wrap:anywhere;color:#5f554c}' +
+      '.osa-row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid #f0e9e2}.osa-row:last-child{border:0}.osa-row strong{font-size:12px}.osa-row small{display:block;color:#82786f;font-size:11px;overflow-wrap:anywhere}.osa-btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:9px;padding:10px 13px;background:#f47718;color:#fff;font-weight:800;font-size:12px;text-decoration:none;cursor:pointer}.osa-btn.secondary{background:#201d1b}.osa-link{color:#bd590d;font-weight:750;text-decoration:none}.osa-note{background:#fff7ed;border:1px solid #f3ddc4;border-radius:11px;padding:12px;color:#74502d;font-size:12px;margin:12px 0}.osa-table{width:100%;border-collapse:collapse}.osa-table td{padding:10px 7px;border-bottom:1px solid #f0e9e2;font-size:12px;vertical-align:top}.osa-table td:last-child{text-align:right}.osa-score{font-size:42px;font-weight:900;letter-spacing:-.06em}.osa-actions{display:flex;gap:8px;flex-wrap:wrap}.osa-kv{font-size:12px;overflow-wrap:anywhere;color:#5f554c}.osa-field{display:block;margin:12px 0}.osa-field>span{display:block;font-size:12px;font-weight:800;margin-bottom:6px}.osa-field input,.osa-field textarea{display:block;width:100%;box-sizing:border-box;border:1px solid #e7ddd4;border-radius:9px;padding:10px 11px;font:13px inherit;color:#28231f;background:#fff}.osa-field textarea{resize:vertical}.osa-field small{display:block;color:#81766c;font-size:10px;margin-top:4px}' +
       '@media(max-width:850px){.osa-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.orhano-seo-admin{padding:12px}.osa-grid{grid-template-columns:1fr}.osa-head h2{font-size:21px}.osa-card{padding:13px}.osa-score{font-size:34px}}' +
       '</style>' +
       '<div class="osa-head"><div><div class="osa-eyebrow">ORHANO SELLER CENTRE · GROWTH</div><h2>SEO Management</h2><p class="osa-muted">Search visibility, technical SEO and indexing health for the staging website.</p></div><div class="osa-actions"><button type="button" class="osa-btn secondary" data-osa-refresh>↻ Refresh audit</button></div></div>' +
@@ -117,8 +118,15 @@
       if (error) throw error;
       seoConfig = config;
       document.title = config.title;
-      const meta = document.querySelector('meta[name="description"]'); if (meta) meta.content = config.description;
-      seoNotice('SEO settings saved successfully in the existing platform_settings table.', false);
+      const setMeta = (selector, attr, value) => { let node = document.head.querySelector(selector); if (!node) { node = document.createElement('meta'); const m = selector.match(/\[(name|property)="([^"]+)"\]/); if (m) node.setAttribute(m[1], m[2]); document.head.appendChild(node); } node.setAttribute('content', value); };
+      setMeta('meta[name="description"]','content',config.description);
+      setMeta('meta[name="robots"]','content',config.robots);
+      setMeta('meta[property="og:title"]','content',config.title);
+      setMeta('meta[property="og:description"]','content',config.description);
+      setMeta('meta[property="og:site_name"]','content',config.siteName);
+      setMeta('meta[property="og:image"]','content',config.image);
+      let canonical = document.head.querySelector('link[rel="canonical"]'); if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; document.head.appendChild(canonical); } canonical.href = config.canonical;
+      seoNotice('SEO settings saved successfully in the existing platform_settings table. Changes are applied to this browser preview; crawler/server metadata needs a separate server-side connection.', false);
     } catch (error) { seoNotice('Save failed: ' + (error.message || String(error)), true); }
   }
   function render() {

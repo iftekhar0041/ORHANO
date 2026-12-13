@@ -64,17 +64,59 @@ module.exports = async function handler(req, res) {
       .slice(0, 300);
     const canonical = SITE_URL + '/product/' + encodeURIComponent(String(product.id));
     const image = product.image_url || SITE_URL + '/orhano-original-logo.webp';
-    const title = name + ' | Buy Online in Bangladesh | ORHANO Seller Centre';
+    const title = name + ' | ORHANO BD';
+    const price = Number(product.price || 0);
+    const wasPrice = Number(product.was_price || 0);
+    const stock = Number(product.stock_quantity || 0);
+    const category = clean(product.category).replace(/[-_]+/g, ' ');
     const schema = {
       '@context': 'https://schema.org', '@type': 'Product',
       name, description, image: [image], category: product.category || undefined,
       offers: {
         '@type': 'Offer', url: canonical, priceCurrency: 'BDT',
-        price: Number(product.price || 0).toFixed(2),
-        availability: Number(product.stock_quantity || 0) > 0
-          ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'
+        price: price.toFixed(2),
+        availability: stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'
       }
     };
+
+    // Search/social crawlers receive a compact, product-specific HTML document.
+    // Real browsers keep the original SPA shell and all existing interactions.
+    const ua = String((req.headers && req.headers['user-agent']) || '');
+    const browserNavigation = String((req.headers && req.headers['sec-fetch-mode']) || '').toLowerCase() === 'navigate';
+    const crawlerRequest = /bot|crawler|spider|google-inspectiontool|facebookexternalhit|twitterbot|linkedinbot|slackbot|whatsapp/i.test(ua) ||
+      (!browserNavigation && !/chrome|chromium|safari|firefox|edg\//i.test(ua));
+    if (crawlerRequest) {
+      const imageHtml = '<img class="product-image" src="' + esc(image) + '" alt="' + esc(name) + '" loading="eager">';
+      const priceHtml = '<p class="price">৳' + price.toLocaleString('en-BD') +
+        (wasPrice > price ? ' <del>৳' + wasPrice.toLocaleString('en-BD') + '</del>' : '') + '</p>';
+      const stockHtml = '<p class="stock ' + (stock > 0 ? 'in-stock' : 'out-stock') + '">' +
+        (stock > 0 ? 'In stock' : 'Out of stock') + '</p>';
+      const productHtml = '<main id="product-content"><nav aria-label="Breadcrumb"><a href="/">Home</a>' +
+        (category ? ' / <span>' + esc(category) + '</span>' : '') + ' / <span>' + esc(name) + '</span></nav>' +
+        '<article class="product"><div>' + imageHtml + '</div><div><p class="eyebrow">ORHANO Seller Centre</p>' +
+        '<h1>' + esc(name) + '</h1>' + priceHtml + stockHtml +
+        '<p class="category">Category: ' + esc(category || 'General') + '</p>' +
+        '<h2>Product description</h2><p class="description">' + esc(description) + '</p>' +
+        '<p><a href="/">Continue shopping at ORHANO Seller Centre</a></p></div></article></main>';
+      const standalone = '<!doctype html><html lang="en-BD"><head><meta charset="utf-8">' +
+        '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+        '<title>' + esc(name + ' | ORHANO BD') + '</title>' +
+        '<meta name="description" content="' + esc(description) + '">' +
+        '<meta name="robots" content="index,follow,max-image-preview:large">' +
+        '<link rel="canonical" href="' + esc(canonical) + '">' +
+        '<meta property="og:type" content="product"><meta property="og:title" content="' + esc(name + ' | ORHANO BD') + '">' +
+        '<meta property="og:description" content="' + esc(description) + '"><meta property="og:url" content="' + esc(canonical) + '">' +
+        '<meta property="og:image" content="' + esc(image) + '">' +
+        '<meta name="twitter:card" content="summary_large_image">' +
+        '<script type="application/ld+json">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>' +
+        '<style>body{margin:0;font:16px/1.6 Arial,sans-serif;color:#242424;background:#fff}header,main{max-width:1080px;margin:auto;padding:20px}header{border-bottom:1px solid #eee}header a,main a{color:#d95700}nav{font-size:14px;color:#666;margin:8px 0 24px}.product{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}.product-image{display:block;width:100%;max-height:560px;object-fit:contain;background:#fff7f0;border-radius:14px}.eyebrow,.category{color:#666;font-size:14px}h1{font-size:30px;line-height:1.25}.price{font-size:28px;font-weight:700;color:#d95700}.price del{font-size:17px;color:#888;font-weight:400}.stock{font-weight:700}.in-stock{color:#16834a}.out-stock{color:#b42318}.description{white-space:pre-line}@media(max-width:680px){.product{grid-template-columns:1fr;gap:16px}header,main{padding:16px}h1{font-size:24px}}</style></head><body>' +
+        '<header><a href="/"><strong>ORHANO Seller Centre</strong></a></header>' + productHtml + '</body></html>';
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('X-Robots-Tag', 'index, follow');
+      res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=1800');
+      return res.end(standalone);
+    }
     html = html.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + esc(title) + '</title>');
     html = setMeta(html, 'name', 'description', description);
     html = setMeta(html, 'name', 'robots', 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1');

@@ -10387,11 +10387,17 @@ document.addEventListener('click', async e => {
 
   const sellEdit = e.target.closest('[data-seller-edit]');
   if (sellEdit) {
-    const id = Number(sellEdit.dataset.sellerEdit);
-    const p = sellerProducts.find(x => x.id === id);
-    if (!p) return;
-    if (window.ORHANO_V4 && typeof window.ORHANO_V4.openSellerProductEditor === 'function') {
-      window.ORHANO_V4.openSellerProductEditor(p);
+    // Product IDs may be UUID strings or numeric IDs; never coerce them to Number.
+    const id = String(sellEdit.dataset.sellerEdit || '');
+    const p = sellerProducts.find(x => String(x.id) === id);
+    if (!p) { toast('Product details could not be loaded. Refresh Products and try again.'); return; }
+    const editor = window.ORHANO_V4?.openSellerProductEditor;
+    if (typeof editor !== 'function') { toast('Product editor is still loading. Please try again in a moment.'); return; }
+    try {
+      await editor(p);
+    } catch (error) {
+      console.error('Seller product editor failed to open:', error);
+      toast('Could not open Edit Product. Please try again.');
     }
     return;
   }

@@ -14363,6 +14363,10 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
   if(role)dashboard.appendChild(role);if(stats)dashboard.appendChild(stats);
   const quick=document.createElement("div");quick.className="seller-workspace-quick";quick.innerHTML='<button type="button" data-quick="orders">View Orders →</button><button type="button" data-quick="products">Manage Products →</button><button type="button" data-quick="finance">View Finance →</button>';dashboard.appendChild(quick);
   if(pickup)products.appendChild(pickup);if(listingHead)products.appendChild(listingHead);if($("#sellerList",body))products.appendChild($("#sellerList",body));
+  const productDetailsShortcut=document.createElement("div");productDetailsShortcut.className="seller-product-details-shortcut";productDetailsShortcut.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;margin:8px 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff);";
+  productDetailsShortcut.innerHTML='<div><strong>Product Details</strong><div class="pcard-meta">View full information for your listed products.</div></div><button type="button" class="mini-btn primary" data-open-seller-product-details>View Product Details →</button>';
+  products.insertBefore(productDetailsShortcut,products.firstChild);
+
   if(orderHead)orders.appendChild(orderHead);if($("#sellerOrdersList",body))orders.appendChild($("#sellerOrdersList",body));
   if(financeHead)finance.appendChild(financeHead);
   ["sellerFinanceSummary","sellerPayoutMethodForm","sellerRequestPayout","sellerPayoutMinimumNote","sellerFinanceList"].forEach(id=>{const el=$("#"+id,body);if(el){finance.appendChild(el)}});
@@ -14399,6 +14403,7 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
    $$("[data-seller-page]",nav).forEach(x=>{const on=x.dataset.sellerPage===id;x.classList.toggle("is-active",on);if(on)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});
    main.scrollIntoView({behavior:"smooth",block:"start"});
   }
+   products.addEventListener("click",e=>{if(e.target.closest("[data-open-seller-product-details]"))activate("product-details")});
    nav.addEventListener("click",e=>{const b=e.target.closest("[data-seller-page]");if(!b)return;const id=b.dataset.sellerPage;if(id==="finance"){const open=nav.classList.toggle("finance-expanded");b.setAttribute("aria-expanded",String(open));activate("finance");return}if(id==="payment-claim"||id==="vendor-settlement"){nav.classList.add("finance-expanded");const fb=nav.querySelector('[data-seller-page="finance"]');if(fb)fb.setAttribute("aria-expanded","true")}activate(id)});
    const sellerLogout=nav.querySelector("[data-seller-logout]");
    sellerLogout?.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();sellerLogout.disabled=true;sellerLogout.setAttribute("aria-busy","true");try{await handleSignOut()}catch(error){console.error("Seller logout failed:",error);sellerLogout.disabled=false;sellerLogout.removeAttribute("aria-busy");if(typeof toast==="function")toast("Logout failed. Please try again.");}});

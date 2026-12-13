@@ -90,6 +90,37 @@
   function checkRows(checks) {
     return '<table class="osa-table"><tbody>' + checks.map(item => '<tr><td><strong>' + esc(item.name) + '</strong><small style="display:block;color:#82786f">' + esc(item.detail) + '</small></td><td><span class="osa-status ' + statusClass(item.ok) + '">' + (item.ok ? 'PASS' : 'REVIEW') + '</span></td></tr>').join('') + '</tbody></table>';
   }
+  function seoNotice(message, bad) {
+    const node = root.querySelector('#osaSeoNotice');
+    if (node) { node.textContent = message; node.style.color = bad ? '#b42318' : '#16834a'; }
+  }
+  async function loadSeoConfig() {
+    try {
+      if (typeof sb === 'undefined' || !sb) throw new Error('Admin database session is unavailable.');
+      const { data, error } = await sb.from('platform_settings').select('value').eq('key','seo_management_config').maybeSingle();
+      if (error) throw error;
+      seoConfig = data && data.value ? JSON.parse(data.value) : {};
+      if (active === 'settings' || active === 'meta') render();
+    } catch (error) { seoNotice('Could not load settings: ' + (error.message || String(error)), true); }
+  }
+  async function saveSeoConfig() {
+    const title = root.querySelector('#osaSeoTitle')?.value.trim() || '';
+    const description = root.querySelector('#osaSeoDescription')?.value.trim() || '';
+    if (title.length < 20 || title.length > 70) return seoNotice('SEO title must contain 20–70 characters.', true);
+    if (description.length < 50 || description.length > 300) return seoNotice('Description must contain 50–300 characters.', true);
+    const config = { title, description, siteName: root.querySelector('#osaSeoSiteName')?.value.trim() || seoConfig?.siteName || 'ORHANO Seller Centre', canonical: root.querySelector('#osaSeoCanonical')?.value.trim() || seoConfig?.canonical || SITE + '/', robots: root.querySelector('#osaSeoRobots')?.value.trim() || seoConfig?.robots || 'index,follow,max-image-preview:large', image: root.querySelector('#osaSeoImage')?.value.trim() || seoConfig?.image || SITE + '/orhano-original-logo.webp' };
+    try {
+      if (typeof sb === 'undefined' || !sb) throw new Error('Admin database session is unavailable.');
+      const { data: session } = await sb.auth.getSession();
+      if (!session?.session?.user) throw new Error('Admin session expired. Please sign in again.');
+      const { error } = await sb.from('platform_settings').upsert({ key: 'seo_management_config', value: JSON.stringify(config), updated_at: new Date().toISOString() }, { onConflict: 'key' });
+      if (error) throw error;
+      seoConfig = config;
+      document.title = config.title;
+      const meta = document.querySelector('meta[name="description"]'); if (meta) meta.content = config.description;
+      seoNotice('SEO settings saved successfully in the existing platform_settings table.', false);
+    } catch (error) { seoNotice('Save failed: ' + (error.message || String(error)), true); }
+  }
   function render() {
     report = auditPage();
     let html = '';
@@ -101,8 +132,14 @@
         '<section class="osa-card" style="margin-top:12px"><h3>Latest technical checks</h3>' + checkRows(report.checks.slice(0, 6)) + '</section>' +
         '<section class="osa-card" style="margin-top:12px"><h3>Existing SEO infrastructure</h3><div class="osa-row"><div><strong>Product crawler pages</strong><small>Server-rendered product title, description, canonical and Product structured data.</small></div><span class="osa-status osa-ok">Configured</span></div><div class="osa-row"><div><strong>Dynamic product sitemap</strong><small>Approved and active products are included by the sitemap endpoint.</small></div><span class="osa-status osa-ok">Configured</span></div><div class="osa-row"><div><strong>Organization / Website schema</strong><small>Homepage JSON-LD is present in the current document.</small></div><span class="osa-status ' + (document.querySelector('script[type="application/ld+json"]') ? 'osa-ok' : 'osa-warn') + '">' + (document.querySelector('script[type="application/ld+json"]') ? 'Detected' : 'Not detected') + '</span></div></section>';
     } else if (active === 'settings' || active === 'meta') {
-      html = '<section class="osa-card"><h3>' + (active === 'settings' ? 'Current website SEO settings' : 'Current homepage metadata') + '</h3><div class="osa-row"><div><strong>Page title</strong><small>' + esc(report.title || 'Not set') + '</small></div><span class="osa-label">' + report.title.length + ' chars</span></div><div class="osa-row"><div><strong>Meta description</strong><small>' + esc(report.description || 'Not set') + '</small></div><span class="osa-label">' + report.description.length + ' chars</span></div><div class="osa-row"><div><strong>Canonical URL</strong><small>' + esc(report.canonical || 'Not set') + '</small></div></div><div class="osa-row"><div><strong>Robots</strong><small>' + esc(report.robots || 'Not set') + '</small></div></div></section>' +
-        '<div class="osa-note">এই স্ক্রিনে বর্তমান live metadata দেখানো হচ্ছে। ভুলভাবে browser-only পরিবর্তনকে স্থায়ী SEO setting হিসেবে দেখানো হচ্ছে না। স্থায়ী title/description পরিবর্তনের জন্য staging-এর source metadata পরিবর্তন ও deployment প্রয়োজন।</div>';
+      const cfg = seoConfig || {};
+      const field = (id, label, value, hint) => '<label class="osa-field"><span>' + label + '</span><input id="' + id + '" value="' + esc(value || '') + '" maxlength="500"><small>' + (hint || '') + '</small></label>';
+      html = '<section class="osa-card"><h3>' + (active === 'settings' ? 'Website SEO Settings' : 'Homepage Meta Title & Description') + '</h3>' +
+        (active === 'settings' ? field('osaSeoSiteName','Website / brand name',cfg.siteName || 'ORHANO Seller Centre','Brand identity for SEO and social previews.') + field('osaSeoCanonical','Homepage canonical URL',cfg.canonical || SITE + '/','Use the staging URL during staging work.') + field('osaSeoRobots','Robots directive',cfg.robots || 'index,follow,max-image-preview:large','Public pages should remain indexable.') + field('osaSeoImage','Social sharing image URL',cfg.image || SITE + '/orhano-original-logo.webp','Use a public HTTPS image URL.') : '') +
+        field('osaSeoTitle','Homepage SEO title',cfg.title || report.title || 'ORHANO Seller Centre | Bangladesh Marketplace','Recommended: 50–60 characters.') +
+        '<label class="osa-field"><span>Homepage meta description</span><textarea id="osaSeoDescription" rows="4" maxlength="300">' + esc(cfg.description || report.description) + '</textarea><small>Recommended: 140–160 characters.</small></label>' +
+        '<div class="osa-actions"><button type="button" class="osa-btn" data-osa-save-seo>Save SEO settings</button><button type="button" class="osa-btn secondary" data-osa-reload-seo>Reload saved settings</button></div><p id="osaSeoNotice" class="osa-muted" role="status" aria-live="polite">' + (seoConfig ? 'Saved settings loaded.' : 'Loading saved settings…') + '</p></section>' +
+        '<div class="osa-note">সেটিংস বিদ্যমান platform_settings টেবিলে সংরক্ষিত হবে। কোনো নতুন টেবিল বা Database Schema পরিবর্তন করা হবে না। Public crawler-এর জন্য server-side প্রকাশ আলাদা ধাপে যুক্ত করতে হবে, কারণ বর্তমান RLS নীতি SEO settings-কে শুধু Admin-এর জন্য উন্মুক্ত রাখে।</div>';
     } else if (active === 'products') {
       html = '<div class="osa-grid"><section class="osa-card"><div class="osa-label">PRODUCT SEO ROUTE</div><div class="osa-value">/product/:id</div><p class="osa-muted">Crawler-specific server-rendered product pages are configured.</p></section><section class="osa-card"><div class="osa-label">PRODUCT SCHEMA</div><div class="osa-value">JSON-LD</div><p class="osa-muted">Product name, description, image, BDT offer and availability are generated from approved active product data.</p></section><section class="osa-card"><div class="osa-label">INDEXING SOURCE</div><div class="osa-value">Sitemap</div><p class="osa-muted">Only approved and active products are listed by the current sitemap API.</p></section></div><div class="osa-note">Product-specific SEO fields such as custom SEO title, SEO description and focus keyword are not currently stored separately. No database schema has been changed.</div><div class="osa-actions"><a class="osa-btn" href="' + SITE + '/sitemap.xml" target="_blank" rel="noopener">Open product sitemap</a><a class="osa-btn secondary" href="' + SITE + '/api/sitemap" target="_blank" rel="noopener">View generated XML</a></div>';
     } else if (active === 'sitemap') {
@@ -120,11 +157,14 @@
   root.addEventListener('click', event => {
     const tab = event.target.closest('[data-osa-tab]');
     if (tab) { active = tab.dataset.osaTab; render(); return; }
+    if (event.target.closest('[data-osa-save-seo]')) { saveSeoConfig(); return; }
+    if (event.target.closest('[data-osa-reload-seo]')) { loadSeoConfig(); return; }
     if (event.target.closest('[data-osa-refresh]')) {
       render();
       checkEndpoints();
     }
   });
   render();
+  loadSeoConfig();
   checkEndpoints();
 })();

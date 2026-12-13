@@ -3659,14 +3659,7 @@ function renderProductDetail(id){
         </div>` : ''}
         <h3>Description</h3>
         <p class="muted">${escapeHtml(p.description || defaultDescription(p))}</p>
-        <h3 style="margin-top:16px;">Quantity</h3>
-        ${outOfStock ? `<p class="muted" style="color:var(--brick);font-weight:600;">Out of Stock</p>` : `
-        <div class="qty">
-          <button data-pdp-qty="-1">−</button>
-          <span id="pdpQtyValue">1</span>
-          <button data-pdp-qty="1">+</button>
-        </div>
-        <p class="v4-note">${p.stock} available</p>`}
+        ${outOfStock ? `<p class="muted" style="color:var(--brick);font-weight:600;">Out of Stock</p>` : ''}
       </div>
 
       <div id="pdpRatings" class="pdp-section">
@@ -10122,8 +10115,31 @@ document.addEventListener('click', async e => {
 
   const buyNowBtn = e.target.closest('[data-buy-now]');
   if (buyNowBtn) {
-    await addToCart(Number(buyNowBtn.dataset.buyNow), pdpQty);
-    return goto('cart');
+    const productId = Number(buyNowBtn.dataset.buyNow);
+    const product = PRODUCTS.find(x => x.id === productId);
+    if (!product || Number(product.stock) <= 0) { toast('This product is out of stock'); return; }
+    window.ORHANO_V4?.modal('Select quantity', `
+      <div class="v4-field">
+        <label>Quantity</label>
+        <input id="buyNowQuantity" type="number" min="1" max="${Math.max(1, Number(product.stock) || 1)}" step="1" value="1" inputmode="numeric">
+        <p class="v4-note">Choose how many items you want to order.</p>
+      </div>
+      <button class="v4-primary" id="confirmBuyNow" style="width:100%;">Continue to checkout</button>
+    `, el => {
+      const quantityInput = el.querySelector('#buyNowQuantity');
+      el.querySelector('#confirmBuyNow').onclick = async () => {
+        const quantity = Math.floor(Number(quantityInput.value));
+        const available = Math.max(0, Number(product.stock) || 0);
+        if (!Number.isFinite(quantity) || quantity < 1) { toast('Enter a quantity of at least 1'); return; }
+        if (quantity > available) { toast(`Only ${available} items are available`); quantityInput.value = String(available); return; }
+        const confirmBtn = el.querySelector('#confirmBuyNow');
+        confirmBtn.disabled = true; confirmBtn.textContent = 'Adding…';
+        await addToCart(productId, quantity);
+        window.ORHANO_V4.closeModal();
+        goto('cart');
+      };
+    });
+    return;
   }
 
   const openChatWithBtn = e.target.closest('[data-open-chat-with]');

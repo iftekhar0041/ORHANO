@@ -91,12 +91,24 @@ module.exports = async function handler(req, res) {
         (wasPrice > price ? ' <del>৳' + wasPrice.toLocaleString('en-BD') + '</del>' : '') + '</p>';
       const stockHtml = '<p class="stock ' + (stock > 0 ? 'in-stock' : 'out-stock') + '">' +
         (stock > 0 ? 'In stock' : 'Out of stock') + '</p>';
+      const weightKg = Number(product.weight_kg || 0);
+      const detailRows = [
+        '<tr><th>Product</th><td>' + esc(name) + '</td></tr>',
+        '<tr><th>Category</th><td>' + esc(category || 'General') + '</td></tr>',
+        '<tr><th>Current price</th><td>৳' + price.toLocaleString('en-BD') + '</td></tr>',
+        wasPrice > price ? '<tr><th>Previous price</th><td>৳' + wasPrice.toLocaleString('en-BD') + '</td></tr>' : '',
+        '<tr><th>Availability</th><td>' + (stock > 0 ? 'In stock (' + stock + ' available)' : 'Out of stock') + '</td></tr>',
+        weightKg > 0 ? '<tr><th>Shipping weight</th><td>' + weightKg.toFixed(2) + ' kg</td></tr>' : ''
+      ].filter(Boolean).join('');
       const productHtml = '<main id="product-content"><nav aria-label="Breadcrumb"><a href="/">Home</a>' +
         (category ? ' / <span>' + esc(category) + '</span>' : '') + ' / <span>' + esc(name) + '</span></nav>' +
-        '<article class="product"><div>' + imageHtml + '</div><div><p class="eyebrow">ORHANO Seller Centre</p>' +
+        '<article class="product"><div>' + imageHtml + '</div><div><p class="eyebrow">ORHANO Seller Centre · Bangladesh online marketplace</p>' +
         '<h1>' + esc(name) + '</h1>' + priceHtml + stockHtml +
-        '<p class="category">Category: ' + esc(category || 'General') + '</p>' +
-        '<h2>Product description</h2><p class="description">' + esc(description) + '</p>' +
+        '<p class="category">Explore this item in ' + esc(category || 'General') + ' at ORHANO Seller Centre.</p>' +
+        '<h2>About this product</h2><p class="description">' + esc(description) + '</p>' +
+        '<h2>Product information</h2><table class="details"><tbody>' + detailRows + '</tbody></table>' +
+        '<h2>Before you order</h2><p>Check the product information and current stock shown on this page before placing an order. Product prices and availability can change as sellers update their listings.</p>' +
+        '<p>Delivery options and any applicable delivery charges are shown during checkout according to the delivery address. You can return to the ORHANO storefront to continue browsing and add products to your cart.</p>' +
         '<p><a href="/">Continue shopping at ORHANO Seller Centre</a></p></div></article></main>';
       const standalone = '<!doctype html><html lang="en-BD"><head><meta charset="utf-8">' +
         '<meta name="viewport" content="width=device-width,initial-scale=1">' +
@@ -109,7 +121,7 @@ module.exports = async function handler(req, res) {
         '<meta property="og:image" content="' + esc(image) + '">' +
         '<meta name="twitter:card" content="summary_large_image">' +
         '<script type="application/ld+json">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>' +
-        '<style>body{margin:0;font:16px/1.6 Arial,sans-serif;color:#242424;background:#fff}header,main{max-width:1080px;margin:auto;padding:20px}header{border-bottom:1px solid #eee}header a,main a{color:#d95700}nav{font-size:14px;color:#666;margin:8px 0 24px}.product{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}.product-image{display:block;width:100%;max-height:560px;object-fit:contain;background:#fff7f0;border-radius:14px}.eyebrow,.category{color:#666;font-size:14px}h1{font-size:30px;line-height:1.25}.price{font-size:28px;font-weight:700;color:#d95700}.price del{font-size:17px;color:#888;font-weight:400}.stock{font-weight:700}.in-stock{color:#16834a}.out-stock{color:#b42318}.description{white-space:pre-line}@media(max-width:680px){.product{grid-template-columns:1fr;gap:16px}header,main{padding:16px}h1{font-size:24px}}</style></head><body>' +
+        '<style>body{margin:0;font:16px/1.6 Arial,sans-serif;color:#242424;background:#fff}header,main{max-width:1080px;margin:auto;padding:20px}header{border-bottom:1px solid #eee}header a,main a{color:#d95700}nav{font-size:14px;color:#666;margin:8px 0 24px}.product{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}.product-image{display:block;width:100%;max-height:560px;object-fit:contain;background:#fff7f0;border-radius:14px}.eyebrow,.category{color:#666;font-size:14px}h1{font-size:30px;line-height:1.25}.price{font-size:28px;font-weight:700;color:#d95700}.price del{font-size:17px;color:#888;font-weight:400}.stock{font-weight:700}.in-stock{color:#16834a}.out-stock{color:#b42318}.description{white-space:pre-line}.details{width:100%;border-collapse:collapse;margin:8px 0 20px}.details th,.details td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid #eee}.details th{width:42%;color:#555;font-weight:600}@media(max-width:680px){.product{grid-template-columns:1fr;gap:16px}header,main{padding:16px}h1{font-size:24px}}</style></head><body>' +
         '<header><a href="/"><strong>ORHANO Seller Centre</strong></a></header>' + productHtml + '</body></html>';
       res.statusCode = 200;
       res.setHeader('Content-Type', 'text/html; charset=utf-8');

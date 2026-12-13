@@ -751,6 +751,15 @@ button{font-family:inherit;cursor:pointer;}
    every button reachable instead of being pushed past the visible edge. */
 .seller-row{ flex-wrap:wrap; }
 .seller-row .pcard-name{flex:1; min-width:100%;}
+@media (max-width: 640px){
+  #sellerBody{min-width:0;overflow-x:clip;}
+  #sellerBody .seller-list{padding-left:10px;padding-right:10px;}
+  #sellerBody .seller-row{min-width:0;gap:8px;padding:10px;}
+  #sellerBody .seller-row .cart-thumb{width:52px;height:52px;flex:0 0 52px;}
+  #sellerBody .seller-row .qty{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:100%;}
+  #sellerBody .seller-row > .mini-btn{flex:1 1 125px;min-height:36px;white-space:normal;}
+  #sellerOrdersList,.order-card{min-width:0;max-width:100%;overflow-wrap:anywhere;}
+}
 .mini-btn{
   border:1.5px solid var(--ink); background:transparent; border-radius:999px;
   padding:5px 12px; font-weight:700; font-size:0.72rem;
@@ -8161,7 +8170,7 @@ async function renderSeller(){
     const stock = Math.max(0, Number(p.stock_quantity ?? 0));
     return `
     <div class="seller-row">
-      <div class="cart-thumb" style="background:${safeColor(p.bg_color)};position:relative;overflow:hidden;">${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">` : escapeHtml(p.emoji)}</div>
+      <div class="cart-thumb" style="background:${safeColor(p.bg_color)};position:relative;overflow:hidden;">${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">` : escapeHtml(p.emoji)}</div>
       <div class="pcard-name">${escapeHtml(p.name)}<br><span class="pcard-meta">${money(Number(p.price))} · ${p.is_active === false ? 'Inactive' : 'Active'} · ${stock === 0 ? '<span style="color:var(--brick);font-weight:700;">Out of Stock</span>' : 'In Stock'}</span></div>
       <div class="qty" style="flex-shrink:0;">
         <button data-seller-stock-step="-1" data-id="${p.id}" aria-label="Decrease stock">−</button>
@@ -11813,17 +11822,22 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
     sellerOrdersRenderInFlight = true;
     const host = $('#sellerOrdersList');
     try {
-      const { data: orders, error: ordersError } = await sb.from('seller_order_headers')
-        .select('id, status, total, created_at')
-        .order('created_at', { ascending: false });
-      if (ordersError) throw ordersError;
-      const orderRows = orders || [];
-      const {data:hiddenRows,error:hiddenError}=await sb.from('seller_hidden_orders').select('order_id').eq('seller_id',authState.user.id);
-      if(hiddenError)throw hiddenError;
-      const hiddenOrderIds=new Set((hiddenRows||[]).map(row=>String(row.order_id)));
-      const visibleOrderRows=orderRows.filter(row=>!(String(row.status).toLowerCase()==='cancelled'&&hiddenOrderIds.has(String(row.id))));
       const OPEN_STATUSES = ['pending', 'processing', 'shipped'];
-      if ($('#sellerOrders')) $('#sellerOrders').textContent = new Set(visibleOrderRows.filter(r => OPEN_STATUSES.includes(r.status)).map(r => r.id)).size;
+      // Load only the latest 40 seller orders for the dashboard. Keep the open-order
+      // metric exact with a lightweight count query instead of downloading all history.
+      const [{ data: orders, error: ordersError }, { count: openOrderCount, error: countError }, { data: hiddenRows, error: hiddenError }] = await Promise.all([
+        sb.from('seller_order_headers').select('id, status, total, created_at')
+          .order('created_at', { ascending: false }).limit(40),
+        sb.from('seller_order_headers').select('id', { count: 'exact', head: true }).in('status', OPEN_STATUSES),
+        sb.from('seller_hidden_orders').select('order_id').eq('seller_id', authState.user.id)
+      ]);
+      if (ordersError) throw ordersError;
+      if (countError) throw countError;
+      if (hiddenError) throw hiddenError;
+      const orderRows = orders || [];
+      const hiddenOrderIds = new Set((hiddenRows || []).map(row => String(row.order_id)));
+      const visibleOrderRows = orderRows.filter(row => !(String(row.status).toLowerCase() === 'cancelled' && hiddenOrderIds.has(String(row.id))));
+      if ($('#sellerOrders')) $('#sellerOrders').textContent = Number(openOrderCount || 0);
       if (!host) return;
       if (!visibleOrderRows.length) {
         host.innerHTML = '<p class="muted" style="padding:10px 0;">এখনও কোনো অর্ডার নেই। নতুন অর্ডার এলে এখানে দেখা যাবে।</p>';

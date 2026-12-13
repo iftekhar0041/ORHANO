@@ -10391,8 +10391,18 @@ document.addEventListener('click', async e => {
     const id = String(sellEdit.dataset.sellerEdit || '');
     const p = sellerProducts.find(x => String(x.id) === id);
     if (!p) { toast('Product details could not be loaded. Refresh Products and try again.'); return; }
-    const editor = window.ORHANO_V4?.openSellerProductEditor;
-    if (typeof editor !== 'function') { toast('Product editor is still loading. Please try again in a moment.'); return; }
+    // The V4 editor is registered at the end of its initialization script.
+    // Wait briefly for that registration instead of failing on an early click.
+    let editor = window.ORHANO_V4?.openSellerProductEditor;
+    for (let attempt = 0; typeof editor !== 'function' && attempt < 60; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      editor = window.ORHANO_V4?.openSellerProductEditor;
+    }
+    if (typeof editor !== 'function') {
+      toast('Product editor could not initialize. Refresh the page and try again.');
+      console.error('ORHANO_V4 editor API was not registered after 6 seconds.');
+      return;
+    }
     try {
       await editor(p);
     } catch (error) {

@@ -8180,7 +8180,7 @@ async function renderSeller(){
   // re-ran that calculation itself, leaving Seller Center and coming back
   // left the stat stuck on '—' forever. renderSellerV4() (V4 upgrade layer)
   // now re-runs here too, every time the dashboard renders.
-  if (window.ORHANO_V4 && typeof window.ORHANO_V4.renderSellerV4 === 'function') {
+  if (state.view === 'seller' && window.ORHANO_V4 && typeof window.ORHANO_V4.renderSellerV4 === 'function') {
     try { await window.ORHANO_V4.renderSellerV4(); } catch (_) {}
   }
 }
@@ -11807,8 +11807,10 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
     });
   }
 
+  let sellerOrdersRenderInFlight = false;
   async function renderSellerV4() {
-    if (!authState.user) return;
+    if (!authState.user || state.view !== 'seller' || sellerOrdersRenderInFlight) return;
+    sellerOrdersRenderInFlight = true;
     const host = $('#sellerOrdersList');
     try {
       const { data: orders, error: ordersError } = await sb.from('seller_order_headers')
@@ -11942,6 +11944,8 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
     } catch (err) {
       console.warn('renderSellerV4: could not load seller orders:', err.message);
       if (host) host.innerHTML = '<p class="muted" style="padding:10px 0;">অর্ডার লোড করা যায়নি। আবার চেষ্টা করুন।</p>';
+    } finally {
+      sellerOrdersRenderInFlight = false;
     }
   }
 
@@ -12537,8 +12541,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
       }).subscribe();
   } catch (_) {}
 
-  // After startup, upgrade visible UI.
-  setTimeout(()=>{ try { renderSellerV4(); } catch(_){} }, 1800);
+  // Seller orders load only when the Seller Centre is opened; renderSeller() owns this lifecycle.
 })();
 </script>
 

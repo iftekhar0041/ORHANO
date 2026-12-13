@@ -23,7 +23,7 @@ module.exports = async function handler(req, res) {
 
   try {
     const endpoint = new URL(SUPABASE_URL + '/rest/v1/products');
-    endpoint.searchParams.set('select', 'id,slug,updated_at,created_at');
+    endpoint.searchParams.set('select', 'id,updated_at,created_at');
     endpoint.searchParams.set('review_status', 'eq.approved');
     endpoint.searchParams.set('is_active', 'eq.true');
     endpoint.searchParams.set('order', 'updated_at.desc.nullslast');
@@ -40,7 +40,7 @@ module.exports = async function handler(req, res) {
 
     for (const product of products) {
       if (!product || product.id == null) continue;
-      const key = product.slug || product.id;
+      const key = product.id;
       const lastmod = product.updated_at || product.created_at;
       urls.push({
         loc: SITE_URL + '/product/' + encodeURIComponent(String(key)),

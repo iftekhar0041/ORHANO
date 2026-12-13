@@ -75,29 +75,65 @@
     const product = view === 'product' && typeof PRODUCTS !== 'undefined' && Array.isArray(PRODUCTS)
       ? PRODUCTS.find(item => String(item.id) === String(productId !== undefined ? productId : (typeof state !== 'undefined' ? state.currentProductId : '')))
       : null;
+    const productPath = product ? 'product/' + encodeURIComponent(String(product.slug || product.id)) : '';
+    const canonicalUrl = siteUrl + productPath;
     const title = product
-      ? clean(product.name) + ' | Buy Online in Bangladesh | ORHANO'
+      ? clean(product.name) + ' | Buy Online in Bangladesh | ORHANO Seller Centre'
       : 'ORHANO Seller Centre | Online Shopping Marketplace in Bangladesh';
     let description = product
       ? clean(product.description || (typeof defaultDescription === 'function' ? defaultDescription(product) : 'Shop this product on ORHANO Seller Centre.'))
       : 'Shop products from trusted sellers across Bangladesh at ORHANO Seller Centre. Discover products, compare prices and enjoy convenient online shopping.';
     description = description.slice(0, 300);
+    const shareImage = product && product.image_url ? product.image_url : siteUrl + 'orhano-original-logo.webp';
     document.title = title;
     setMeta('meta[name="description"]', 'content', description);
     setMeta('meta[name="robots"]', 'content', isPrivate ? 'noindex,nofollow' : (view === 'search' ? 'noindex,follow' : 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1'));
     setMeta('meta[name="googlebot"]', 'content', isPrivate ? 'noindex,nofollow' : (view === 'search' ? 'noindex,follow' : 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1'));
+    setMeta('meta[property="og:type"]', 'content', product ? 'product' : 'website');
     setMeta('meta[property="og:title"]', 'content', title);
     setMeta('meta[property="og:description"]', 'content', description);
-    setMeta('meta[property="og:url"]', 'content', siteUrl);
+    setMeta('meta[property="og:url"]', 'content', canonicalUrl);
+    setMeta('meta[property="og:image"]', 'content', shareImage);
     setMeta('meta[name="twitter:title"]', 'content', title);
     setMeta('meta[name="twitter:description"]', 'content', description);
+    setMeta('meta[name="twitter:image"]', 'content', shareImage);
     let canonical = document.head.querySelector('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement('link');
       canonical.rel = 'canonical';
       document.head.appendChild(canonical);
     }
-    canonical.href = siteUrl;
+    canonical.href = canonicalUrl;
+    let productSchema = document.getElementById('orhano-product-jsonld');
+    if (product) {
+      if (!productSchema) {
+        productSchema = document.createElement('script');
+        productSchema.id = 'orhano-product-jsonld';
+        productSchema.type = 'application/ld+json';
+        document.head.appendChild(productSchema);
+      }
+      const schema = {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: clean(product.name),
+        description,
+        image: product.image_url ? [product.image_url] : undefined,
+        sku: product.sku || undefined,
+        category: product.category || undefined,
+        offers: {
+          '@type': 'Offer',
+          url: canonicalUrl,
+          priceCurrency: 'BDT',
+          price: Number(product.price || 0).toFixed(2),
+          availability: Number(product.stock ?? product.stock_quantity ?? 0) > 0
+            ? 'https://schema.org/InStock'
+            : 'https://schema.org/OutOfStock'
+        }
+      };
+      productSchema.textContent = JSON.stringify(schema);
+    } else if (productSchema) {
+      productSchema.remove();
+    }
   };
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { window.orhanoUpdateSeo('home'); }, { once: true });
@@ -10804,6 +10840,7 @@ function getPortalViewFromPath(){
   const path = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
   if (path === '/admin') return 'admin-gate';
   if (path === '/seller') return 'seller';
+  if (/^\/product\/[^/]+$/i.test(path)) return 'product';
   if (path === '/buyer' || path === '/customer') return 'home';
   return 'home';
 }
@@ -10834,8 +10871,24 @@ async function init(){
     if (blocked) return;
     const ok = await loadProductsFromDB();
     if (ok) renderHomeLists();
+    const productRoute = (window.location.pathname || '').match(/^\/product\/([^/]+)\/?$/i);
+    if (productRoute) {
+      let routeKey = productRoute[1];
+      try { routeKey = decodeURIComponent(routeKey); } catch (_) {}
+      const routedProduct = (PRODUCTS || []).find(item =>
+        String(item.slug || '').toLowerCase() === routeKey.toLowerCase() ||
+        String(item.id) === routeKey
+      );
+      if (routedProduct) {
+        state.currentProductId = routedProduct.id;
+        state.view = 'product';
+      } else {
+        state.view = 'home';
+        history.replaceState({ orhano:true, type:'view', view:'home' }, '', '/');
+      }
+    }
     loadLiveStorefrontPromos();
-    if (state.view !== 'home') showView(state.view);
+    if (state.view !== 'home') showView(state.view, state.currentProductId);
   } catch (err) {
     console.error('Startup error:', err);
     $('#feedGrid').innerHTML = `<p style="grid-column:1/-1;color:#D63A2E;padding:20px 0;font-size:0.8rem;">Startup error: ${escapeHtml(err.message)}</p>`;

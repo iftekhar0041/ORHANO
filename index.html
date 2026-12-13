@@ -3676,7 +3676,7 @@ function renderProductDetail(id){
 
       <div id="pdpDetails" class="pdp-section">
         <h3>Product Details</h3>
-        <p class="muted">${escapeHtml(p.description || defaultDescription(p))}</p>
+        ${(() => { const raw = String(p.description || ""); const m = raw.match(/\[\[ORHANO_DETAILS:(.*?)\]\]/); let details = ""; try { details = m ? decodeURIComponent(m[1]) : ""; } catch (_) {} const description = raw.replace(/\s*\[\[ORHANO_IMAGES:.*?\]\]\s*/g, " ").replace(/\s*\[\[ORHANO_DETAILS:.*?\]\]\s*/g, " ").trim(); return (details ? `<p class="muted" style="white-space:pre-wrap;">${escapeHtml(details)}</p>` : "") + (description ? `<h4>Product Description</h4><p class="muted" style="white-space:pre-wrap;">${escapeHtml(description)}</p>` : (!details ? `<p class="muted">${escapeHtml(defaultDescription(p))}</p>` : "")); })()}
         <button class="link-btn" data-report-product="${p.id}" style="margin-top:16px;color:var(--brick);">🚩 Report this product</button>
       </div>
 

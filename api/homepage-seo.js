@@ -55,7 +55,7 @@ module.exports = async function handler(req, res) {
     const robots = String(config.robots || 'index,follow,max-image-preview:large').trim();
     const image = String(config.image || SITE_URL + '/orhano-original-logo.webp').trim();
 
-    html = html.replace(/<title>[\\s\\S]*?<\\/title>/i, '<title>' + esc(title) + '</title>');
+    html = html.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + esc(title) + '</title>');
     html = setMeta(html, 'name', 'description', description);
     html = setMeta(html, 'name', 'robots', robots);
     html = setMeta(html, 'name', 'googlebot', robots);
@@ -71,8 +71,8 @@ module.exports = async function handler(req, res) {
     html = setMeta(html, 'name', 'twitter:image', image);
 
     const canonicalTag = '<link rel="canonical" href="' + esc(canonical) + '">';
-    if (/<link\\b[^>]*rel=["']canonical["'][^>]*>/i.test(html)) {
-      html = html.replace(/<link\\b[^>]*rel=["']canonical["'][^>]*>/i, canonicalTag);
+    if (/<link\b[^>]*rel=["']canonical["'][^>]*>/i.test(html)) {
+      html = html.replace(/<link\b[^>]*rel=["']canonical["'][^>]*>/i, canonicalTag);
     } else {
       html = html.replace('</head>', canonicalTag + '\n</head>');
     }

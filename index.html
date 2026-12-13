@@ -3,7 +3,107 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ORHANO Seller Centre</title>
+<title>ORHANO Seller Centre | Online Shopping Marketplace in Bangladesh</title>
+<meta name="description" content="Shop products from trusted sellers across Bangladesh at ORHANO Seller Centre. Discover products, compare prices and enjoy convenient online shopping.">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="googlebot" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="theme-color" content="#FFF7F0">
+<link rel="canonical" href="https://orhano-git-staging-orhano-e295.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ORHANO Seller Centre">
+<meta property="og:title" content="ORHANO Seller Centre | Online Shopping Marketplace in Bangladesh">
+<meta property="og:description" content="Shop products from trusted sellers across Bangladesh at ORHANO Seller Centre. Discover products, compare prices and enjoy convenient online shopping.">
+<meta property="og:url" content="https://orhano-git-staging-orhano-e295.vercel.app/">
+<meta property="og:locale" content="en_BD">
+<meta property="og:image" content="https://orhano-git-staging-orhano-e295.vercel.app/orhano-original-logo.webp">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="ORHANO Seller Centre | Online Shopping Marketplace in Bangladesh">
+<meta name="twitter:description" content="Shop products from trusted sellers across Bangladesh at ORHANO Seller Centre.">
+<meta name="twitter:image" content="https://orhano-git-staging-orhano-e295.vercel.app/orhano-original-logo.webp">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://orhano-git-staging-orhano-e295.vercel.app/#organization",
+      "name": "ORHANO Seller Centre",
+      "url": "https://orhano-git-staging-orhano-e295.vercel.app/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://orhano-git-staging-orhano-e295.vercel.app/orhano-original-logo.webp"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://orhano-git-staging-orhano-e295.vercel.app/#website",
+      "name": "ORHANO Seller Centre",
+      "url": "https://orhano-git-staging-orhano-e295.vercel.app/",
+      "inLanguage": "en-BD",
+      "publisher": {
+        "@id": "https://orhano-git-staging-orhano-e295.vercel.app/#organization"
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  const siteUrl = 'https://orhano-git-staging-orhano-e295.vercel.app/';
+  const privateViews = new Set([
+    'admin', 'admin-gate', 'seller', 'account', 'settings', 'cart',
+    'orders', 'saved', 'messages', 'chatThread', 'checkout', 'payment',
+    'payments', 'refunds', 'payouts', 'finance', 'security'
+  ]);
+  function setMeta(selector, attribute, value) {
+    let node = document.head.querySelector(selector);
+    if (!node) {
+      node = document.createElement('meta');
+      const match = selector.match(/\[([^=]+)="([^"]+)"\]/);
+      if (match) node.setAttribute(match[1], match[2]);
+      document.head.appendChild(node);
+    }
+    node.setAttribute(attribute, value);
+  }
+  function clean(value) {
+    return String(value || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  window.orhanoUpdateSeo = function (view, productId) {
+    const isPrivate = privateViews.has(view) || /^admin(?:-|$)/i.test(String(view || ''));
+    const product = view === 'product' && typeof PRODUCTS !== 'undefined' && Array.isArray(PRODUCTS)
+      ? PRODUCTS.find(item => String(item.id) === String(productId !== undefined ? productId : (typeof state !== 'undefined' ? state.currentProductId : '')))
+      : null;
+    const title = product
+      ? clean(product.name) + ' | Buy Online in Bangladesh | ORHANO'
+      : 'ORHANO Seller Centre | Online Shopping Marketplace in Bangladesh';
+    let description = product
+      ? clean(product.description || (typeof defaultDescription === 'function' ? defaultDescription(product) : 'Shop this product on ORHANO Seller Centre.'))
+      : 'Shop products from trusted sellers across Bangladesh at ORHANO Seller Centre. Discover products, compare prices and enjoy convenient online shopping.';
+    description = description.slice(0, 300);
+    document.title = title;
+    setMeta('meta[name="description"]', 'content', description);
+    setMeta('meta[name="robots"]', 'content', isPrivate ? 'noindex,nofollow' : (view === 'search' ? 'noindex,follow' : 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1'));
+    setMeta('meta[name="googlebot"]', 'content', isPrivate ? 'noindex,nofollow' : (view === 'search' ? 'noindex,follow' : 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1'));
+    setMeta('meta[property="og:title"]', 'content', title);
+    setMeta('meta[property="og:description"]', 'content', description);
+    setMeta('meta[property="og:url"]', 'content', siteUrl);
+    setMeta('meta[name="twitter:title"]', 'content', title);
+    setMeta('meta[name="twitter:description"]', 'content', description);
+    let canonical = document.head.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = siteUrl;
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { window.orhanoUpdateSeo('home'); }, { once: true });
+  } else {
+    window.orhanoUpdateSeo('home');
+  }
+})();
+</script>
 <style>
 :root{
   --paper:#FFF7F0;
@@ -5786,6 +5886,7 @@ function showView(view, productId){
   }
   if (view !== 'product' && pdpScrollHandler) { window.removeEventListener('scroll', pdpScrollHandler); pdpScrollHandler = null; }
   state.view = view;
+  if (typeof window.orhanoUpdateSeo === 'function') window.orhanoUpdateSeo(view, productId);
   $$('.view').forEach(v => v.classList.remove('active'));
   const target = $('#view-' + view);
   if (target) target.classList.add('active');

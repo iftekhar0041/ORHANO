@@ -8167,6 +8167,7 @@ async function renderSeller(){
         <button data-seller-stock-step="-1" data-id="${p.id}" aria-label="Decrease stock">−</button>
         <span data-seller-stock-value="${p.id}" style="min-width:26px;text-align:center;display:inline-block;">${stock}</span>
         <button data-seller-stock-step="1" data-id="${p.id}" aria-label="Increase stock">+</button>
+      <button class="mini-btn" data-seller-edit="${p.id}">Edit</button>
       </div>
       <button class="mini-btn ${p.is_active === false ? 'primary' : ''}" data-seller-toggle-active="${p.id}">${p.is_active === false ? 'Activate' : 'Deactivate'}</button>
       <button class="mini-btn danger" data-seller-delete="${p.id}" title="Products with order history are hidden, not permanently deleted">Remove listing</button>
@@ -10384,6 +10385,25 @@ document.addEventListener('click', async e => {
     return;
   }
 
+  const sellEdit = e.target.closest('[data-seller-edit]');
+  if (sellEdit) {
+    const id = String(sellEdit.dataset.sellerEdit || '');
+    const p = sellerProducts.find(x => String(x.id) === id);
+    if (!p) { toast('Product details could not be loaded. Refresh Products and try again.'); return; }
+    let editor = window.ORHANO_V4?.openSellerProductEditor;
+    for (let attempt = 0; typeof editor !== 'function' && attempt < 60; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      editor = window.ORHANO_V4?.openSellerProductEditor;
+    }
+    if (typeof editor !== 'function') {
+      toast('Product editor could not initialize. Refresh the page and try again.');
+      console.error('ORHANO_V4 editor API was not registered after 6 seconds.');
+      return;
+    }
+    try { await editor(p); }
+    catch (error) { console.error('Seller product editor failed to open:', error); toast('Could not open Edit Product. Please try again.'); }
+    return;
+  }
   const stockStepBtn = e.target.closest('[data-seller-stock-step]');
   if (stockStepBtn) {
     const id = Number(stockStepBtn.dataset.id);
@@ -11391,7 +11411,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
       `<option value="${esc(c.id)}" ${existing?.category===c.id?'selected':''}>${esc(c.label)}</option>`).join('');
 
     const el = modal(editing ? 'Edit Product' : 'Add Product', `
-      ${editing ? `<details open style="margin:0 0 16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff);"><summary style="font-weight:800;cursor:pointer;">Product Details</summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:12px;">${[['Product ID',existing?.id],['SKU / Barcode',existing?.sku ?? existing?.barcode],['Brand',existing?.brand],['Model',existing?.model],['Warranty',existing?.warranty_info],['Regular Price',existing?.regular_price],['Cost Price',existing?.cost_price],['Sale Price',existing?.price],['Stock',existing?.stock_quantity],['Weight (kg)',existing?.weight_kg],['Status',existing?.is_active===false?'Inactive':'Active']].filter(([,v])=>v!==undefined&&v!==null&&v!=='').map(([label,value])=>`<div style="padding:9px 10px;border:1px solid var(--line);border-radius:9px;"><small style="display:block;color:var(--ink-soft);margin-bottom:4px;">${esc(label)}</small><strong style="overflow-wrap:anywhere;">${esc(String(value))}</strong></div>`).join('')}</div></details>` : ''}
+
       <div class="v4-grid2">
         <div>
           <div class="v4-field"><label>Product images (up to 10)</label>

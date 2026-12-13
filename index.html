@@ -11403,6 +11403,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
       `<option value="${esc(c.id)}" ${existing?.category===c.id?'selected':''}>${esc(c.label)}</option>`).join('');
 
     const el = modal(editing ? 'Edit Product' : 'Add Product', `
+      ${'${editing ? `'}<details open style="margin:0 0 16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff);"><summary style="font-weight:800;cursor:pointer;">Product Details</summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:12px;">${'${[['}Product ID',existing?.id],['SKU / Barcode',existing?.sku ?? existing?.barcode],['Brand',existing?.brand],['Model',existing?.model],['Warranty',existing?.warranty_info],['Regular Price',existing?.regular_price],['Cost Price',existing?.cost_price],['Sale Price',existing?.price],['Stock',existing?.stock_quantity],['Weight (kg)',existing?.weight_kg],['Status',existing?.is_active===false?'Inactive':'Active']].filter(([,v])=>v!==undefined&&v!==null&&v!=='').map(([label,value])=>`<div style="padding:9px 10px;border:1px solid var(--line);border-radius:9px;"><small style="display:block;color:var(--ink-soft);margin-bottom:4px;">${'${esc(label)}'}</small><strong style="overflow-wrap:anywhere;">${'${esc(String(value))}'}</strong></div>`).join('')}</div></details>${'` : \'\'}'}
       <div class="v4-grid2">
         <div>
           <div class="v4-field"><label>Product images (up to 10)</label>
@@ -14345,27 +14346,24 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
 (function(){
  if(window.__orhanoSellerWorkspaceV2)return;window.__orhanoSellerWorkspaceV2=true;
  const $=(q,r=document)=>r.querySelector(q), $$=(q,r=document)=>Array.from(r.querySelectorAll(q));
- const names={dashboard:"Dashboard",orders:"Orders",products:"Products","product-details":"Product Details",finance:"Finance",review:"Review",gallery:"Gallery",profile:"Profile",verification:"Business Verification","payment-claim":"Payment Claim","vendor-settlement":"Vendor Settlement"};
+ const names={dashboard:"Dashboard",orders:"Orders",products:"Products",finance:"Finance",review:"Review",gallery:"Gallery",profile:"Profile",verification:"Business Verification","payment-claim":"Payment Claim","vendor-settlement":"Vendor Settlement"};
  function mount(){
   const root=$("#view-seller"),body=$("#sellerBody");if(!root||!body||root.dataset.workspaceReady==="2"||body.style.display==="none")return;
   root.dataset.workspaceReady="2";root.classList.add("seller-workspace-active");
   const nav=document.createElement("nav");nav.className="seller-workspace-nav";nav.setAttribute("aria-label","Seller navigation");
   nav.innerHTML='<div class="seller-workspace-brand">ORHANO<small>SELLER CENTRE</small></div><div class="seller-workspace-label">SELLER WORKSPACE</div>'+
-   [["dashboard","▦"],["orders","▤"],["products","▣"],["product-details","▧"],["finance","৳"],["review","☆"],["gallery","▧"],["profile","♙"]].map(([id,ico])=>'<button type="button" data-seller-page="'+id+'"'+(id==="dashboard"?' class="is-active"':'')+'><span aria-hidden="true">'+ico+'</span>'+names[id]+'</button>'+(id==="finance"?'<div class="seller-finance-subwrap"><button type="button" class="seller-finance-sub" data-seller-page="payment-claim">↳ Payment Claim</button><button type="button" class="seller-finance-sub" data-seller-page="vendor-settlement">↳ Vendor Settlement</button></div>':'')).join('')+
+   [["dashboard","▦"],["orders","▤"],["products","▣"],["finance","৳"],["review","☆"],["gallery","▧"],["profile","♙"]].map(([id,ico])=>'<button type="button" data-seller-page="'+id+'"'+(id==="dashboard"?' class="is-active"':'')+'><span aria-hidden="true">'+ico+'</span>'+names[id]+'</button>'+(id==="finance"?'<div class="seller-finance-subwrap"><button type="button" class="seller-finance-sub" data-seller-page="payment-claim">↳ Payment Claim</button><button type="button" class="seller-finance-sub" data-seller-page="vendor-settlement">↳ Vendor Settlement</button></div>':'')).join('')+
    '<div class="seller-nav-account-group"><button type="button" data-seller-page="verification"><span aria-hidden="true">✓</span>Business Verification</button><button type="button" data-seller-logout>⇥ Logout</button></div>';
   const main=document.createElement("div");main.className="seller-workspace-main";
   Object.entries(names).forEach(([id,name])=>{const p=document.createElement("section");p.className="seller-workspace-panel"+(id==="dashboard"?" is-active":"");p.dataset.sellerPanel=id;p.innerHTML='<div class="seller-workspace-heading"><div><h2>'+name+'</h2><p>Manage your ORHANO seller account</p></div>'+(id==="dashboard"?'<button type="button" class="mini-btn" id="sellerWorkspaceExit">Exit</button>':'')+'</div>';main.appendChild(p)});
   root.insertBefore(nav,body);root.insertBefore(main,body);main.appendChild(body);
   const panel=id=>$('[data-seller-panel="'+id+'"]',main);
-  const dashboard=panel("dashboard"),orders=panel("orders"),products=panel("products"),productDetails=panel("product-details"),finance=panel("finance"),review=panel("review"),gallery=panel("gallery"),profile=panel("profile"),verify=panel("verification");
+  const dashboard=panel("dashboard"),orders=panel("orders"),products=panel("products"),finance=panel("finance"),review=panel("review"),gallery=panel("gallery"),profile=panel("profile"),verify=panel("verification");
   const role=$("#sellerBanner",body),stats=$(".stat-row",body),pickup=$("#sellerPickupManagement",body);
   const heads=$$(".section-head",body),listingHead=heads.find(x=>x.textContent.includes("Your listings")),orderHead=heads.find(x=>x.textContent.trim().startsWith("Orders")),financeHead=heads.find(x=>x.textContent.includes("Earnings & payouts"));
   if(role)dashboard.appendChild(role);if(stats)dashboard.appendChild(stats);
   const quick=document.createElement("div");quick.className="seller-workspace-quick";quick.innerHTML='<button type="button" data-quick="orders">View Orders →</button><button type="button" data-quick="products">Manage Products →</button><button type="button" data-quick="finance">View Finance →</button>';dashboard.appendChild(quick);
   if(pickup)products.appendChild(pickup);if(listingHead)products.appendChild(listingHead);if($("#sellerList",body))products.appendChild($("#sellerList",body));
-  const productDetailsShortcut=document.createElement("div");productDetailsShortcut.className="seller-product-details-shortcut";productDetailsShortcut.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;margin:8px 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff);";
-  productDetailsShortcut.innerHTML='<div><strong>Product Details</strong><div class="pcard-meta">View full information for your listed products.</div></div><button type="button" class="mini-btn primary" data-open-seller-product-details>View Product Details →</button>';
-  products.insertBefore(productDetailsShortcut,products.firstChild);
 
   if(orderHead)orders.appendChild(orderHead);if($("#sellerOrdersList",body))orders.appendChild($("#sellerOrdersList",body));
   if(financeHead)finance.appendChild(financeHead);
@@ -14385,25 +14383,12 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
   const claim=panel("payment-claim"),settle=panel("vendor-settlement");
   claim.insertAdjacentHTML("beforeend",'<div class="seller-workspace-empty"><strong>Payment Claim</strong>Payment claim submission is not connected to a seller-specific claim workflow in the current database. No claim will be marked as submitted until that secure workflow is implemented.</div>');
   settle.insertAdjacentHTML("beforeend",'<div class="seller-workspace-empty"><strong>Vendor Settlement</strong>Seller earnings and approved payouts are available in Finance. This section is reserved for seller settlement statements; procurement supplier settlements are kept separate.</div>');
-  const detailStyle=document.createElement("style");detailStyle.textContent="#view-seller .seller-product-detail-row{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-top:1px solid var(--line);font-size:.82rem}#view-seller .seller-product-detail-row span{color:var(--ink-soft)}#view-seller .seller-product-detail-row strong{text-align:right;overflow-wrap:anywhere}";root.appendChild(detailStyle);
-  function renderSellerProductDetails(){
-   if(!productDetails)return;
-   const fields=[["Product name","name"],["Description","description"],["SKU / Barcode","sku"],["Category","category"],["Subcategory","subcategory"],["Brand","brand"],["Model","model"],["Warranty","warranty_info"],["Regular price","regular_price"],["Cost price","cost_price"],["Sales price","price"],["Stock","stock_quantity"],["Status","is_active"]];
-   if(!sellerProducts.length){productDetails.innerHTML+='<div class="seller-workspace-empty"><strong>No products yet</strong>Add a product from the Products page; its details will appear here.</div>';return}
-   productDetails.insertAdjacentHTML("beforeend",'<div class="seller-product-details-list">'+sellerProducts.map(p=>{
-    const rows=fields.filter(([,key])=>p[key]!==undefined&&p[key]!==null&&p[key]!=="").map(([label,key])=>'<div class="seller-product-detail-row"><span>'+label+'</span><strong>'+escapeHtml(key==="is_active"?(p[key]===false?"Inactive":"Active"):String(p[key]))+'</strong></div>').join("");
-    const image=p.image_url?'<img src="'+escapeHtml(p.image_url)+'" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px;">':'<div style="width:64px;height:64px;border-radius:10px;background:var(--line);display:grid;place-items:center;">📦</div>';
-    return '<article class="seller-workspace-empty" style="margin:10px 0;"><div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">'+image+'<div style="min-width:0;flex:1;"><strong>'+escapeHtml(p.name||"Untitled product")+'</strong><div class="pcard-meta">Product #'+Number(p.id)+'</div></div><button type="button" class="mini-btn" data-seller-edit="'+Number(p.id)+'">Edit details</button></div>'+rows+'</article>';
-   }).join("")+'</div>');
-  }
   function activate(id){
    if(!panel(id))return;
-   if(id==="product-details"){productDetails.innerHTML='<div class="seller-workspace-heading"><div><h2>Product Details</h2><p>View the information saved for your products.</p></div></div>';renderSellerProductDetails();}
    $$(".seller-workspace-panel",main).forEach(x=>x.classList.toggle("is-active",x===panel(id)));
    $$("[data-seller-page]",nav).forEach(x=>{const on=x.dataset.sellerPage===id;x.classList.toggle("is-active",on);if(on)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});
    main.scrollIntoView({behavior:"smooth",block:"start"});
   }
-   products.addEventListener("click",e=>{if(e.target.closest("[data-open-seller-product-details]"))activate("product-details")});
    nav.addEventListener("click",e=>{const b=e.target.closest("[data-seller-page]");if(!b)return;const id=b.dataset.sellerPage;if(id==="finance"){const open=nav.classList.toggle("finance-expanded");b.setAttribute("aria-expanded",String(open));activate("finance");return}if(id==="payment-claim"||id==="vendor-settlement"){nav.classList.add("finance-expanded");const fb=nav.querySelector('[data-seller-page="finance"]');if(fb)fb.setAttribute("aria-expanded","true")}activate(id)});
    const sellerLogout=nav.querySelector("[data-seller-logout]");
    sellerLogout?.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();sellerLogout.disabled=true;sellerLogout.setAttribute("aria-busy","true");try{await handleSignOut()}catch(error){console.error("Seller logout failed:",error);sellerLogout.disabled=false;sellerLogout.removeAttribute("aria-busy");if(typeof toast==="function")toast("Logout failed. Please try again.");}});

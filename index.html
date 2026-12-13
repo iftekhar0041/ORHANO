@@ -3639,7 +3639,7 @@ function renderProductDetail(id){
     <div class="pdp-price-row" style="padding:16px 16px 0;">
       <span class="pdp-price">${money(p.price)}</span>
       ${pct > 0 ? `<span class="pcard-was">${money(p.was)}</span>` : ''}
-      <span style="font-weight:700;font-size:0.82rem;margin-left:auto;color:${outOfStock ? 'var(--brick)' : '#2E9E6B'};">${outOfStock ? 'Out of Stock' : 'In Stock'}</span>
+      ${outOfStock ? '<span style="font-weight:700;font-size:0.82rem;margin-left:auto;color:var(--brick);">Out of Stock</span>' : ''}
     </div>
     <h1 class="pdp-name" style="padding:0 16px;">${escapeHtml(p.name)}</h1>
     <div class="pcard-meta" style="padding:0 16px;">★ ${p.rating} · ${p.sold} sold</div>

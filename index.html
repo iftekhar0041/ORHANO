@@ -3604,7 +3604,7 @@ function productCard(p){
         <span class="pcard-price">${money(p.price)}</span>
         <span class="pcard-was">${money(p.was)}</span>
       </div>
-      <div class="pcard-meta">★ ${p.rating} · ${p.sold} sold · ${outOfStock ? `<span style="color:var(--brick);font-weight:700;">Out of Stock</span>` : 'In Stock'}</div>
+      <div class="pcard-meta">★ ${p.rating} · ${p.sold} sold${outOfStock ? ' · <span style="color:var(--brick);font-weight:700;">Out of Stock</span>' : ''}</div>
       ${p.sellerId ? `<button class="pcard-shop ${followed ? 'active' : ''}" data-follow-shop="${p.sellerId}">🏬 ${escapeHtml(p.sellerName || 'Shop')} · ${followed ? 'Following' : 'Follow'}</button>` : ''}
       <button class="pcard-add" data-add="${p.id}" ${outOfStock ? 'disabled style="opacity:.5;cursor:not-allowed;"' : ''}>${outOfStock ? 'Out of Stock' : 'Add to cart'}</button>
     </div>

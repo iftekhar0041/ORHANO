@@ -135,10 +135,15 @@
       productSchema.remove();
     }
   };
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { window.orhanoUpdateSeo('home'); }, { once: true });
-  } else {
-    window.orhanoUpdateSeo('home');
+  // Product routes are server-rendered for crawlers. Do not overwrite their
+  // product-specific metadata with homepage metadata before the catalog loads.
+  const isProductRoute = /^\/product\/[^/]+\/?$/i.test(window.location.pathname || '');
+  if (!isProductRoute) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { window.orhanoUpdateSeo('home'); }, { once: true });
+    } else {
+      window.orhanoUpdateSeo('home');
+    }
   }
 })();
 </script>

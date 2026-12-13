@@ -55,8 +55,13 @@ module.exports = async function handler(req, res) {
       return res.end(html);
     }
     const name = clean(product.name) || 'Product';
-    const description = (clean(product.description) ||
-      ('Buy ' + name + ' online in Bangladesh from ORHANO Seller Centre.')).slice(0, 300);
+    const rawDescription = clean(product.description);
+    const categoryLabel = clean(product.category).replace(/[-_]+/g, ' ');
+    const description = (rawDescription.length > name.length + 24
+      ? rawDescription
+      : 'Buy ' + name + (categoryLabel ? ' in ' + categoryLabel : '') +
+        ' online in Bangladesh at ORHANO Seller Centre. Check product details, current price and availability.')
+      .slice(0, 300);
     const canonical = SITE_URL + '/product/' + encodeURIComponent(String(product.id));
     const image = product.image_url || SITE_URL + '/orhano-original-logo.webp';
     const title = name + ' | Buy Online in Bangladesh | ORHANO Seller Centre';

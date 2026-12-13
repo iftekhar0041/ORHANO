@@ -84,7 +84,7 @@
       ? clean(product.description || (typeof defaultDescription === 'function' ? defaultDescription(product) : 'Shop this product on ORHANO Seller Centre.'))
       : 'Shop products from trusted sellers across Bangladesh at ORHANO Seller Centre. Discover products, compare prices and enjoy convenient online shopping.';
     description = description.slice(0, 300);
-    const shareImage = product && product.image_url ? product.image_url : siteUrl + 'orhano-original-logo.webp';
+    const shareImage = product && (product.imageUrl || product.image_url) ? (product.imageUrl || product.image_url) : siteUrl + 'orhano-original-logo.webp';
     document.title = title;
     setMeta('meta[name="description"]', 'content', description);
     setMeta('meta[name="robots"]', 'content', isPrivate ? 'noindex,nofollow' : (view === 'search' ? 'noindex,follow' : 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1'));
@@ -119,7 +119,7 @@
         description,
         image: product.image_url ? [product.image_url] : undefined,
         sku: product.sku || undefined,
-        category: product.category || undefined,
+        category: product.category || product.cat || undefined,
         offers: {
           '@type': 'Offer',
           url: canonicalUrl,

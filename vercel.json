@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/api/homepage-seo"
+    },
+    {
       "source": "/product/:id",
       "destination": "/api/product?id=:id"
     },

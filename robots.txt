@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://orhano-git-staging-orhano-e295.vercel.app/sitemap.xml

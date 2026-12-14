@@ -5128,7 +5128,7 @@ function renderCart(){
           <strong>Calculating…</strong>
         </div>
       </div>
-      <div class="delivery-explain">Delivery charge is calculated using the seller's pickup location, your delivery area and the total parcel weight. Any applicable COD charge is included in this amount.</div>
+      <div class="delivery-explain">Delivery charge is calculated using the seller's pickup location, your delivery area and the total parcel weight. This shows the standard prepaid delivery charge. If you choose Cash on Delivery at checkout, any COD surcharge will be added there.</div>
       <div class="cart-summary-total"><span>Total payable</span><strong id="cartGrandTotal">—</strong></div>
     </div>
     <div class="cart-summary-action"><button class="checkout-btn" id="checkoutBtn">Proceed to Checkout</button></div>`;
@@ -5147,7 +5147,7 @@ async function refreshCartDeliveryQuote(){
   const items = ids.map(id => ({ product_id: Number(id), quantity: Number(state.cart[id] || 0) })).filter(x => x.quantity > 0);
   out.textContent = 'Calculating delivery charge…';
   const shippingAddress = { label: shipTo.label, full_name: shipTo.full_name, phone: shipTo.phone, division: shipTo.division, district: shipTo.district, upazila: shipTo.upazila || null, area: shipTo.area, address: shipTo.address, landmark: shipTo.landmark };
-  const { data, error } = await sb.rpc('get_delivery_fee_quote', { p_items: items, p_shipping_address: shippingAddress, p_payment_method: 'cod' });
+  const { data, error } = await sb.rpc('get_delivery_fee_quote', { p_items: items, p_shipping_address: shippingAddress, p_payment_method: 'bkash' });
   if (requestId !== cartDeliveryQuoteRequest) return;
   const current = document.getElementById('cartDeliveryPreview');
   if (!current) return;

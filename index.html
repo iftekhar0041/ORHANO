@@ -5500,7 +5500,7 @@ function maskPaymentNumber(value){
   if(digits.length<7) return digits;
   return digits.slice(0,3)+'*****'+digits.slice(-3);
 }
-async function choosePaymentMethod(shipTo){
+async function choosePaymentMethod(shipTo,codAvailable=false){
   const cfg=await readPublicPaymentSettings();
   return new Promise(resolve=>{
     const methods=[
@@ -5509,7 +5509,7 @@ async function choosePaymentMethod(shipTo){
       {id:'nagad',name:'Nagad',sub:cfg.nagad_number?maskPaymentNumber(cfg.nagad_number):'Merchant account setup pending',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/nagad.png',enabled:cfg.nagad_enabled===true && !!String(cfg.nagad_number||'').trim()},
       {id:'rocket',name:'Rocket',sub:cfg.rocket_number?maskPaymentNumber(cfg.rocket_number):'Merchant account setup pending',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/rocket.png',enabled:cfg.rocket_enabled===true && !!String(cfg.rocket_number||'').trim()},
       {id:'installments',name:'Installments',sub:'Not available yet',logoType:'installments',enabled:false},
-      {id:'cod',name:'Cash on Delivery',sub:'Cash on Delivery',logoType:'cod',enabled:cfg.cod_enabled===true}
+      {id:'cod',name:'Cash on Delivery',sub:'Cash on Delivery',logoType:'cod',enabled:codAvailable===true}
     ];
     // Require an explicit buyer selection so tapping bKash/Nagad reveals its instructions.
     let selected=null;
@@ -5589,6 +5589,19 @@ async function checkout(){
   }
   if (items.length === 0) return;
 
+  // COD is available only when every seller represented in this cart has opted in.
+  const cartSellerIds = [...new Set(items.map(it => {
+    const product = PRODUCTS.find(p => String(p.id) === String(it.product_id));
+    return product?.seller_id ? String(product.seller_id) : null;
+  }).filter(Boolean))];
+  let codAvailable = false;
+  if (cartSellerIds.length && cartSellerIds.length === new Set(items.map(it => PRODUCTS.find(p => String(p.id) === String(it.product_id))?.seller_id).filter(Boolean).map(String)).size) {
+    const { data: codRows, error: codLookupError } = await sb.from('seller_cod_settings')
+      .select('seller_id').in('seller_id', cartSellerIds).eq('cod_enabled', true);
+    codAvailable = !codLookupError && new Set((codRows || []).map(row => String(row.seller_id))).size === cartSellerIds.length;
+    if (codLookupError) console.warn('Seller COD preference lookup failed:', codLookupError.message);
+  }
+
   let couponCode = null, couponDiscount = 0;
   const enteredCoupon = window.prompt('Enter coupon code (leave blank to continue without a coupon):');
   if (enteredCoupon === null) return;
@@ -5603,7 +5616,7 @@ async function checkout(){
     if (!Number.isFinite(couponDiscount) || couponDiscount < 0 || couponDiscount > total) { toast('Invalid coupon discount returned.'); return; }
     toast('Coupon applied: you save ' + money(couponDiscount));
   }
-  const paymentMethod = await choosePaymentMethod(shipTo);
+  const paymentMethod = await choosePaymentMethod(shipTo,codAvailable);
   if (paymentMethod === '__edit_shipping__') { showAddressPicker(); return; }
   if (!paymentMethod) return;
   const paymentLabels = { bkash:'bKash', nagad:'Nagad', card:'Credit/Debit Card', rocket:'Rocket', cod:'Cash on Delivery' };
@@ -14586,19 +14599,19 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
 (function(){
  if(window.__orhanoSellerWorkspaceV2)return;window.__orhanoSellerWorkspaceV2=true;
  const $=(q,r=document)=>r.querySelector(q), $$=(q,r=document)=>Array.from(r.querySelectorAll(q));
- const names={dashboard:"Dashboard",orders:"Orders",products:"Products",finance:"Finance",review:"Review",gallery:"Gallery",profile:"Profile",verification:"Business Verification","payment-claim":"Payment Claim","vendor-settlement":"Vendor Settlement"};
+ const names={dashboard:"Dashboard",orders:"Orders",products:"Products",finance:"Finance",review:"Review",gallery:"Gallery",profile:"Profile","payment-settings":"Payment Settings",verification:"Business Verification","payment-claim":"Payment Claim","vendor-settlement":"Vendor Settlement"};
  function mount(){
   const root=$("#view-seller"),body=$("#sellerBody");if(!root||!body||root.dataset.workspaceReady==="2"||body.style.display==="none")return;
   root.dataset.workspaceReady="2";root.classList.add("seller-workspace-active");
   const nav=document.createElement("nav");nav.className="seller-workspace-nav";nav.setAttribute("aria-label","Seller navigation");
   nav.innerHTML='<div class="seller-workspace-brand">ORHANO<small>SELLER CENTRE</small></div><div class="seller-workspace-label">SELLER WORKSPACE</div>'+
-   [["dashboard","▦"],["orders","▤"],["products","▣"],["finance","৳"],["review","☆"],["gallery","▧"],["profile","♙"]].map(([id,ico])=>'<button type="button" data-seller-page="'+id+'"'+(id==="dashboard"?' class="is-active"':'')+'><span aria-hidden="true">'+ico+'</span>'+names[id]+'</button>'+(id==="finance"?'<div class="seller-finance-subwrap"><button type="button" class="seller-finance-sub" data-seller-page="payment-claim">↳ Payment Claim</button><button type="button" class="seller-finance-sub" data-seller-page="vendor-settlement">↳ Vendor Settlement</button></div>':'')).join('')+
+   [["dashboard","▦"],["orders","▤"],["products","▣"],["finance","৳"],["review","☆"],["gallery","▧"],["profile","♙"],["payment-settings","⚙"]].map(([id,ico])=>'<button type="button" data-seller-page="'+id+'"'+(id==="dashboard"?' class="is-active"':'')+'><span aria-hidden="true">'+ico+'</span>'+names[id]+'</button>'+(id==="finance"?'<div class="seller-finance-subwrap"><button type="button" class="seller-finance-sub" data-seller-page="payment-claim">↳ Payment Claim</button><button type="button" class="seller-finance-sub" data-seller-page="vendor-settlement">↳ Vendor Settlement</button></div>':'')).join('')+
    '<div class="seller-nav-account-group"><button type="button" data-seller-page="verification"><span aria-hidden="true">✓</span>Business Verification</button><button type="button" data-seller-logout>⇥ Logout</button></div>';
   const main=document.createElement("div");main.className="seller-workspace-main";
   Object.entries(names).forEach(([id,name])=>{const p=document.createElement("section");p.className="seller-workspace-panel"+(id==="dashboard"?" is-active":"");p.dataset.sellerPanel=id;p.innerHTML='<div class="seller-workspace-heading"><div><h2>'+name+'</h2><p>Manage your ORHANO seller account</p></div>'+(id==="dashboard"?'<button type="button" class="mini-btn" id="sellerWorkspaceExit">Exit</button>':'')+'</div>';main.appendChild(p)});
   root.insertBefore(nav,body);root.insertBefore(main,body);main.appendChild(body);
   const panel=id=>$('[data-seller-panel="'+id+'"]',main);
-  const dashboard=panel("dashboard"),orders=panel("orders"),products=panel("products"),finance=panel("finance"),review=panel("review"),gallery=panel("gallery"),profile=panel("profile"),verify=panel("verification");
+  const dashboard=panel("dashboard"),orders=panel("orders"),products=panel("products"),finance=panel("finance"),review=panel("review"),gallery=panel("gallery"),profile=panel("profile"),paymentSettings=panel("payment-settings"),verify=panel("verification");
   const role=$("#sellerBanner",body),stats=$(".stat-row",body),pickup=$("#sellerPickupManagement",body);
   const heads=$$(".section-head",body),listingHead=heads.find(x=>x.textContent.includes("Your listings")),orderHead=heads.find(x=>x.textContent.trim().startsWith("Orders")),financeHead=heads.find(x=>x.textContent.includes("Earnings & payouts"));
   if(role)dashboard.appendChild(role);if(stats)dashboard.appendChild(stats);
@@ -14619,6 +14632,10 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
   sellerProfileForm.addEventListener("submit",async e=>{e.preventDefault();const user=window.authState?.user;if(!user){if(typeof toast==="function")toast("Sign in first.");return;}const fullName=sellerProfileForm.elements.full_name.value.trim(),shopBio=sellerProfileForm.elements.shop_bio.value.trim();if(fullName.length<2){if(typeof toast==="function")toast("Enter your full name.");return;}const btn=sellerProfileForm.querySelector('button[type="submit"]'),status=profileCard.querySelector("[data-seller-profile-status]");btn.disabled=true;btn.textContent="Saving…";try{const {error}=await window.sb.from("profiles").update({full_name:fullName,shop_bio:shopBio||null}).eq("id",user.id);if(error)throw error;try{await window.sb.auth.updateUser({data:{full_name:fullName}});window.authState.user.user_metadata={...(window.authState.user.user_metadata||{}),full_name:fullName};}catch(metaError){console.warn("Profile metadata sync warning:",metaError);}status.textContent="Profile saved successfully.";if(typeof toast==="function")toast("Seller profile updated.");}catch(err){status.textContent="Save failed: "+(err?.message||err);if(typeof toast==="function")toast("Profile update failed: "+(err?.message||err));}finally{btn.disabled=false;btn.textContent="Save profile";}});
   const profileActions=document.createElement("div");profileActions.className="seller-workspace-actions";profileActions.innerHTML='<p class="seller-workspace-empty"><strong>Shop tools</strong>Update your public shop description or preview your storefront.</p>';
   if(shopBtn){shopBtn.style.display="inline-flex";profileActions.appendChild(shopBtn)}if(msgBtn){msgBtn.style.display="inline-flex";profileActions.appendChild(msgBtn)}profile.appendChild(profileActions);
+  paymentSettings.insertAdjacentHTML("beforeend",'<div class="seller-workspace-empty"><strong>Cash on Delivery</strong>Enable COD only if your shop accepts cash payment at delivery. For a cart containing multiple sellers, COD appears only when every seller has enabled it.</div><form data-seller-cod-form style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px;"><label style="display:flex;align-items:center;gap:9px;font-weight:700;"><input type="checkbox" name="cod_enabled" style="width:18px;height:18px;"> Accept Cash on Delivery</label><button type="submit" class="mini-btn primary">Save COD Setting</button><span data-cod-status class="muted" style="font-size:.78rem;">Loading setting…</span></form>');
+  const codForm=paymentSettings.querySelector("[data-seller-cod-form]");
+  (async()=>{try{const user=window.authState?.user;if(!user)throw new Error("Sign in to manage payment settings.");const {data,error}=await window.sb.from("seller_cod_settings").select("cod_enabled").eq("seller_id",user.id).maybeSingle();if(error)throw error;codForm.elements.cod_enabled.checked=data?.cod_enabled===true;codForm.querySelector("[data-cod-status]").textContent=data?"Your saved COD preference is loaded.":"COD is currently disabled by default.";}catch(err){codForm.querySelector("[data-cod-status]").textContent="Could not load setting: "+(err?.message||err);}})();
+  codForm.addEventListener("submit",async e=>{e.preventDefault();const user=window.authState?.user;if(!user){if(typeof toast==="function")toast("Sign in first.");return;}const btn=codForm.querySelector('button[type="submit"]'),status=codForm.querySelector("[data-cod-status]");btn.disabled=true;btn.textContent="Saving…";try{const {error}=await window.sb.from("seller_cod_settings").upsert({seller_id:user.id,cod_enabled:codForm.elements.cod_enabled.checked,updated_at:new Date().toISOString()},{onConflict:"seller_id"});if(error)throw error;status.textContent=codForm.elements.cod_enabled.checked?"COD enabled for your shop.":"COD disabled for your shop.";if(typeof toast==="function")toast("COD preference saved.");}catch(err){status.textContent="Save failed: "+(err?.message||err);if(typeof toast==="function")toast("Could not save COD setting: "+(err?.message||err));}finally{btn.disabled=false;btn.textContent="Save COD Setting";}});
   verify.insertAdjacentHTML("beforeend",'<div class="seller-workspace-empty"><strong>Business verification</strong>Your seller identity documents and application are reviewed by ORHANO Admin. The verification decision remains controlled by the existing seller approval process. Use your seller application status shown before dashboard access if verification is pending.</div>');
   const claim=panel("payment-claim"),settle=panel("vendor-settlement");
   claim.insertAdjacentHTML("beforeend",'<div class="seller-workspace-empty"><strong>Payment Claim</strong>Payment claim submission is not connected to a seller-specific claim workflow in the current database. No claim will be marked as submitted until that secure workflow is implemented.</div>');

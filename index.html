@@ -7628,7 +7628,32 @@ async function loadAdminPaymentSubmissions(){
   const buyerNames=Object.fromEntries((buyers||[]).map(x=>[x.id,x.full_name]));
   const orderDetails=Object.fromEntries((orders||[]).map(x=>[String(x.id),x]));
   adminPaymentSubmissionsCache=(data||[]).map(x=>({...x,buyer_name:buyerNames[x.user_id]||'Buyer',order_details:orderDetails[String(x.order_id)]||null}));
+
+  // Automatically reject pending manual-payment submissions linked to cancelled orders.
+  // This uses the existing admin RPC; no table/schema/trigger changes are needed.
+  const cancelledPending=adminPaymentSubmissionsCache.filter(x=>
+    x.status==='pending' && String(x.order_details?.status||'').toLowerCase()==='cancelled'
+  );
+  for(const submission of cancelledPending){
+    const rejectionNote='Automatically rejected because the associated order was cancelled. No payment approval was applied.';
+    const {error:rejectError}=await sb.rpc('admin_review_payment_submission',{
+      p_submission_id:submission.id,
+      p_approve:false,
+      p_admin_note:rejectionNote
+    });
+    if(rejectError){
+      console.error('Automatic rejection failed for cancelled order submission:',submission.id,rejectError);
+      submission.auto_reject_error=true;
+    }else{
+      submission.status='rejected';
+      submission.admin_note=rejectionNote;
+      submission.reviewed_at=new Date().toISOString();
+    }
+  }
   renderAdminPaymentSubmissions();
+  if(cancelledPending.some(x=>x.status==='rejected')&&notice){
+    notice.textContent+=' · Cancelled-order submissions automatically rejected';
+  }
 }
 let activePaymentReview = null;
 function renderAdminPaymentSubmissions(){

@@ -5386,7 +5386,7 @@ async function renderOrders(){
       const submission={order_id:orderId,user_id:authState.user.id,payment_method:order.payment_method,transaction_id:txn,sender_number:sender};
       let submitResult;
       if(previouslyRejected.has(String(orderId))){
-        submitResult=await sb.from('payment_submissions').update({...submission,status:'pending',admin_note:null,reviewed_by:null,reviewed_at:null}).eq('order_id',orderId).eq('user_id',authState.user.id).eq('status','rejected').select('id').maybeSingle();
+        submitResult=await sb.rpc('buyer_retry_payment_submission',{p_order_id:orderId,p_sender_number:sender,p_transaction_id:txn});
       }else{
         submitResult=await sb.from('payment_submissions').insert(submission);
       }

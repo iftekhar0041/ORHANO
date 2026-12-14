@@ -14723,21 +14723,22 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
   const sellerPaymentEsc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   let sellerPaymentRows=[];
   function drawSellerPaymentRows(){
+    // Keep the five payment-method cards in the original HTML. Only hydrate their
+    // saved values; replacing innerHTML here previously discarded the static controls.
     sellerPaymentList.style.display="grid";
     sellerPaymentList.style.gridTemplateColumns="repeat(auto-fit,minmax(min(100%,250px),1fr))";
     sellerPaymentList.style.gap="12px";
-    sellerPaymentList.innerHTML=sellerManualMethods.map(m=>{
+    sellerManualMethods.forEach(m=>{
       const row=sellerPaymentRows.find(x=>x.method_code===m.id)||{};
-      const enabled=row.is_enabled===true;
-      const accountLabel=m.id==="bank_transfer"?"Account number":"Receiving number";
-      return `<section style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:9px;">
-        <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:750;"><span>${m.name}</span><span style="display:flex;align-items:center;gap:7px;font-size:.82rem;"><input type="checkbox" data-method-enabled="${m.id}" ${enabled?"checked":""} style="width:18px;height:18px;"> Enable</span></label>
-        <input data-method-account-name="${m.id}" type="text" maxlength="100" placeholder="Account holder name" value="${sellerPaymentEsc(row.account_name||"")}" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);">
-        <input data-method-account-number="${m.id}" type="text" maxlength="100" placeholder="${accountLabel}" value="${sellerPaymentEsc(row.account_number||"")}" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);">
-        <textarea data-method-instructions="${m.id}" maxlength="500" rows="2" placeholder="Buyer instructions (optional)" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);">${sellerPaymentEsc(row.instructions||"")}</textarea>
-        <small class="muted">${m.hint}</small>
-      </section>`;
-    }).join("")+sellerGatewayMethods.map(m=>`<section style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div><strong>${m.name}</strong><small class="muted" style="display:block;margin-top:5px;">Gateway integration required</small></div><label style="display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--ink-soft);"><input type="checkbox" disabled> Unavailable</label></section>`).join("");
+      const enabled=sellerPaymentList.querySelector('[data-method-enabled="'+m.id+'"]');
+      const name=sellerPaymentList.querySelector('[data-method-account-name="'+m.id+'"]');
+      const number=sellerPaymentList.querySelector('[data-method-account-number="'+m.id+'"]');
+      const instructions=sellerPaymentList.querySelector('[data-method-instructions="'+m.id+'"]');
+      if(enabled)enabled.checked=row.is_enabled===true;
+      if(name)name.value=row.account_name||"";
+      if(number)number.value=row.account_number||"";
+      if(instructions)instructions.value=row.instructions||"";
+    });
   }
   // Render the full payment-method list immediately; do not let a slow settings
   // request leave the seller seeing only the separate COD control.
@@ -15184,59 +15185,6 @@ document.addEventListener('click',e=>{if(e.target?.closest('#osrClear')){['osrSe
 </script>
 <script src="/seo-admin.js" defer></script>
 
-<script id="orhano-seller-payment-settings-fallback-v1">
-(function(){
- if(window.__orhanoSellerPaymentFallbackV1)return;
- window.__orhanoSellerPaymentFallbackV1=true;
- const esc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
- const methods=[
-  {id:"bkash",name:"bKash",hint:"Personal / Merchant receiving number"},
-  {id:"nagad",name:"Nagad",hint:"Personal / Merchant receiving number"},
-  {id:"rocket",name:"Rocket",hint:"Rocket receiving number"},
-  {id:"upay",name:"Upay",hint:"Upay receiving number"},
-  {id:"bank_transfer",name:"Bank Transfer",hint:"Bank name and account number"}
- ];
- function mount(){
-  const root=document.querySelector("#view-seller");
-  const main=root?.querySelector(".seller-workspace-main");
-  const nav=root?.querySelector(".seller-workspace-nav");
-  if(!root||!main||!nav)return false;
-  let panel=main.querySelector('[data-seller-panel="payment-settings"]');
-  if(!panel){panel=document.createElement("section");panel.className="seller-workspace-panel";panel.dataset.sellerPanel="payment-settings";main.appendChild(panel);}
-  if(!nav.querySelector('[data-seller-page="payment-settings"]')){
-   const b=document.createElement("button");b.type="button";b.dataset.sellerPage="payment-settings";b.innerHTML='<span aria-hidden="true">⚙</span>Payment Settings';nav.appendChild(b);
-  }
-  nav.addEventListener("click",function(ev){
-   const trigger=ev.target.closest('[data-seller-page="payment-settings"]');
-   if(!trigger)return;
-   ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
-   main.querySelectorAll(".seller-workspace-panel").forEach(el=>el.classList.toggle("is-active",el===panel));
-   nav.querySelectorAll("[data-seller-page]").forEach(el=>{const active=el===trigger;el.classList.toggle("is-active",active);if(active)el.setAttribute("aria-current","page");else el.removeAttribute("aria-current");});
-   root.classList.add("seller-workspace-active");
-   main.scrollIntoView({behavior:"smooth",block:"start"});
-  },true);
-  if(panel.querySelector("[data-seller-payments-form]"))return true;
-  panel.innerHTML='<div class="seller-workspace-heading"><div><h2>Payment Settings</h2><p>Choose how buyers can pay your shop.</p></div></div>'+
-   '<div class="seller-workspace-empty"><strong>Seller Payment Methods</strong>Enable the methods your shop accepts and enter the account details buyers should use.</div>'+
-   '<form data-seller-payments-form style="display:grid;gap:12px;margin-top:12px;"><div data-seller-methods-list style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;"></div><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><button type="submit" class="mini-btn primary">Save Payment Settings</button><span data-payment-status class="muted">Loading settings…</span></div></form>'+
-   '<div class="seller-workspace-empty" style="margin-top:14px;"><strong>Online gateways</strong>SSLCommerz, AamarPay, Pay Station, EPS, ShurjoPay and ZiniPay need secure merchant credentials and gateway integration. They are not switchable until that integration is completed.</div>'+
-   '<div class="seller-workspace-empty" style="margin-top:12px;"><strong>Cash on Delivery</strong>COD remains controlled by the existing seller-level and product-level settings below.</div>'+
-   '<form data-seller-cod-form style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px;"><label style="display:flex;align-items:center;gap:9px;font-weight:700;"><input type="checkbox" name="cod_enabled" style="width:18px;height:18px;"> Accept Cash on Delivery</label><button type="submit" class="mini-btn primary">Save COD Setting</button><span data-cod-status class="muted" style="font-size:.78rem;">Loading setting…</span></form>';
-  const form=panel.querySelector("[data-seller-payments-form]");
-  const list=form.querySelector("[data-seller-methods-list]");
-  const status=form.querySelector("[data-payment-status]");
-  let rows=[];
-  const draw=()=>{list.innerHTML=methods.map(m=>{const x=rows.find(r=>r.method_code===m.id)||{};return '<section style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:9px;"><label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:750;"><strong>'+m.name+'</strong><span><input type="checkbox" data-enabled="'+m.id+'" '+(x.is_enabled===true?'checked':'')+'> Enable</span></label><input data-name="'+m.id+'" maxlength="100" placeholder="Account holder name" value="'+esc(x.account_name||'')+'" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);"><input data-number="'+m.id+'" maxlength="100" placeholder="'+(m.id==="bank_transfer"?"Account number":"Receiving number")+'" value="'+esc(x.account_number||'')+'" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);"><textarea data-instructions="'+m.id+'" maxlength="500" rows="2" placeholder="Buyer instructions (optional)" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);">'+esc(x.instructions||'')+'</textarea><small class="muted">'+m.hint+'</small></section>';}).join("");};
-  (async()=>{try{const u=window.authState?.user;if(!u)throw new Error("Sign in to manage payment settings.");const {data,error}=await window.sb.from("seller_payment_settings").select("payment_methods").eq("seller_id",u.id).maybeSingle();if(error)throw error;const saved=Array.isArray(data?.payment_methods)?data.payment_methods:[];rows=methods.map(m=>{const x=saved.find(v=>v?.method_code===m.id)||{};return {method_code:m.id,is_enabled:x.is_enabled===true,account_name:x.account_name||"",account_number:x.account_number||"",instructions:x.instructions||""};});draw();status.textContent=data?"Saved settings loaded.":"No payment methods enabled yet.";}catch(e){draw();status.textContent="Could not load: "+(e?.message||e);}})();
-  form.addEventListener("submit",async e=>{e.preventDefault();const u=window.authState?.user;if(!u){status.textContent="Sign in first.";return;}const btn=form.querySelector('button[type="submit"]');btn.disabled=true;btn.textContent="Saving…";try{const next=methods.map(m=>({method_code:m.id,is_enabled:form.querySelector('[data-enabled="'+m.id+'"]').checked,account_name:form.querySelector('[data-name="'+m.id+'"]').value.trim(),account_number:form.querySelector('[data-number="'+m.id+'"]').value.trim(),instructions:form.querySelector('[data-instructions="'+m.id+'"]').value.trim()}));for(const x of next)if(x.is_enabled&&!x.account_number)throw new Error("Enter the receiving account for "+methods.find(m=>m.id===x.method_code).name+".");const {error}=await window.sb.from("seller_payment_settings").upsert({seller_id:u.id,payment_methods:next,updated_at:new Date().toISOString()},{onConflict:"seller_id"});if(error)throw error;rows=next;status.textContent="Payment settings saved successfully.";}catch(e2){status.textContent="Save failed: "+(e2?.message||e2);}finally{btn.disabled=false;btn.textContent="Save Payment Settings";}});
-  const cod=panel.querySelector("[data-seller-cod-form]");
-  (async()=>{try{const u=window.authState?.user;if(!u)throw new Error("Sign in first.");const {data,error}=await window.sb.from("seller_cod_settings").select("cod_enabled").eq("seller_id",u.id).maybeSingle();if(error)throw error;cod.elements.cod_enabled.checked=data?.cod_enabled===true;cod.querySelector("[data-cod-status]").textContent=data?"Saved COD preference loaded.":"COD is disabled by default.";}catch(e){cod.querySelector("[data-cod-status]").textContent="Could not load: "+(e?.message||e);}})();
-  cod.addEventListener("submit",async e=>{e.preventDefault();const u=window.authState?.user;if(!u)return;const b=cod.querySelector('button[type="submit"]'),s=cod.querySelector("[data-cod-status]");b.disabled=true;b.textContent="Saving…";try{const {error}=await window.sb.from("seller_cod_settings").upsert({seller_id:u.id,cod_enabled:cod.elements.cod_enabled.checked,updated_at:new Date().toISOString()},{onConflict:"seller_id"});if(error)throw error;s.textContent="COD setting saved.";}catch(e2){s.textContent="Save failed: "+(e2?.message||e2);}finally{b.disabled=false;b.textContent="Save COD Setting";}});
-  return true;
- }
- function boot(){let tries=0;const timer=setInterval(()=>{tries++;if(mount()||tries>40)clearInterval(timer);},500);}
- if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
-})();
-</script>
+
 </body>
 </html>

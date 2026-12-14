@@ -7651,11 +7651,11 @@ function renderAdminPaymentSubmissions(){
         Submitted: ${x.created_at?new Date(x.created_at).toLocaleString():'—'}<br>
         Status: ${escapeHtml(x.status)}${x.admin_note?' · Note: '+escapeHtml(x.admin_note):''}</span>
       </div>
-      ${x.status==='pending'&&!review?`
+      ${x.status==='pending'&&!review&&!['cancelled','returned'].includes(String(x.order_details?.status||'').toLowerCase())?`
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="mini-btn primary" data-payment-submission-approve="${escapeHtml(x.id)}">Approve</button>
           <button type="button" class="mini-btn danger" data-payment-submission-reject="${escapeHtml(x.id)}">Reject</button>
-        </div>`:''}
+        </div>`:x.status==='pending'&&['cancelled','returned'].includes(String(x.order_details?.status||'').toLowerCase())?'<p class="pcard-meta" style="color:#B42318;font-weight:700;">Approval blocked — order is '+escapeHtml(x.order_details.status)+'. Reject this submission if appropriate.</p>':''}
       ${review?`
         <form data-payment-review-form="${escapeHtml(x.id)}" data-review-action="${review.approved?'approve':'reject'}" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--line);border-radius:10px;margin-top:8px;">
           <strong>${review.approved?'Verify payment before approval':'Reason for rejection'} · Order #${escapeHtml(String(x.order_id))}</strong>
@@ -7672,6 +7672,10 @@ function renderAdminPaymentSubmissions(){
 function reviewPaymentSubmission(id,approved){
   const row=adminPaymentSubmissionsCache.find(x=>String(x.id)===String(id));
   if(!row||row.status!=='pending') return;
+  if(approved&&['cancelled','returned'].includes(String(row.order_details?.status||'').toLowerCase())){
+    toast('Payment approval blocked: this order is '+row.order_details.status+'.');
+    return;
+  }
   activePaymentReview={id,approved};
   renderAdminPaymentSubmissions();
   const form=document.querySelector('[data-payment-review-form="'+CSS.escape(String(id))+'"]');
@@ -7695,6 +7699,10 @@ document.addEventListener('submit',async event=>{
   const row=adminPaymentSubmissionsCache.find(x=>String(x.id)===String(id));
   const note=String(new FormData(form).get('admin_note')||'').trim();
   if(!row||row.status!=='pending')return;
+  if(approved&&['cancelled','returned'].includes(String(row.order_details?.status||'').toLowerCase())){
+    toast('Payment approval blocked: this order is '+row.order_details.status+'.');
+    activePaymentReview=null;renderAdminPaymentSubmissions();return;
+  }
   if(!note||(approved&&note.length<15)){toast(approved?'Verification details required (at least 15 characters).':'Rejection reason required.');return;}
   if(approved&&!window.confirm('Have you checked the actual account statement and confirmed that the full order amount was received for Order #'+row.order_id+'?\n\nOnly continue if the money is actually received.'))return;
   if(!approved&&!window.confirm('Reject Transaction ID for Order #'+row.order_id+'?'))return;

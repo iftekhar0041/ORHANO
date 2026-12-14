@@ -11841,6 +11841,8 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
         const isManual=['bkash','nagad','rocket'].includes(V4.payment);
         const transactionId=String(el.querySelector('#v4TransactionId')?.value||'').trim();
         if(!quoteReady||quoteBusy){toast('Please wait while the delivery charge is calculated.');return;}
+        if(isManual&&(transactionId.length<4||transactionId.length>120)){toast('Enter a valid Transaction ID (4–120 characters) before placing the order.');el.querySelector('#v4TransactionId')?.focus();return;}
+        if(!chosen){toast('Please select an available payment method.');return;}
         btn.disabled = true; btn.textContent='Placing order…';
         const shippingAddress = {
           label: address.label, full_name: address.full_name, phone: address.phone,
@@ -11859,7 +11861,6 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
           const orderId=Array.isArray(rpcResult)?rpcResult[0]?.order_id:rpcResult?.order_id;
           if(!orderId) throw new Error('Order response was incomplete. Check My Orders before retrying.');
           if(isManual){
-            if(transactionId.length<4||transactionId.length>120) throw new Error('Enter a valid Transaction ID (4–120 characters) before placing the order.');
             const {error:paymentSubmitError}=await sb.from('payment_submissions').insert({order_id:orderId,user_id:authState.user.id,payment_method:V4.payment,transaction_id:transactionId});
             if(paymentSubmitError){console.error('V4 payment submission failed:',paymentSubmitError);toast('Order #'+orderId+' was created, but Transaction ID submission failed. Contact support and do not place the order again.');closeModal();goto('orders');return;}
           }

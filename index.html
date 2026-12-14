@@ -11909,12 +11909,35 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
 
     const total = items.reduce((s,x) => s + x.p.price*x.qty, 0);
     const paymentConfig = await readPublicPaymentSettings();
+
+    // Buyer checkout must honor each product's COD override, falling back to its seller's shop preference.
+    const checkoutProducts = items.map(item => item.p);
+    const checkoutSellerIds = [...new Set(checkoutProducts.map(product => product?.sellerId ? String(product.sellerId) : null).filter(Boolean))];
+    let buyerCodAvailable = false;
+    if (checkoutProducts.length === items.length && checkoutProducts.every(Boolean) && checkoutProducts.every(product => !!product.sellerId) && checkoutSellerIds.length) {
+      const [{ data: sellerCodRows, error: sellerCodError }, { data: productCodRows, error: productCodError }] = await Promise.all([
+        sb.from('seller_cod_settings').select('seller_id,cod_enabled').in('seller_id', checkoutSellerIds),
+        sb.from('products').select('id,cod_enabled').in('id', [...new Set(checkoutProducts.map(product => product.id))])
+      ]);
+      if (!sellerCodError && !productCodError) {
+        const sellerCodDefaults = new Map((sellerCodRows || []).map(row => [String(row.seller_id), row.cod_enabled === true]));
+        const productCodOverrides = new Map((productCodRows || []).map(row => [String(row.id), row.cod_enabled]));
+        buyerCodAvailable = checkoutProducts.every(product => {
+          const override = productCodOverrides.has(String(product.id)) ? productCodOverrides.get(String(product.id)) : product.codEnabled;
+          return override === null || override === undefined
+            ? sellerCodDefaults.get(String(product.sellerId)) === true
+            : override === true;
+        });
+      } else {
+        console.warn('Buyer checkout COD lookup failed:', sellerCodError?.message || productCodError?.message);
+      }
+    }
     const checkoutMethods = [
       {id:'bkash',label:'bKash',icon:'',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/bkash.png',enabled:paymentConfig.bkash_enabled===true,detail:paymentConfig.bkash_number?'Merchant: '+paymentConfig.bkash_number:'Setup pending'},
       {id:'nagad',label:'Nagad',icon:'',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/nagad.png',enabled:paymentConfig.nagad_enabled===true,detail:paymentConfig.nagad_number?'Merchant: '+paymentConfig.nagad_number:'Setup pending'},
       {id:'card',label:'Credit / Debit Card',icon:'💳',enabled:paymentConfig.card_enabled===true,detail:paymentConfig.card_note||'Gateway setup pending'},
       {id:'rocket',label:'Rocket',icon:'',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/rocket.png',enabled:paymentConfig.rocket_enabled===true,detail:paymentConfig.rocket_number?'Merchant: '+paymentConfig.rocket_number:'Setup pending'},
-      {id:'cod',label:'Cash on Delivery',icon:'💵',enabled:paymentConfig.cod_enabled===true,detail:'Pay when your order arrives'}
+      {id:'cod',label:'Cash on Delivery',icon:'💵',enabled:buyerCodAvailable,detail:'Pay when your order arrives'}
     ].filter(m=>m.enabled);
     if(!checkoutMethods.length){toast('No payment methods are currently available. Please contact support.');return;}
     V4.payment = (checkoutMethods.find(m=>m.id==='cod')||checkoutMethods[0]).id;

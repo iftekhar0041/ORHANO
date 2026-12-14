@@ -3424,6 +3424,7 @@ async function loadProductsFromDB(){
       rating: Number(row.rating),
       sold: row.sold_count,
       sellerId: row.seller_id || null,
+      codEnabled: row.cod_enabled === true ? true : (row.cod_enabled === false ? false : null),
       sellerName: null,
       // Strip the internal [[ORHANO_IMAGES:...]] token (used just above to
       // recover extra photos when there's no image_urls column) so buyers
@@ -5589,18 +5590,30 @@ async function checkout(){
   }
   if (items.length === 0) return;
 
-  // COD is available only when every seller represented in this cart has opted in.
-  const itemSellerIds = items.map(it => {
-    const product = PRODUCTS.find(p => String(p.id) === String(it.product_id));
-    return product?.seller_id ? String(product.seller_id) : null;
-  });
+  // Resolve COD per product: explicit product setting overrides the seller default.
+  // Null means inherit the seller's Payment Settings preference.
+  const cartProducts = items.map(it => PRODUCTS.find(p => String(p.id) === String(it.product_id)));
+  const itemSellerIds = cartProducts.map(p => p?.sellerId ? String(p.sellerId) : null);
   const cartSellerIds = [...new Set(itemSellerIds.filter(Boolean))];
   let codAvailable = false;
-  if (itemSellerIds.length === items.length && itemSellerIds.every(Boolean) && cartSellerIds.length) {
-    const { data: codRows, error: codLookupError } = await sb.from('seller_cod_settings')
-      .select('seller_id').in('seller_id', cartSellerIds).eq('cod_enabled', true);
-    codAvailable = !codLookupError && new Set((codRows || []).map(row => String(row.seller_id))).size === cartSellerIds.length;
-    if (codLookupError) console.warn('Seller COD preference lookup failed:', codLookupError.message);
+  if (cartProducts.length === items.length && cartProducts.every(Boolean) && itemSellerIds.every(Boolean) && cartSellerIds.length) {
+    const [{ data: codRows, error: codLookupError }, { data: productCodRows, error: productCodError }] = await Promise.all([
+      sb.from('seller_cod_settings').select('seller_id,cod_enabled').in('seller_id', cartSellerIds),
+      sb.from('products').select('id,cod_enabled').in('id', [...new Set(cartProducts.map(p => p.id))])
+    ]);
+    if (!codLookupError && !productCodError) {
+      const sellerDefaults = new Map((codRows || []).map(row => [String(row.seller_id), row.cod_enabled === true]));
+      const productOverrides = new Map((productCodRows || []).map(row => [String(row.id), row.cod_enabled]));
+      codAvailable = items.every((item, index) => {
+        const product = cartProducts[index];
+        const override = productOverrides.has(String(product.id)) ? productOverrides.get(String(product.id)) : product.codEnabled;
+        return override === null || override === undefined
+          ? sellerDefaults.get(String(product.sellerId)) === true
+          : override === true;
+      });
+    } else {
+      console.warn('COD preference lookup failed:', codLookupError?.message || productCodError?.message);
+    }
   }
 
   let couponCode = null, couponDiscount = 0;
@@ -11655,6 +11668,11 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
             <div class="v4-field"><label>Stock</label><input id="v4Stock" type="number" min="0" step="1" value="${existing?.stock_quantity ?? 0}"></div>
             <div class="v4-field"><label>Product weight (kg) *</label><input id="v4Weight" type="number" min="0.001" max="1000" step="0.001" required value="${existing?.weight_kg ?? ''}" placeholder="e.g. 0.500"></div>
           </div>
+          <div class="v4-field"><label>Cash on Delivery (COD)</label><select id="v4Cod">
+            <option value="default" ${existing?.cod_enabled == null ? 'selected' : ''}>Default — Follow shop setting</option>
+            <option value="enabled" ${existing?.cod_enabled === true ? 'selected' : ''}>Enable COD for this product</option>
+            <option value="disabled" ${existing?.cod_enabled === false ? 'selected' : ''}>Disable COD for this product</option>
+          </select><small class="v4-note">Default follows your Seller Payment Settings. This product choice overrides the shop default.</small></div>
           <div class="v4-field"><label>Status</label><select id="v4Status">
             <option value="active" ${existing?.is_active !== false ? 'selected' : ''}>Active</option>
             <option value="inactive" ${existing?.is_active === false ? 'selected' : ''}>Inactive</option>
@@ -11797,6 +11815,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
         const payload = {
           name, category, price, was_price: was, stock_quantity: stock,
           weight_kg: weightKg, is_active: isActive,
+          cod_enabled: el.querySelector('#v4Cod').value === 'default' ? null : el.querySelector('#v4Cod').value === 'enabled',
           description: descriptionForSave,
           seller_id: authState.user.id,
           image_url: V4.productImageUrls[0] || null,

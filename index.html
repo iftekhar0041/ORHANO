@@ -8384,23 +8384,40 @@ async function readPublicPaymentSettings(){
   try {
     const stored=typeof data.value==='string'?JSON.parse(data.value):(data.value&&typeof data.value==='object'?data.value:{});
     const cfg={...ORHANO_PAYMENT_DEFAULTS,...stored};
-    // Never advertise a payment option that cannot actually be completed.
-    cfg.card_enabled=false; // Card gateway is not integrated.
-    cfg.bkash_enabled=cfg.bkash_enabled===true && !!String(cfg.bkash_number||'').trim();
-    cfg.nagad_enabled=cfg.nagad_enabled===true && !!String(cfg.nagad_number||'').trim();
-    cfg.rocket_enabled=cfg.rocket_enabled===true && !!String(cfg.rocket_number||'').trim();
-    // Older Admin payment records may store enabled methods in payment_methods
-    // while the legacy cod_enabled flag remains false. Honour an explicitly
-    // enabled Cash on Delivery entry without enabling any unverified MFS gateway.
     const configuredMethods=Array.isArray(cfg.payment_methods)?cfg.payment_methods:[];
-    const hasEnabledCod=configuredMethods.some(method => {
-      if(!method || method.enabled!==true) return false;
-      const type=String(method.payment_type||'').trim().toLowerCase();
-      const provider=String(method.provider||'').trim().toLowerCase();
-      const id=String(method.id||'').trim().toLowerCase();
-      return type.includes('cash on delivery') || provider.includes('cash on delivery') || id==='cod';
-    });
-    cfg.cod_enabled=cfg.cod_enabled===true || hasEnabledCod;
+    // The Admin manager's payment_methods array is the source of truth when present.
+    // Only expose manual MFS methods with a destination account; automatic gateways
+    // remain hidden until their real integration is implemented.
+    if(configuredMethods.length){
+      const normalise=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+      const findManualMethod=provider=>configuredMethods.find(method=>{
+        if(!method || method.enabled!==true || normalise(method.provider)!==provider) return false;
+        const type=String(method.payment_type||'').toLowerCase();
+        return !!String(method.account_number||'').trim()
+          && !/(automatic|api|gateway)/.test(type);
+      });
+      const bkash=findManualMethod('bkash');
+      const nagad=findManualMethod('nagad');
+      const rocket=findManualMethod('rocket');
+      cfg.bkash_enabled=!!bkash; cfg.bkash_number=bkash?.account_number||'';
+      cfg.nagad_enabled=!!nagad; cfg.nagad_number=nagad?.account_number||'';
+      cfg.rocket_enabled=!!rocket; cfg.rocket_number=rocket?.account_number||'';
+      const cod=configuredMethods.some(method=>{
+        if(!method || method.enabled!==true) return false;
+        return normalise(method.provider)==='cashondelivery'
+          || normalise(method.provider)==='cod'
+          || normalise(method.id)==='cod'
+          || normalise(method.payment_type)==='cashondelivery';
+      });
+      cfg.cod_enabled=cod;
+    } else {
+      cfg.bkash_enabled=cfg.bkash_enabled===true && !!String(cfg.bkash_number||'').trim();
+      cfg.nagad_enabled=cfg.nagad_enabled===true && !!String(cfg.nagad_number||'').trim();
+      cfg.rocket_enabled=cfg.rocket_enabled===true && !!String(cfg.rocket_number||'').trim();
+      cfg.cod_enabled=cfg.cod_enabled===true;
+    }
+    // Card gateway is not integrated; never advertise it as available.
+    cfg.card_enabled=false;
     return cfg;
   } catch(e){ console.warn('Payment settings format invalid'); return {...ORHANO_PAYMENT_DEFAULTS}; }
 }

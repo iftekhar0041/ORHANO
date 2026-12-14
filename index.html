@@ -5766,7 +5766,19 @@ async function renderMessages(){
     }
     const STATUS_ICON = { pending:'🕓', processing:'📦', shipped:'🚚', delivered:'✅', cancelled:'❌', returned:'↩️', archived:'🗄️' };
     const STATUS_TEXT = { pending:'Order placed, awaiting payment confirmation', processing:'Order is being prepared', shipped:'Order is on its way', delivered:'Order delivered', cancelled:'Order cancelled', returned:'Order returned', archived:'Order archived' };
-    $('#messagesList').innerHTML = data.map(o => `
+    const orderIds = data.map(o => o.id);
+    const { data: shipmentRows, error: shipmentError } = await sb.from('shipments')
+      .select('order_id, status, tracking_number, courier_reference, shipped_at')
+      .in('order_id', orderIds);
+    if (!isOrdersCurrent()) return;
+    if (shipmentError) console.warn('Buyer order-message tracking lookup failed:', shipmentError.message);
+    const shipmentByOrder = new Map((shipmentRows || []).map(x => [String(x.order_id), x]));
+    $('#messagesList').innerHTML = data.map(o => {
+      const shipment = shipmentByOrder.get(String(o.id));
+      const trackingHtml = shipment && shipment.tracking_number
+        ? '<p style="margin-top:6px;padding:8px 10px;background:#eef8f1;border-radius:8px;color:#176b38;font-weight:700;">🚚 Tracking number: ' + escapeHtml(shipment.tracking_number) + (shipment.courier_reference ? '<br>Courier reference: ' + escapeHtml(shipment.courier_reference) : '') + '</p>'
+        : '';
+      return `
       <div class="msg-card" data-open-order="${o.id}" style="cursor:pointer;">
         <div class="msg-icon">${STATUS_ICON[o.status] || '📦'}</div>
         <div class="msg-body" style="flex:1">
@@ -5774,9 +5786,10 @@ async function renderMessages(){
             <strong>Order #${o.id} — ${money(Number(o.total))}</strong>
             <span class="msg-time">${timeAgo(o.created_at)}</span>
           </div>
-          <p>${STATUS_TEXT[o.status] || o.status}</p>
+          <p>${STATUS_TEXT[o.status] || o.status}</p>${trackingHtml}
         </div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
     return;
   }
   if (state.msgTab === 'alerts') return renderRealAlerts();
@@ -5819,11 +5832,22 @@ async function renderRealAlerts(){
     .select('id, total, status, created_at').eq('user_id', me)
     .order('created_at', { ascending: false }).limit(15);
   if (!isCurrent()) return;
+  const buyerAlertOrderIds = (myOrders || []).map(o => o.id);
+  const { data: alertShipments, error: alertShipmentError } = buyerAlertOrderIds.length
+    ? await sb.from('shipments').select('order_id, status, tracking_number, courier_reference, shipped_at').in('order_id', buyerAlertOrderIds)
+    : { data: [], error: null };
+  if (!isCurrent()) return;
+  if (alertShipmentError) console.warn('Buyer alert tracking lookup failed:', alertShipmentError.message);
+  const alertShipmentByOrder = new Map((alertShipments || []).map(x => [String(x.order_id), x]));
   (myOrders || []).forEach(o => {
+    const shipment = alertShipmentByOrder.get(String(o.id));
+    const trackingText = shipment?.tracking_number
+      ? ' · Tracking number: ' + shipment.tracking_number + (shipment.courier_reference ? ' · Courier reference: ' + shipment.courier_reference : '')
+      : '';
     items.push({
       icon: STATUS_ICON[o.status] || '📦',
       title: `Order #${o.id} — ${money(Number(o.total))}`,
-      body: STATUS_TEXT[o.status] || o.status,
+      body: (STATUS_TEXT[o.status] || o.status) + trackingText,
       ts: o.created_at, unread: seen.orderStatus?.[o.id] !== o.status,
       gotoAttr: `data-goto="orders" data-orderfilter="all"`,
       seenKey: ['orderStatus', o.id, o.status],

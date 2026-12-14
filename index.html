@@ -15193,6 +15193,15 @@ document.addEventListener('click',e=>{if(e.target?.closest('#osrClear')){['osrSe
   if(!nav.querySelector('[data-seller-page="payment-settings"]')){
    const b=document.createElement("button");b.type="button";b.dataset.sellerPage="payment-settings";b.innerHTML='<span aria-hidden="true">⚙</span>Payment Settings';nav.appendChild(b);
   }
+  nav.addEventListener("click",function(ev){
+   const trigger=ev.target.closest('[data-seller-page="payment-settings"]');
+   if(!trigger)return;
+   ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+   main.querySelectorAll(".seller-workspace-panel").forEach(el=>el.classList.toggle("is-active",el===panel));
+   nav.querySelectorAll("[data-seller-page]").forEach(el=>{const active=el===trigger;el.classList.toggle("is-active",active);if(active)el.setAttribute("aria-current","page");else el.removeAttribute("aria-current");});
+   root.classList.add("seller-workspace-active");
+   main.scrollIntoView({behavior:"smooth",block:"start"});
+  },true);
   if(panel.querySelector("[data-seller-payments-form]"))return true;
   panel.innerHTML='<div class="seller-workspace-heading"><div><h2>Payment Settings</h2><p>Choose how buyers can pay your shop.</p></div></div>'+
    '<div class="seller-workspace-empty"><strong>Seller Payment Methods</strong>Enable the methods your shop accepts and enter the account details buyers should use.</div>'+

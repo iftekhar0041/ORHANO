@@ -5383,7 +5383,14 @@ async function renderOrders(){
       if(txn.length<4||txn.length>120){toast('Enter a valid Transaction ID.');return;}
       const button=form.querySelector('button');button.disabled=true;button.textContent='Submitting…';
       const order=manualOrders.find(o=>Number(o.id)===orderId);
-      const {error}=await sb.from('payment_submissions').insert({order_id:orderId,user_id:authState.user.id,payment_method:order.payment_method,transaction_id:txn,sender_number:sender});
+      const submission={order_id:orderId,user_id:authState.user.id,payment_method:order.payment_method,transaction_id:txn,sender_number:sender};
+      let submitResult;
+      if(previouslyRejected.has(String(orderId))){
+        submitResult=await sb.from('payment_submissions').update({...submission,status:'pending',admin_note:null,reviewed_by:null,reviewed_at:null}).eq('order_id',orderId).eq('user_id',authState.user.id).eq('status','rejected').select('id').maybeSingle();
+      }else{
+        submitResult=await sb.from('payment_submissions').insert(submission);
+      }
+      const {error}=submitResult;
       if(error){console.error('Payment details submit failed:',error);toast('Could not submit payment details: '+(String(error.message||'').includes('payment_submissions_method_txn_unique')?'This Transaction ID has already been submitted.':error.message));button.disabled=false;button.textContent='Submit payment details';return;}
       toast('Payment details submitted. Awaiting Admin verification.');await renderOrders();
     }));

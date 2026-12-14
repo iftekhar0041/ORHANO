@@ -8268,7 +8268,8 @@ async function readPublicPaymentSettings(){
   const {data,error}=await sb.from('platform_settings').select('value').eq('key',ORHANO_PAYMENT_SETTINGS_KEY).maybeSingle();
   if(error||!data?.value) return {...ORHANO_PAYMENT_DEFAULTS};
   try {
-    const cfg={...ORHANO_PAYMENT_DEFAULTS,...JSON.parse(data.value)};
+    const stored=typeof data.value==='string'?JSON.parse(data.value):(data.value&&typeof data.value==='object'?data.value:{});
+    const cfg={...ORHANO_PAYMENT_DEFAULTS,...stored};
     // Never advertise a payment option that cannot actually be completed.
     cfg.card_enabled=false; // Card gateway is not integrated.
     cfg.bkash_enabled=cfg.bkash_enabled===true && !!String(cfg.bkash_number||'').trim();
@@ -10397,7 +10398,7 @@ document.addEventListener('click', async e => {
   if (removeBtn) return removeFromCart(Number(removeBtn.dataset.remove));
 
   const checkoutBtn = e.target.closest('#checkoutBtn');
-  if (checkoutBtn) return checkout();
+  if (checkoutBtn) return (typeof window.checkout === 'function' ? window.checkout() : checkout());
 
   const cartDeleteSelectedBtn = e.target.closest('#cartDeleteSelectedBtn');
   if (cartDeleteSelectedBtn) return deleteSelectedFromCart();
@@ -11756,7 +11757,11 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
           ${checkoutMethods.map(m=>`<button type="button" class="${V4.payment===m.id?'active':''}" data-pay="${m.id}">${m.logoUrl?`<img src="${m.logoUrl}" alt="${m.label} logo" loading="lazy" style="width:42px;height:28px;object-fit:contain;vertical-align:middle;margin-right:6px;">`:m.id==='card'?'<span class="card-network-logos"><b>VISA</b><b>MC</b></span>':m.id==='cod'?'💵':m.icon} ${esc(m.label)}</button>`).join('')}
         </div>
         <div class="v4-note" id="v4PaymentDetail" style="margin-top:7px;">${esc(checkoutMethods.find(m=>m.id===V4.payment)?.detail||'')}</div>
-
+        <div id="v4ManualPaymentBox" style="display:none;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fffaf2;">
+          <strong id="v4ManualPaymentTitle"></strong>
+          <p id="v4ManualPaymentInstructions" class="v4-note"></p>
+          <label class="v4-field" id="v4TransactionEntry" style="display:none"><span>Transaction ID</span><input id="v4TransactionId" type="text" maxlength="120" autocomplete="off" placeholder="Enter payment Transaction ID"></label>
+        </div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0;font-size:1.05rem"><strong>Items subtotal</strong><strong>${money(total)}</strong></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0;font-size:.9rem"><span>Delivery charge</span><strong id="v4DeliveryFee">Calculated at checkout</strong></div>
@@ -11853,6 +11858,11 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
           if(rpcErr) throw rpcErr;
           const orderId=Array.isArray(rpcResult)?rpcResult[0]?.order_id:rpcResult?.order_id;
           if(!orderId) throw new Error('Order response was incomplete. Check My Orders before retrying.');
+          if(isManual){
+            if(transactionId.length<4||transactionId.length>120) throw new Error('Enter a valid Transaction ID (4–120 characters) before placing the order.');
+            const {error:paymentSubmitError}=await sb.from('payment_submissions').insert({order_id:orderId,user_id:authState.user.id,payment_method:V4.payment,transaction_id:transactionId});
+            if(paymentSubmitError){console.error('V4 payment submission failed:',paymentSubmitError);toast('Order #'+orderId+' was created, but Transaction ID submission failed. Contact support and do not place the order again.');closeModal();goto('orders');return;}
+          }
           for(const x of items){
             delete state.cart[x.p.id];
             if(authState.user) await removeCartItemFromDB(x.p.id);

@@ -13350,6 +13350,10 @@ async function loadLiveStorefrontPromos(){
     openAdminFullscreen(panel,card.dataset.summaryLabel||'Dashboard details','overview');
   }
   document.addEventListener('click',function(event){
+    // Product Summary is an Orders action, never an Admin sidebar navigation item.
+    // Ignore it before the capture-phase sidebar router can interpret nested markup.
+    const productSummary=event.target?.closest?.('#adminOrderProductSummary');
+    if(productSummary){event.preventDefault();event.stopImmediatePropagation();return;}
     const card=event.target?.closest?.('#adminOverviewMetrics .summary-card-clickable');
     if(card){event.preventDefault();openSummaryCard(card);return;}
     const button=findButton(event);

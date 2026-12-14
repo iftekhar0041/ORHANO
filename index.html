@@ -11425,7 +11425,6 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
       name: existing.name || '',
       category: existing.category || '',
       description: String(existing.description || '').replace(/\s*\[\[ORHANO_IMAGES:.*?\]\]\s*/g, ' ').replace(/\s*\[\[ORHANO_DETAILS:.*?\]\]\s*/g, ' ').trim(),
-      details: (() => { const m = String(existing.description || '').match(/\[\[ORHANO_DETAILS:(.*?)\]\]/); try { return m ? decodeURIComponent(m[1]) : ''; } catch (_) { return ''; } })(),
       images: JSON.stringify(initialImages)
     } : null;
     const knownCats = (typeof CATEGORIES !== 'undefined' ? CATEGORIES : []);
@@ -11463,7 +11462,6 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
           </select></div>
         </div>
       </div>
-      <div class="v4-field"><label>Product Details</label><textarea id="v4Details" rows="5" placeholder="Write detailed product information, features, specifications, materials, usage instructions, etc.">${esc((() => { const m = String(existing?.description || '').match(/\[\[ORHANO_DETAILS:(.*?)\]\]/); try { return m ? decodeURIComponent(m[1]) : ''; } catch (_) { return ''; } })())}</textarea></div>
       <div class="v4-field"><label>Product Description</label><textarea id="v4Desc" rows="4" placeholder="Write a short product description...">${esc(String(existing?.description||'').replace(/\s*\[\[ORHANO_IMAGES:.*?\]\]\s*/g, ' ').replace(/\s*\[\[ORHANO_DETAILS:.*?\]\]\s*/g, ' ').trim())}</textarea></div>
       <p class="v4-note">Select multiple photos at once. The first photo becomes the main product image. Tap a photo to preview it larger.</p>
       <p id="v4Error" style="display:none;color:#D63A2E;font-size:0.82rem;background:#FDEDEB;border:1px solid #F3C3BD;border-radius:8px;padding:8px 10px;margin:6px 0;"></p>
@@ -11543,7 +11541,6 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
         const weightKg = Number(el.querySelector('#v4Weight').value);
         const isActive = el.querySelector('#v4Status').value !== 'inactive';
         const description = el.querySelector('#v4Desc').value.trim();
-        const productDetails = el.querySelector('#v4Details').value.trim();
         if (!name || !category || !(price > 0)) { showError('Name, category and price are required.'); return; }
         if (!(weightKg > 0) || weightKg > 1000) { showError('Enter a valid product shipping weight in kg (greater than 0 and up to 1000 kg).'); return; }
         // NOTE (fix): this used to check only V4.productImageUrls (already-
@@ -11589,13 +11586,13 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
         // (the same encoding the storefront already reads), so image_urls is not sent.
         const plainDescription = String(description || '').replace(/\s*\[\[ORHANO_IMAGES:.*?\]\]\s*/g, ' ').replace(/\s*\[\[ORHANO_DETAILS:.*?\]\]\s*/g, ' ').trim();
         const imageListForSave = (V4.productImageUrls || []).filter(Boolean);
-        const detailsMarker = productDetails ? '[[ORHANO_DETAILS:' + encodeURIComponent(productDetails) + ']]' : '';
-        const descriptionWithImages = [plainDescription, detailsMarker, imageListForSave.length ? '[[ORHANO_IMAGES:' + encodeURIComponent(JSON.stringify(imageListForSave)) + ']]' : ''].filter(Boolean).join('\n\n') || null;
+        // Preserve any existing details data without exposing a Product Details editor.
+        const existingDetailsMarker = existing ? ((String(existing.description || '').match(/\[\[ORHANO_DETAILS:.*?\]\]/) || [])[0] || '') : '';
+        const descriptionWithImages = [plainDescription, existingDetailsMarker, imageListForSave.length ? '[[ORHANO_IMAGES:' + encodeURIComponent(JSON.stringify(imageListForSave)) + ']]' : ''].filter(Boolean).join('\n\n') || null;
         // Price/stock/active-only saves send the stored description unchanged, so the
         // marker is not added to (or re-encoded in) a description that did not change.
         const keepStoredDescription = !!(existing && originalContent
           && plainDescription === originalContent.description
-          && productDetails === originalContent.details
           && JSON.stringify(imageListForSave) === originalContent.images);
         const descriptionForSave = keepStoredDescription ? (existing.description ?? null) : descriptionWithImages;
         const payload = {
@@ -11614,7 +11611,6 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
           || originalContent.name !== name
           || originalContent.category !== category
           || originalContent.description !== (description || '')
-          || originalContent.details !== productDetails
           || originalContent.images !== JSON.stringify((V4.productImageUrls || []).filter(Boolean));
 
         btn.disabled=true; btn.textContent=editing?'Updating…':'Publishing…';

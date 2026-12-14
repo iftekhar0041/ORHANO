@@ -11957,11 +11957,45 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
         console.warn('Buyer checkout COD lookup failed:', sellerCodError?.message || productCodError?.message);
       }
     }
-    const checkoutMethods = [
-      {id:'bkash',label:'bKash',icon:'',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/bkash.png',enabled:paymentConfig.bkash_enabled===true,detail:paymentConfig.bkash_number?'Merchant: '+paymentConfig.bkash_number:'Setup pending'},
-      {id:'nagad',label:'Nagad',icon:'',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/nagad.png',enabled:paymentConfig.nagad_enabled===true,detail:paymentConfig.nagad_number?'Merchant: '+paymentConfig.nagad_number:'Setup pending'},
+    // For a single-seller cart, use that seller's explicitly enabled receiving methods.
+    // Fall back to platform payment settings only when no public seller settings row is available.
+    let sellerCheckoutMethods = null;
+    if (checkoutSellerIds.length === 1) {
+      const { data: publicSellerConfig, error: publicSellerConfigError } = await sb
+        .from('public_seller_payment_settings').select('payment_methods')
+        .eq('seller_id', checkoutSellerIds[0]).maybeSingle();
+      if (!publicSellerConfigError && Array.isArray(publicSellerConfig?.payment_methods)) {
+        sellerCheckoutMethods = new Map(
+          publicSellerConfig.payment_methods
+            .filter(m => m && m.is_enabled === true && String(m.account_number || '').trim())
+            .map(m => [m.method_code, m])
+        );
+      } else if (publicSellerConfigError) {
+        console.warn('Seller checkout payment settings lookup failed:', publicSellerConfigError.message);
+      }
+    }
+    const sellerMethodMeta = [
+      {id:'bkash',label:'bKash',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/bkash.png'},
+      {id:'nagad',label:'Nagad',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/nagad.png'},
+      {id:'rocket',label:'Rocket',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/rocket.png'},
+      {id:'upay',label:'Upay'},
+      {id:'bank_transfer',label:'Bank Transfer'}
+    ];
+    const sellerMethodsForCheckout = sellerCheckoutMethods
+      ? sellerMethodMeta.filter(m => sellerCheckoutMethods.has(m.id)).map(m => {
+          const row = sellerCheckoutMethods.get(m.id);
+          return {...m, enabled:true, accountNumber:String(row.account_number || '').trim(), instructions:String(row.instructions || '').trim(),
+            detail:(row.account_name ? row.account_name + ' · ' : '') + String(row.account_number || '').trim()};
+        })
+      : null;
+    const platformMethodsForCheckout = [
+      {id:'bkash',label:'bKash',icon:'',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/bkash.png',enabled:paymentConfig.bkash_enabled===true,accountNumber:paymentConfig.bkash_number||'',instructions:paymentConfig.instructions||'',detail:paymentConfig.bkash_number?'Merchant: '+paymentConfig.bkash_number:'Setup pending'},
+      {id:'nagad',label:'Nagad',icon:'',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/nagad.png',enabled:paymentConfig.nagad_enabled===true,accountNumber:paymentConfig.nagad_number||'',instructions:paymentConfig.instructions||'',detail:paymentConfig.nagad_number?'Merchant: '+paymentConfig.nagad_number:'Setup pending'},
       {id:'card',label:'Credit / Debit Card',icon:'💳',enabled:paymentConfig.card_enabled===true,detail:paymentConfig.card_note||'Gateway setup pending'},
-      {id:'rocket',label:'Rocket',icon:'',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/rocket.png',enabled:paymentConfig.rocket_enabled===true,detail:paymentConfig.rocket_number?'Merchant: '+paymentConfig.rocket_number:'Setup pending'},
+      {id:'rocket',label:'Rocket',icon:'',logoUrl:'https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/main/logos/png/rocket.png',enabled:paymentConfig.rocket_enabled===true,accountNumber:paymentConfig.rocket_number||'',instructions:paymentConfig.instructions||'',detail:paymentConfig.rocket_number?'Merchant: '+paymentConfig.rocket_number:'Setup pending'}
+    ];
+    const checkoutMethods = [
+      ...(sellerMethodsForCheckout || platformMethodsForCheckout).filter(m=>m.enabled),
       {id:'cod',label:'Cash on Delivery',icon:'💵',enabled:buyerCodAvailable,detail:'Pay when your order arrives'}
     ].filter(m=>m.enabled);
     if(!checkoutMethods.length){toast('No payment methods are currently available. Please contact support.');return;}
@@ -12003,7 +12037,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
       };
       const refreshPaymentUI=()=>{
         const chosen=checkoutMethods.find(m=>m.id===V4.payment);
-        const manual=!!chosen&&['bkash','nagad','rocket'].includes(chosen.id);
+        const manual=!!chosen&&['bkash','nagad','rocket','upay','bank_transfer'].includes(chosen.id);
         const detail=el.querySelector('#v4PaymentDetail');
         if(detail)detail.textContent=chosen?.detail||'';
         const box=el.querySelector('#v4ManualPaymentBox');
@@ -12012,9 +12046,10 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
         if(title)title.textContent=(chosen?.label||'')+' — Send Money';
         const instructions=el.querySelector('#v4ManualPaymentInstructions');
         if(instructions){
-          const number=String(paymentConfig[V4.payment+'_number']||'').trim();
+          const number=String(chosen?.accountNumber||paymentConfig[V4.payment+'_number']||'').trim();
           const amount=quoteReady?money(total+Number(quotedDeliveryFee||0)):'the total shown below';
-          instructions.textContent=manual?'Send '+amount+' to '+number+' using Send Money. Enter the Transaction ID below. '+String(paymentConfig.instructions||''):'';
+          const instructionText=String(chosen?.instructions||paymentConfig.instructions||'').trim();
+          instructions.textContent=manual?'Send '+amount+' to '+number+' using '+(V4.payment==='bank_transfer'?'Bank Transfer':'Send Money')+'. Enter the Transaction ID below. '+instructionText:'';
         }
         const entry=el.querySelector('#v4TransactionEntry');
         if(entry)entry.style.display=manual?'block':'none';
@@ -12062,7 +12097,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
       el.querySelector('#v4PlaceOrder').onclick = async () => {
         const btn = el.querySelector('#v4PlaceOrder');
         const chosen=checkoutMethods.find(m=>m.id===V4.payment);
-        const isManual=['bkash','nagad','rocket'].includes(V4.payment);
+        const isManual=['bkash','nagad','rocket','upay','bank_transfer'].includes(V4.payment);
         const transactionId=String(el.querySelector('#v4TransactionId')?.value||'').trim();
         if(!quoteReady||quoteBusy){toast('Please wait while the delivery charge is calculated.');return;}
         if(isManual&&(transactionId.length<4||transactionId.length>120)){toast('Enter a valid Transaction ID (4–120 characters) before placing the order.');el.querySelector('#v4TransactionId')?.focus();return;}

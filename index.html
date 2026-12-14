@@ -8275,6 +8275,15 @@ async function readPublicPaymentSettings(){
     cfg.bkash_enabled=cfg.bkash_enabled===true && !!String(cfg.bkash_number||'').trim();
     cfg.nagad_enabled=cfg.nagad_enabled===true && !!String(cfg.nagad_number||'').trim();
     cfg.rocket_enabled=cfg.rocket_enabled===true && !!String(cfg.rocket_number||'').trim();
+    // Older Admin payment records may store enabled methods in payment_methods
+    // while the legacy cod_enabled flag remains false. Honour an explicitly
+    // enabled Cash on Delivery entry without enabling any unverified MFS gateway.
+    const configuredMethods=Array.isArray(cfg.payment_methods)?cfg.payment_methods:[];
+    const hasEnabledCod=configuredMethods.some(method =>
+      method && method.enabled===true &&
+      String(method.payment_type||'').trim().toLowerCase()==='cash on delivery'
+    );
+    cfg.cod_enabled=cfg.cod_enabled===true || hasEnabledCod;
     return cfg;
   } catch(e){ console.warn('Payment settings format invalid'); return {...ORHANO_PAYMENT_DEFAULTS}; }
 }

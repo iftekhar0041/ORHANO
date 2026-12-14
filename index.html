@@ -14717,6 +14717,9 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
   const sellerPaymentEsc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   let sellerPaymentRows=[];
   function drawSellerPaymentRows(){
+    sellerPaymentList.style.display="grid";
+    sellerPaymentList.style.gridTemplateColumns="repeat(auto-fit,minmax(min(100%,250px),1fr))";
+    sellerPaymentList.style.gap="12px";
     sellerPaymentList.innerHTML=sellerManualMethods.map(m=>{
       const row=sellerPaymentRows.find(x=>x.method_code===m.id)||{};
       const enabled=row.is_enabled===true;
@@ -14730,6 +14733,10 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
       </section>`;
     }).join("")+sellerGatewayMethods.map(m=>`<section style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div><strong>${m.name}</strong><small class="muted" style="display:block;margin-top:5px;">Gateway integration required</small></div><label style="display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--ink-soft);"><input type="checkbox" disabled> Unavailable</label></section>`).join("");
   }
+  // Render the full payment-method list immediately; do not let a slow settings
+  // request leave the seller seeing only the separate COD control.
+  drawSellerPaymentRows();
+  sellerPaymentStatus.textContent="Loading your saved payment settings…";
   (async()=>{
     try{
       const user=window.authState?.user;if(!user)throw new Error("Sign in to manage payment settings.");

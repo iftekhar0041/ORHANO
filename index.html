@@ -11959,7 +11959,9 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
     }
     // For a single-seller cart, use that seller's explicitly enabled receiving methods.
     // Fall back to platform payment settings only when no public seller settings row is available.
-    let sellerCheckoutMethods = null;
+    // A single-seller checkout must never fall back to platform methods:
+    // an empty map is intentional when the seller has no public methods or the lookup fails.
+    let sellerCheckoutMethods = checkoutSellerIds.length === 1 ? new Map() : null;
     if (checkoutSellerIds.length === 1) {
       const { data: publicSellerConfig, error: publicSellerConfigError } = await sb
         .from('public_seller_payment_settings').select('payment_methods')

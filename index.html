@@ -10505,7 +10505,7 @@ $('#adminUserSearch')?.addEventListener('input', () => renderAdminUsers());
 $('#adminOrderSearch')?.addEventListener('input',()=>{adminOrderCurrentPage=1;renderAdminOrders();});
 $('#adminOrderVendorFilter')?.addEventListener('change',()=>{adminOrderCurrentPage=1;renderAdminOrders();});
 $('#adminOrderStatusTabs')?.addEventListener('click',e=>{const b=e.target.closest('[data-order-status-tab]');if(!b)return;window.orhanoOrderStatusTab=b.dataset.orderStatusTab||'';$('#adminOrderStatusTabs').querySelectorAll('button').forEach(x=>x.classList.toggle('is-active',x===b));adminOrderCurrentPage=1;renderAdminOrders();});
-$('#adminOrderProductSummary')?.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();
+document.addEventListener('click',e=>{const summaryButton=e.target?.closest?.('#adminOrderProductSummary');if(!summaryButton)return;e.preventDefault();e.stopPropagation();
  const q=($('#adminOrderSearch')?.value||'').trim().toLowerCase(),statusTab=window.orhanoOrderStatusTab||'',status=$('#adminOrderStatusFilter')?.value||'',vendor=$('#adminOrderVendorFilter')?.value||'',year=$('#adminOrderYearFilter')?.value||'',month=$('#adminOrderMonthFilter')?.value??'',from=$('#adminOrderDateFrom')?.value||'',to=$('#adminOrderDateTo')?.value||'';
  const hiddenIds=window.adminHiddenOrderIds instanceof Set?window.adminHiddenOrderIds:new Set();
  const products=new Map((adminProductsCache||[]).map(p=>[String(p.id),p]));

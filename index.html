@@ -5630,15 +5630,20 @@ async function checkout(){
     if (!Number.isFinite(couponDiscount) || couponDiscount < 0 || couponDiscount > total) { toast('Invalid coupon discount returned.'); return; }
     toast('Coupon applied: you save ' + money(couponDiscount));
   }
-  // Seller-specific manual payment methods are offered when the cart belongs to one seller.
-  const uniqueCartSellerIds=[...new Set(cartProducts.map(p=>p?.sellerId).filter(Boolean).map(String))];
-  let sellerCheckoutMethods=null;
+  // Single-seller checkout must use only that seller's enabled methods.
+  // Keep a deny-all config on lookup failure; never silently expose platform methods.
+  const uniqueCartSellerIds=[...new Set(cartProducts.map(p=>p?.sellerId||p?.seller_id).filter(Boolean).map(String))];
+  let sellerCheckoutMethods=uniqueCartSellerIds.length===1
+    ? {bkash_enabled:false,nagad_enabled:false,rocket_enabled:false,upay_enabled:false,bank_transfer_enabled:false,
+       bkash_number:'',nagad_number:'',rocket_number:'',upay_number:'',bank_transfer_number:'',instructions:'',instructionsByMethod:{}}
+    : null;
   if(uniqueCartSellerIds.length===1){
     const {data:publicSellerConfig,error:publicSellerConfigError}=await sb.from('public_seller_payment_settings').select('payment_methods').eq('seller_id',uniqueCartSellerIds[0]).maybeSingle();
     if(!publicSellerConfigError&&Array.isArray(publicSellerConfig?.payment_methods)){
-      const active=publicSellerConfig.payment_methods.filter(m=>m&&m.is_enabled===true);
-      sellerCheckoutMethods={instructionsByMethod:{}};
+      const active=publicSellerConfig.payment_methods.filter(m=>m&&m.is_enabled===true&&String(m.account_number||'').trim());
       active.forEach(m=>{sellerCheckoutMethods[m.method_code+'_enabled']=true;sellerCheckoutMethods[m.method_code+'_number']=m.account_number||'';sellerCheckoutMethods.instructionsByMethod[m.method_code]=m.instructions||'';});
+    }else if(publicSellerConfigError){
+      console.warn('Seller payment settings lookup failed; no platform fallback will be shown:',publicSellerConfigError.message);
     }
   }
   const paymentMethod = await choosePaymentMethod(shipTo,codAvailable,sellerCheckoutMethods);

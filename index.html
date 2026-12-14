@@ -13353,7 +13353,7 @@ async function loadLiveStorefrontPromos(){
     // Product Summary is an Orders action, never an Admin sidebar navigation item.
     // Ignore it before the capture-phase sidebar router can interpret nested markup.
     const productSummary=event.target?.closest?.('#adminOrderProductSummary');
-    if(productSummary){event.preventDefault();event.stopImmediatePropagation();return;}
+    if(productSummary){event.preventDefault();return;}
     const card=event.target?.closest?.('#adminOverviewMetrics .summary-card-clickable');
     if(card){event.preventDefault();openSummaryCard(card);return;}
     const button=findButton(event);

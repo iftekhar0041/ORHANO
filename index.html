@@ -14673,7 +14673,85 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
   sellerProfileForm.addEventListener("submit",async e=>{e.preventDefault();const user=window.authState?.user;if(!user){if(typeof toast==="function")toast("Sign in first.");return;}const fullName=sellerProfileForm.elements.full_name.value.trim(),shopBio=sellerProfileForm.elements.shop_bio.value.trim();if(fullName.length<2){if(typeof toast==="function")toast("Enter your full name.");return;}const btn=sellerProfileForm.querySelector('button[type="submit"]'),status=profileCard.querySelector("[data-seller-profile-status]");btn.disabled=true;btn.textContent="Saving…";try{const {error}=await window.sb.from("profiles").update({full_name:fullName,shop_bio:shopBio||null}).eq("id",user.id);if(error)throw error;try{await window.sb.auth.updateUser({data:{full_name:fullName}});window.authState.user.user_metadata={...(window.authState.user.user_metadata||{}),full_name:fullName};}catch(metaError){console.warn("Profile metadata sync warning:",metaError);}status.textContent="Profile saved successfully.";if(typeof toast==="function")toast("Seller profile updated.");}catch(err){status.textContent="Save failed: "+(err?.message||err);if(typeof toast==="function")toast("Profile update failed: "+(err?.message||err));}finally{btn.disabled=false;btn.textContent="Save profile";}});
   const profileActions=document.createElement("div");profileActions.className="seller-workspace-actions";profileActions.innerHTML='<p class="seller-workspace-empty"><strong>Shop tools</strong>Update your public shop description or preview your storefront.</p>';
   if(shopBtn){shopBtn.style.display="inline-flex";profileActions.appendChild(shopBtn)}if(msgBtn){msgBtn.style.display="inline-flex";profileActions.appendChild(msgBtn)}profile.appendChild(profileActions);
-  paymentSettings.insertAdjacentHTML("beforeend",'<div class="seller-workspace-empty"><strong>Cash on Delivery</strong>Enable COD only if your shop accepts cash payment at delivery. For a cart containing multiple sellers, COD appears only when every seller has enabled it.</div><form data-seller-cod-form style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px;"><label style="display:flex;align-items:center;gap:9px;font-weight:700;"><input type="checkbox" name="cod_enabled" style="width:18px;height:18px;"> Accept Cash on Delivery</label><button type="submit" class="mini-btn primary">Save COD Setting</button><span data-cod-status class="muted" style="font-size:.78rem;">Loading setting…</span></form>');
+  paymentSettings.insertAdjacentHTML("beforeend",`
+    <div class="seller-workspace-empty"><strong>Seller Payment Methods</strong>Choose which payment methods your shop accepts. Add your own receiving account details for manual payments. These settings are private to your seller account; only enabled payment instructions are intended for buyer display.</div>
+    <form data-seller-payments-form style="display:grid;gap:12px;margin-top:12px;">
+      <div data-seller-methods-list style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;"></div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;"><button type="submit" class="mini-btn primary">Save Payment Settings</button><span data-payment-status class="muted" style="font-size:.78rem;">Loading settings…</span></div>
+    </form>
+    <div class="seller-workspace-empty" style="margin-top:16px;"><strong>Online payment gateways</strong>SSLCommerz, AamarPay, Pay Station, EPS, ShurjoPay and ZiniPay require merchant onboarding, server-side credentials and a completed gateway integration. They are shown as unavailable until that secure integration is implemented; switching them on here would not process real payments.</div>
+    <div class="seller-workspace-empty" style="margin-top:12px;"><strong>Cash on Delivery (COD)</strong>COD has its own seller and product-level settings. Product-specific COD choices continue to override your shop default.</div>
+    <form data-seller-cod-form style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px;"><label style="display:flex;align-items:center;gap:9px;font-weight:700;"><input type="checkbox" name="cod_enabled" style="width:18px;height:18px;"> Accept Cash on Delivery</label><button type="submit" class="mini-btn primary">Save COD Setting</button><span data-cod-status class="muted" style="font-size:.78rem;">Loading setting…</span></form>
+  `);
+  const sellerPaymentForm=paymentSettings.querySelector("[data-seller-payments-form]");
+  const sellerPaymentList=sellerPaymentForm.querySelector("[data-seller-methods-list]");
+  const sellerPaymentStatus=sellerPaymentForm.querySelector("[data-payment-status]");
+  const sellerManualMethods=[
+    {id:"bkash",name:"bKash",hint:"Personal / Merchant receiving number"},
+    {id:"nagad",name:"Nagad",hint:"Personal / Merchant receiving number"},
+    {id:"rocket",name:"Rocket",hint:"Rocket receiving number"},
+    {id:"upay",name:"Upay",hint:"Upay receiving number"},
+    {id:"bank_transfer",name:"Bank Transfer",hint:"Bank name and account number"}
+  ];
+  const sellerGatewayMethods=[
+    {id:"sslcommerz",name:"SSI Commerz / SSLCommerz"},
+    {id:"aamarpay",name:"AamarPay"},
+    {id:"pay_station",name:"Pay Station"},
+    {id:"eps",name:"EPS"},
+    {id:"shurjopay",name:"ShurjoPay"},
+    {id:"zinipay",name:"ZiniPay"}
+  ];
+  const sellerPaymentEsc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  let sellerPaymentRows=[];
+  function drawSellerPaymentRows(){
+    sellerPaymentList.innerHTML=sellerManualMethods.map(m=>{
+      const row=sellerPaymentRows.find(x=>x.method_code===m.id)||{};
+      const enabled=row.is_enabled===true;
+      const accountLabel=m.id==="bank_transfer"?"Account number":"Receiving number";
+      return `<section style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:9px;">
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:750;"><span>${m.name}</span><span style="display:flex;align-items:center;gap:7px;font-size:.82rem;"><input type="checkbox" data-method-enabled="${m.id}" ${enabled?"checked":""} style="width:18px;height:18px;"> Enable</span></label>
+        <input data-method-account-name="${m.id}" type="text" maxlength="100" placeholder="Account holder name" value="${sellerPaymentEsc(row.account_name||"")}" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);">
+        <input data-method-account-number="${m.id}" type="text" maxlength="100" placeholder="${accountLabel}" value="${sellerPaymentEsc(row.account_number||"")}" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);">
+        <textarea data-method-instructions="${m.id}" maxlength="500" rows="2" placeholder="Buyer instructions (optional)" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);">${sellerPaymentEsc(row.instructions||"")}</textarea>
+        <small class="muted">${m.hint}</small>
+      </section>`;
+    }).join("")+sellerGatewayMethods.map(m=>`<section style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div><strong>${m.name}</strong><small class="muted" style="display:block;margin-top:5px;">Gateway integration required</small></div><label style="display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--ink-soft);"><input type="checkbox" disabled> Unavailable</label></section>`).join("");
+  }
+  (async()=>{
+    try{
+      const user=window.authState?.user;if(!user)throw new Error("Sign in to manage payment settings.");
+      const {data,error}=await window.sb.from("seller_payment_settings").select("payment_methods").eq("seller_id",user.id).maybeSingle();
+      if(error)throw error;
+      const saved=Array.isArray(data?.payment_methods)?data.payment_methods:[];
+      sellerPaymentRows=sellerManualMethods.map(m=>{
+        const row=saved.find(x=>x&&x.method_code===m.id)||{};
+        return {method_code:m.id,is_enabled:row.is_enabled===true,account_name:row.account_name||"",account_number:row.account_number||"",instructions:row.instructions||""};
+      });
+      drawSellerPaymentRows();
+      sellerPaymentStatus.textContent=data?"Your saved payment settings are loaded.":"No manual payment methods enabled yet.";
+    }catch(err){sellerPaymentStatus.textContent="Could not load settings: "+(err?.message||err);drawSellerPaymentRows();}
+  })();
+  sellerPaymentForm.addEventListener("submit",async e=>{
+    e.preventDefault();const user=window.authState?.user;if(!user){if(typeof toast==="function")toast("Sign in first.");return;}
+    const btn=sellerPaymentForm.querySelector('button[type="submit"]');btn.disabled=true;btn.textContent="Saving…";
+    try{
+      const methods=sellerManualMethods.map(m=>({
+        method_code:m.id,
+        is_enabled:sellerPaymentForm.querySelector('[data-method-enabled="'+m.id+'"]').checked,
+        account_name:sellerPaymentForm.querySelector('[data-method-account-name="'+m.id+'"]').value.trim(),
+        account_number:sellerPaymentForm.querySelector('[data-method-account-number="'+m.id+'"]').value.trim(),
+        instructions:sellerPaymentForm.querySelector('[data-method-instructions="'+m.id+'"]').value.trim()
+      }));
+      for(const method of methods){
+        if(method.is_enabled&&!method.account_number){throw new Error("Enter the receiving account for "+sellerManualMethods.find(m=>m.id===method.method_code).name+" before enabling it.");}
+      }
+      const {error}=await window.sb.from("seller_payment_settings").upsert({seller_id:user.id,payment_methods:methods,updated_at:new Date().toISOString()},{onConflict:"seller_id"});
+      if(error)throw error;
+      sellerPaymentRows=methods; sellerPaymentStatus.textContent="Payment settings saved successfully.";
+      if(typeof toast==="function")toast("Seller payment settings saved.");
+    }catch(err){sellerPaymentStatus.textContent="Save failed: "+(err?.message||err);if(typeof toast==="function")toast("Could not save payment settings: "+(err?.message||err));}
+    finally{btn.disabled=false;btn.textContent="Save Payment Settings";}
+  });
   const codForm=paymentSettings.querySelector("[data-seller-cod-form]");
   (async()=>{try{const user=window.authState?.user;if(!user)throw new Error("Sign in to manage payment settings.");const {data,error}=await window.sb.from("seller_cod_settings").select("cod_enabled").eq("seller_id",user.id).maybeSingle();if(error)throw error;codForm.elements.cod_enabled.checked=data?.cod_enabled===true;codForm.querySelector("[data-cod-status]").textContent=data?"Your saved COD preference is loaded.":"COD is currently disabled by default.";}catch(err){codForm.querySelector("[data-cod-status]").textContent="Could not load setting: "+(err?.message||err);}})();
   codForm.addEventListener("submit",async e=>{e.preventDefault();const user=window.authState?.user;if(!user){if(typeof toast==="function")toast("Sign in first.");return;}const btn=codForm.querySelector('button[type="submit"]'),status=codForm.querySelector("[data-cod-status]");btn.disabled=true;btn.textContent="Saving…";try{const {error}=await window.sb.from("seller_cod_settings").upsert({seller_id:user.id,cod_enabled:codForm.elements.cod_enabled.checked,updated_at:new Date().toISOString()},{onConflict:"seller_id"});if(error)throw error;status.textContent=codForm.elements.cod_enabled.checked?"COD enabled for your shop.":"COD disabled for your shop.";if(typeof toast==="function")toast("COD preference saved.");}catch(err){status.textContent="Save failed: "+(err?.message||err);if(typeof toast==="function")toast("Could not save COD setting: "+(err?.message||err));}finally{btn.disabled=false;btn.textContent="Save COD Setting";}});

@@ -5590,12 +5590,13 @@ async function checkout(){
   if (items.length === 0) return;
 
   // COD is available only when every seller represented in this cart has opted in.
-  const cartSellerIds = [...new Set(items.map(it => {
+  const itemSellerIds = items.map(it => {
     const product = PRODUCTS.find(p => String(p.id) === String(it.product_id));
     return product?.seller_id ? String(product.seller_id) : null;
-  }).filter(Boolean))];
+  });
+  const cartSellerIds = [...new Set(itemSellerIds.filter(Boolean))];
   let codAvailable = false;
-  if (cartSellerIds.length && cartSellerIds.length === new Set(items.map(it => PRODUCTS.find(p => String(p.id) === String(it.product_id))?.seller_id).filter(Boolean).map(String)).size) {
+  if (itemSellerIds.length === items.length && itemSellerIds.every(Boolean) && cartSellerIds.length) {
     const { data: codRows, error: codLookupError } = await sb.from('seller_cod_settings')
       .select('seller_id').in('seller_id', cartSellerIds).eq('cod_enabled', true);
     codAvailable = !codLookupError && new Set((codRows || []).map(row => String(row.seller_id))).size === cartSellerIds.length;

@@ -14858,10 +14858,17 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
    const host=review.querySelector(".seller-reviews-list");if(!host)return;
    if(!window.authState?.user){host.textContent="Sign in to view reviews.";return}
    host.textContent="Loading reviews…";
-   const {data,error}=await window.sb.from("reviews").select("id,rating,review_text,created_at,product_id,products!inner(name,seller_id)").eq("products.seller_id",window.authState.user.id).order("created_at",{ascending:false}).limit(100);
+   const {data,error}=await window.sb.from("reviews").select("id,rating,review_text,created_at,product_id,buyer_id,products!inner(name,seller_id)").eq("products.seller_id",window.authState.user.id).order("created_at",{ascending:false}).limit(100);
    if(error){host.textContent="Reviews could not be loaded: "+error.message;return}
    if(!data?.length){host.textContent="No customer reviews yet.";return}
-   host.innerHTML=data.map(r=>'<article class="seller-review-card"><strong>'+String(r.products?.name||"Product").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</strong><div class="seller-review-stars">'+("★".repeat(Math.max(0,Math.min(5,Number(r.rating)||0))))+'</div><p>'+String(r.review_text||"No written comment").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</p><small>'+new Date(r.created_at).toLocaleString()+'</small></article>').join("");
+   const buyerIds=[...new Set(data.map(r=>r.buyer_id).filter(Boolean))];
+   const {data:buyerProfiles,error:buyerError}=buyerIds.length
+    ? await window.sb.from("public_profiles").select("id,full_name").in("id",buyerIds)
+    : {data:[],error:null};
+   if(buyerError)console.warn("Seller review buyer names unavailable:",buyerError);
+   const buyerNames=Object.fromEntries((buyerProfiles||[]).map(p=>[p.id,p.full_name||"Verified buyer"]));
+   const safe=value=>String(value??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+   host.innerHTML=data.map(r=>'<article class="seller-review-card"><strong>'+safe(r.products?.name||"Product")+'</strong><div class="seller-review-stars">'+("★".repeat(Math.max(0,Math.min(5,Number(r.rating)||0))))+'</div><small>Buyer: '+safe(buyerNames[r.buyer_id]||"Verified buyer")+'</small><p>'+safe(r.review_text||"No written comment")+'</p><small>'+new Date(r.created_at).toLocaleString()+'</small></article>').join("");
   }
   review.insertAdjacentHTML("beforeend",'<div class="seller-reviews-list seller-workspace-empty">Loading reviews…</div>');
   const oldActivate=activate;

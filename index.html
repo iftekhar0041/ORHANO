@@ -5522,7 +5522,7 @@ async function choosePaymentMethod(shipTo,codAvailable=false,sellerMethods=null)
       <span class="payment-method-logo">${m.logoUrl?`<img src="${m.logoUrl}" alt="${m.name} logo" loading="lazy">`:m.logoType==='card'?'<span style="font-size:30px;color:#3ba8dc;">▣</span>':m.logoType==='installments'?'<span style="font-size:27px;color:#a8a8a8;">▦</span>':'<span style="font-size:27px;color:#85cce7;">▣</span>'}</span>
       <span class="payment-method-copy"><strong>${m.name}</strong><small>${m.sub}</small></span>
       ${m.enabled?'<span class="payment-method-radio" aria-hidden="true"></span>':'<span class="payment-method-arrow" aria-hidden="true">›</span>'}
-    </button>${selected===m.id&&['bkash','nagad','rocket','upay','bank_transfer'].includes(m.id)?(()=>{const number=String(cfg[m.id+'_number']||'').trim();const instructions=String(cfg.instructions||'').trim();return `<div class="payment-transfer-details" style="background:#fff;border:1px solid #d8e2f2;border-radius:12px;padding:14px 16px;margin:8px 0 14px;color:#202938;"><strong style="display:block;font-size:.95rem;margin-bottom:7px;">${m.name} — Send Money</strong><div style="font-size:.8rem;color:#667085;">Send payment to this personal account number:</div><div style="font-size:1.3rem;font-weight:800;letter-spacing:.04em;color:#172b55;user-select:all;margin:5px 0 9px;">${escapeHtml(number)}</div><div style="font-size:.82rem;line-height:1.55;white-space:pre-line;color:#344054;">${escapeHtml(instructions||'Open '+m.name+', choose Send Money, and send the exact order amount. Keep your Transaction ID.')}</div><div style="font-size:.74rem;color:#8a5a12;background:#fff7e6;padding:9px 10px;border-radius:8px;margin-top:9px;">Use Send Money, not Merchant Payment. Admin will verify your Transaction ID before marking the order paid.</div></div>`})():''}`;
+    </button>${selected===m.id&&['bkash','nagad','rocket','upay','bank_transfer'].includes(m.id)?(()=>{const number=String(cfg[m.id+'_number']||'').trim();const instructions=String(cfg.instructionsByMethod?.[m.id]||cfg.instructions||'').trim();return `<div class="payment-transfer-details" style="background:#fff;border:1px solid #d8e2f2;border-radius:12px;padding:14px 16px;margin:8px 0 14px;color:#202938;"><strong style="display:block;font-size:.95rem;margin-bottom:7px;">${m.name} — Send Money</strong><div style="font-size:.8rem;color:#667085;">Send payment to this personal account number:</div><div style="font-size:1.3rem;font-weight:800;letter-spacing:.04em;color:#172b55;user-select:all;margin:5px 0 9px;">${escapeHtml(number)}</div><div style="font-size:.82rem;line-height:1.55;white-space:pre-line;color:#344054;">${escapeHtml(instructions||'Open '+m.name+', choose Send Money, and send the exact order amount. Keep your Transaction ID.')}</div><div style="font-size:.74rem;color:#8a5a12;background:#fff7e6;padding:9px 10px;border-radius:8px;margin-top:9px;">Use Send Money, not Merchant Payment. Admin will verify your Transaction ID before marking the order paid.</div></div>`})():''}`;
     const draw=()=>{
       backdrop.innerHTML=`
         <section class="payment-picker" role="dialog" aria-modal="true" aria-label="Select payment method">
@@ -5637,8 +5637,8 @@ async function checkout(){
     const {data:publicSellerConfig,error:publicSellerConfigError}=await sb.from('public_seller_payment_settings').select('payment_methods').eq('seller_id',uniqueCartSellerIds[0]).maybeSingle();
     if(!publicSellerConfigError&&Array.isArray(publicSellerConfig?.payment_methods)){
       const active=publicSellerConfig.payment_methods.filter(m=>m&&m.is_enabled===true);
-      sellerCheckoutMethods={instructions:active.map(m=>m.instructions).filter(Boolean).join('\\n'),};
-      active.forEach(m=>{sellerCheckoutMethods[m.method_code+'_enabled']=true;sellerCheckoutMethods[m.method_code+'_number']=m.account_number||'';});
+      sellerCheckoutMethods={instructionsByMethod:{}};
+      active.forEach(m=>{sellerCheckoutMethods[m.method_code+'_enabled']=true;sellerCheckoutMethods[m.method_code+'_number']=m.account_number||'';sellerCheckoutMethods.instructionsByMethod[m.method_code]=m.instructions||'';});
     }
   }
   const paymentMethod = await choosePaymentMethod(shipTo,codAvailable,sellerCheckoutMethods);
@@ -5653,7 +5653,7 @@ async function checkout(){
       toast('This payment method is not configured yet. Please choose Cash on Delivery.');
       return;
     }
-    manualPaymentConfig = { merchantNumber, instructions: String(cfg.instructions || '').trim() };
+    manualPaymentConfig = { merchantNumber, instructions: String(cfg.instructionsByMethod?.[paymentMethod] || cfg.instructions || '').trim() };
   }
 
   try {

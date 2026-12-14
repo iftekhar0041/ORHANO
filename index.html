@@ -5353,7 +5353,10 @@ async function renderOrders(){
     const ids=manualOrders.map(o=>o.id);
     const {data:subs,error:subsErr}=await sb.from('payment_submissions').select('order_id,status').in('order_id',ids);
     if(subsErr)console.warn('Payment submissions lookup failed:',subsErr);
-    const submitted=new Set((subs||[]).map(x=>String(x.order_id)));
+    // Only a currently pending submission locks the form. A rejected submission
+    // must allow the buyer to enter a fresh Transaction ID for the same order.
+    const awaitingReview=new Set((subs||[]).filter(x=>String(x.status||'').toLowerCase()==='pending').map(x=>String(x.order_id)));
+    const previouslyRejected=new Set((subs||[]).filter(x=>String(x.status||'').toLowerCase()==='rejected').map(x=>String(x.order_id)));
     manualOrders.forEach(o=>{
       const card=document.querySelector('#ordersList [data-order-payment="'+Number(o.id)+'"]');
       if(!card)return;
@@ -5361,7 +5364,14 @@ async function renderOrders(){
       const info=card.querySelector('[data-payment-instructions]');
       if(info)info.textContent='Send '+money(Number(o.total||0))+' to '+String(cfg[method+'_number']||'')+' using Send Money. Account holder: MD IFTEKHARUL ALAM. Use Send Money, not Merchant Payment.';
       const form=card.querySelector('[data-payment-submit]');
-      if(form&&submitted.has(String(o.id)))form.innerHTML='<span class="pcard-meta">Transaction ID submitted · Awaiting Admin verification</span>';
+      if(form&&awaitingReview.has(String(o.id)))form.innerHTML='<span class="pcard-meta">Transaction ID submitted · Awaiting Admin verification</span>';
+      else if(form&&previouslyRejected.has(String(o.id))){
+        const retryNote=document.createElement('p');
+        retryNote.className='pcard-meta';
+        retryNote.style.cssText='margin:8px 0 0;color:#B42318;font-weight:700;';
+        retryNote.textContent='Previous Transaction ID was rejected. Please enter a new Transaction ID.';
+        form.parentNode.insertBefore(retryNote,form);
+      }
     });
     document.querySelectorAll('#ordersList form[data-payment-submit]').forEach(form=>form.addEventListener('submit',async event=>{
       event.preventDefault();

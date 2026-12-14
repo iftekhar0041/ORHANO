@@ -5530,7 +5530,7 @@ async function choosePaymentMethod(shipTo,codAvailable=false){
           <div class="payment-picker-section">Recommended method(s)</div>
           ${methods[0].enabled ? option(methods[0]) : ''}
           <div class="payment-picker-section" style="margin-top:32px;">Other Payment Methods</div>
-          ${methods.slice(1).filter(m=>m.enabled || m.id==='cod').map(option).join('')}
+          ${methods.filter(m=>m.id!=='bkash' && (m.enabled || m.id==='cod')).map(option).join('')}
           <div class="payment-picker-trust"><span>✓ Norton Secured</span><span>PCI Security</span><span>Verified by VISA</span><span>Mastercard SecureCode</span></div>
           <button type="button" class="payment-picker-confirm" data-payment-confirm ${selected?'':'disabled style="opacity:.5;cursor:not-allowed"'}>Confirm Selection</button>
         </section>`;
@@ -5590,29 +5590,27 @@ async function checkout(){
   }
   if (items.length === 0) return;
 
-  // Resolve COD per product: explicit product setting overrides the seller default.
-  // Null means inherit the seller's Payment Settings preference.
+  // Resolve COD from the seller preference and the loaded product override.
+  // Product true/false overrides the seller; null inherits the seller default.
   const cartProducts = items.map(it => PRODUCTS.find(p => String(p.id) === String(it.product_id)));
   const itemSellerIds = cartProducts.map(p => p?.sellerId ? String(p.sellerId) : null);
   const cartSellerIds = [...new Set(itemSellerIds.filter(Boolean))];
   let codAvailable = false;
   if (cartProducts.length === items.length && cartProducts.every(Boolean) && itemSellerIds.every(Boolean) && cartSellerIds.length) {
-    const [{ data: codRows, error: codLookupError }, { data: productCodRows, error: productCodError }] = await Promise.all([
-      sb.from('seller_cod_settings').select('seller_id,cod_enabled').in('seller_id', cartSellerIds),
-      sb.from('products').select('id,cod_enabled').in('id', [...new Set(cartProducts.map(p => p.id))])
-    ]);
-    if (!codLookupError && !productCodError) {
+    const { data: codRows, error: codLookupError } = await sb
+      .from('seller_cod_settings')
+      .select('seller_id,cod_enabled')
+      .in('seller_id', cartSellerIds);
+    if (!codLookupError) {
       const sellerDefaults = new Map((codRows || []).map(row => [String(row.seller_id), row.cod_enabled === true]));
-      const productOverrides = new Map((productCodRows || []).map(row => [String(row.id), row.cod_enabled]));
-      codAvailable = items.every((item, index) => {
-        const product = cartProducts[index];
-        const override = productOverrides.has(String(product.id)) ? productOverrides.get(String(product.id)) : product.codEnabled;
+      codAvailable = cartProducts.every(product => {
+        const override = product.codEnabled;
         return override === null || override === undefined
           ? sellerDefaults.get(String(product.sellerId)) === true
           : override === true;
       });
     } else {
-      console.warn('COD preference lookup failed:', codLookupError?.message || productCodError?.message);
+      console.warn('COD seller preference lookup failed:', codLookupError.message);
     }
   }
 

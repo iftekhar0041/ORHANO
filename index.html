@@ -5323,6 +5323,14 @@ async function renderOrders(){
     $('#ordersList').innerHTML = `<p style="padding:16px;color:var(--ink-soft);font-size:0.85rem;">Nothing here right now.</p>`;
     return;
   }
+  const buyerOrderIds = data.map(o => o.id);
+  const [{ data: buyerShipments, error: buyerShipmentsError }, { data: buyerCouriers, error: buyerCouriersError }] = await Promise.all([
+    sb.from('shipments').select('id, order_id, courier_id, status, tracking_number, courier_reference, shipped_at').in('order_id', buyerOrderIds),
+    sb.from('courier_partners').select('id, name')
+  ]);
+  if (buyerShipmentsError) console.warn('Buyer shipment details unavailable:', buyerShipmentsError);
+  if (buyerCouriersError) console.warn('Buyer courier names unavailable:', buyerCouriersError);
+  const buyerCourierById = new Map((buyerCouriers || []).map(c => [String(c.id), c]));
   $('#ordersList').innerHTML = data.map(o => `
     <div class="order-card" data-order-card="${o.id}">
       <div class="order-card-head">
@@ -5346,6 +5354,38 @@ async function renderOrders(){
       ${o.payment_status !== 'paid' ? '<p class="pcard-meta" style="padding:0 12px 8px;margin:0;">Return request করা যাবে। তবে মূল পেমেন্ট/COD টাকা নিশ্চিতভাবে পাওয়া না পর্যন্ত Refund দেওয়া হবে না।</p>' : ''}
       <div class="order-card-head"><button class="mini-btn" data-refund-request="${o.id}" data-refund-amount="${Number(o.total)}">Request return / refund</button></div>` : ''}
     </div>`).join('');
+
+  (buyerShipments || []).forEach(shipment => {
+    const card = document.querySelector('#ordersList [data-order-card="' + Number(shipment.order_id) + '"]');
+    if (!card) return;
+    const panel = document.createElement('div');
+    panel.style.cssText = 'margin:8px 0;padding:11px 12px;background:var(--paper);border:1px solid var(--line);border-radius:10px;';
+    const heading = document.createElement('strong');
+    heading.textContent = 'Delivery tracking';
+    panel.appendChild(heading);
+    const addLine = (label, value, strongValue = false) => {
+      if (!value) return;
+      const line = document.createElement('div');
+      line.style.cssText = 'margin-top:5px;overflow-wrap:anywhere;';
+      const labelNode = document.createElement('strong');
+      labelNode.textContent = label + ': ';
+      line.appendChild(labelNode);
+      const valueNode = document.createElement(strongValue ? 'strong' : 'span');
+      valueNode.textContent = value;
+      line.appendChild(valueNode);
+      panel.appendChild(line);
+    };
+    const courier = buyerCourierById.get(String(shipment.courier_id));
+    addLine('Courier', courier?.name || 'Courier');
+    const shipmentLabels = { pending: 'Pending', picked_up: 'Picked up', in_transit: 'In transit', out_for_delivery: 'Out for delivery', delivered: 'Delivered', returned: 'Returned', cancelled: 'Cancelled' };
+    addLine('Shipment status', shipmentLabels[String(shipment.status || '').toLowerCase()] || String(shipment.status || 'Pending').replace(/_/g, ' '));
+    addLine('Tracking number', shipment.tracking_number, true);
+    addLine('Courier reference', shipment.courier_reference);
+    if (shipment.shipped_at) addLine('Shipped', new Date(shipment.shipped_at).toLocaleString());
+    const statusHeader = card.querySelector('.order-card-head');
+    if (statusHeader) statusHeader.insertAdjacentElement('afterend', panel);
+    else card.prepend(panel);
+  });
 
   const manualOrders=data.filter(o=>['bkash','nagad','rocket'].includes(String(o.payment_method||'').toLowerCase()) && o.payment_status!=='paid');
   if(manualOrders.length){

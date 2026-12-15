@@ -8380,6 +8380,9 @@ async function renderSeller(){
     return;
   }
   const status = await checkSellerStatus();
+  // A Seller render can outlive the navigation that started it. Never let a
+  // stale async response rebuild the Seller workspace after the user has left.
+  if (state.view !== 'seller') return;
   $('#sellerApplyGate').style.display = 'none';
   $('#sellerPendingGate').style.display = 'none';
   $('#sellerBody').style.display = 'none';
@@ -8413,6 +8416,7 @@ async function renderSeller(){
 
   const { data: pendingClosure, error: closureLookupError } = await sb.from('seller_closure_requests')
     .select('id').eq('seller_id', authState.user.id).eq('status', 'pending').maybeSingle();
+  if (state.view !== 'seller') return;
   if (closureLookupError) console.error('Could not check seller closure request:', closureLookupError);
   const closureForm = $('#sellerClosureForm');
   const closurePending = $('#sellerClosurePending');
@@ -8426,6 +8430,7 @@ async function renderSeller(){
   // Explicitly mount Seller navigation after the approved dashboard becomes visible.
   window.__ORHANO_MOUNT_SELLER_WORKSPACE?.();
   await loadSellerProducts();
+  if (state.view !== 'seller') return;
   const catalogValue = sellerProducts.reduce((sum, p) => sum + Number(p.price), 0);
   $('#sellerSales').textContent = money(catalogValue);
   $('#sellerProducts').textContent = sellerProducts.length;
@@ -15109,7 +15114,7 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
   // just-exited dashboard underneath the Account/Profile screen.
   $("#sellerWorkspaceExit",main)?.addEventListener("click",e=>{
    e.preventDefault();e.stopPropagation();
-   root.classList.remove("seller-nav-open");
+   root.classList.remove("seller-nav-open","seller-workspace-active");
    nav.classList.remove("finance-expanded");
    if(typeof history!=="undefined"&&typeof history.replaceState==="function"){
     history.replaceState({orhano:true,type:"view",view:"account"}, "", window.location.href);

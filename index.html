@@ -7107,6 +7107,21 @@ async function initAuth(){
     const providerSignIn = _event === 'SIGNED_IN' ? consumeProviderSignIn() : null;
     const providerGuestCart = providerSignIn ? { ...((providerSignIn.cart) || state.cart || {}) } : null;
     authState.user = session ? session.user : null;
+    // Clear user-scoped in-memory data whenever Supabase ends the session
+    // (including expiry or remote sign-out), not only when the Logout button is used.
+    if (_event === 'SIGNED_OUT') {
+      state.cart = {};
+      state.wishlist = new Set();
+      state.followedShops = new Set();
+      userAddresses = [];
+      state.selectedAddressId = null;
+      unsubscribeChatRealtime();
+      hasUnreadChat = false;
+      renderCartBadge();
+      updateMsgDot();
+      refreshProductCards();
+      if (state.view === 'cart') renderCart();
+    }
     const user = authState.user;
     setTimeout(async () => {
       if (authState.user?.id !== user?.id) return;

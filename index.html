@@ -14951,7 +14951,7 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
  const $=(q,r=document)=>r.querySelector(q), $$=(q,r=document)=>Array.from(r.querySelectorAll(q));
  const names={dashboard:"Dashboard",orders:"Orders",products:"Products",finance:"Finance",review:"Review",gallery:"Gallery",profile:"Profile","payment-settings":"Payment Settings",verification:"Business Verification","payment-claim":"Payment Claim","vendor-settlement":"Vendor Settlement"};
  function mount(){
-  const root=$("#view-seller"),body=$("#sellerBody");if(!root||!body||root.dataset.workspaceReady==="2"||body.style.display==="none")return;
+  const root=$("#view-seller"),body=$("#sellerBody");if(!root||!body||root.dataset.workspaceReady==="2"||root.dataset.workspaceError||body.style.display==="none")return;
   root.classList.add("seller-workspace-active");
   const nav=document.createElement("nav");nav.className="seller-workspace-nav";nav.setAttribute("aria-label","Seller navigation");
   nav.innerHTML='<div class="seller-workspace-brand">ORHANO<small>SELLER CENTRE</small></div>'+
@@ -15126,7 +15126,28 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
   root.dataset.workspaceReady="2";
   const obs=new MutationObserver(()=>{if(root.classList.contains("active")&&body.style.display!=="none")root.classList.add("seller-workspace-active")});obs.observe(root,{attributes:true,attributeFilter:["class"]});
  }
- window.__ORHANO_MOUNT_SELLER_WORKSPACE=()=>{const root=$("#view-seller"),body=$("#sellerBody");if(!root||!body||body.style.display==="none")return;try{mount()}catch(error){console.error("ORHANO Seller sidebar mount failed:",error)}};
+ window.__ORHANO_MOUNT_SELLER_WORKSPACE=()=>{
+  const root=$("#view-seller"),body=$("#sellerBody");
+  if(!root||!body||body.style.display==="none"||root.dataset.workspaceReady==="2"||root.dataset.workspaceError)return;
+  try{mount()}
+  catch(error){
+   console.error("ORHANO Seller workspace mount failed:",error);
+   root.dataset.workspaceError=String(error?.stack||error?.message||error||"Unknown mount error");
+   // Roll back only workspace scaffolding created by this mount attempt. Keep the
+   // existing seller body and its original controls available; stop retry storms.
+   try{
+    const partialMain=root.querySelector(".seller-workspace-main");
+    if(partialMain?.contains(body))root.appendChild(body);
+    root.querySelectorAll(":scope > .seller-workspace-nav,:scope > .seller-mobile-nav-toggle,:scope > .seller-mobile-nav-backdrop,:scope > .seller-workspace-main").forEach(node=>node.remove());
+    root.classList.remove("seller-workspace-active","seller-nav-open");
+    const notice=document.createElement("div");
+    notice.setAttribute("role","alert");
+    notice.style.cssText="margin:12px;padding:12px 14px;border:1px solid #d97706;border-radius:10px;background:#fff7ed;color:#7c2d12;font:600 13px/1.5 system-ui,sans-serif;overflow-wrap:anywhere;";
+    notice.textContent="Seller dashboard could not finish loading. The page has been kept responsive and the error was recorded for diagnosis: "+String(error?.message||error||"Unknown error");
+    root.insertBefore(notice,root.firstChild);
+   }catch(rollbackError){console.error("ORHANO Seller workspace rollback failed:",rollbackError);}
+  }
+ };
  function boot(){let observer=null;const tryMount=()=>{window.__ORHANO_MOUNT_SELLER_WORKSPACE?.();const root=$("#view-seller");if(root?.dataset.workspaceReady==="2"&&root.querySelector(".seller-mobile-nav-toggle")&&root.querySelector(".seller-workspace-nav")){observer?.disconnect();observer=null}};const start=()=>{tryMount();if(!observer&&document.documentElement){observer=new MutationObserver(tryMount);observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["style"]})}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start()}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 })();

@@ -1,8 +1,8 @@
 // Server-render product metadata for crawlers and link previews.
 const fs = require('fs');
 const path = require('path');
-const SITE_URL = String(process.env.ORHANO_SITE_URL || '').trim().replace(/\\/+$/, '');
-const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim().replace(/\\/+$/, '');
+const SITE_URL = String(process.env.ORHANO_SITE_URL || '').trim().replace(/\/+$/, '');
+const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
 const SUPABASE_ANON_KEY = String(process.env.SUPABASE_ANON_KEY || '').trim();
 
 function esc(value) {
@@ -28,6 +28,7 @@ module.exports = async function handler(req, res) {
   }
   let html;
   try {
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SITE_URL) throw new Error('Supabase environment configuration is incomplete');
     html = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
   } catch (error) {
     console.error('[ORHANO product SEO] index read failed:', error.message);

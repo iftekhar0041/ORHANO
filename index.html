@@ -15081,7 +15081,7 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
   const galleryHost=document.createElement("div");galleryHost.className="seller-gallery-grid seller-workspace-empty";galleryHost.textContent="Your product images appear in Products. Gallery management will be enabled when a seller-owned gallery data source is available.";gallery.appendChild(galleryHost);
   const obs=new MutationObserver(()=>{if(root.classList.contains("active")&&body.style.display!=="none")root.classList.add("seller-workspace-active")});obs.observe(root,{attributes:true,attributeFilter:["class"]});
  }
- function boot(){const root=$("#view-seller"),body=$("#sellerBody");if(!root||!body)return;const tryMount=()=>{if(body.style.display!=="none")mount()};tryMount();new MutationObserver(tryMount).observe(body,{attributes:true,attributeFilter:["style"]})}
+ function boot(){let observer=null;const tryMount=()=>{const root=$("#view-seller"),body=$("#sellerBody");if(!root||!body||body.style.display==="none")return;try{mount()}catch(error){console.error("ORHANO Seller sidebar mount failed:",error);return}if(root.dataset.workspaceReady==="2"&&root.querySelector(".seller-mobile-nav-toggle")&&root.querySelector(".seller-workspace-nav")){observer?.disconnect();observer=null}};const start=()=>{tryMount();if(!observer&&document.documentElement){observer=new MutationObserver(tryMount);observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["style"]})}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start()}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 })();
 </script>

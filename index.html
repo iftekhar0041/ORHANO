@@ -15960,5 +15960,42 @@ img,video,canvas,svg{max-width:100%}
 #view-seller[hidden]{display:none!important}
 </style>
 </style>
+
+<style id="orhano-shop-sidebar-compact-v1">
+/* Keep the Shop category rail narrow and anchored on the left; never let it become a full-width panel. */
+#view-shop .shop-layout{
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+  align-items:flex-start!important;width:100%!important;min-width:0!important;gap:8px!important;
+}
+#view-shop .shop-sidebar{
+  position:sticky!important;top:70px!important;align-self:flex-start!important;
+  flex:0 0 168px!important;width:168px!important;min-width:168px!important;max-width:168px!important;
+  height:auto!important;min-height:0!important;max-height:calc(100dvh - 150px)!important;
+  overflow-x:hidden!important;overflow-y:auto!important;border-radius:0 10px 10px 0!important;
+}
+#view-shop .shop-content{
+  flex:1 1 0!important;width:0!important;min-width:0!important;
+  max-width:calc(100% - 176px)!important;
+}
+#view-shop .shop-cat-btn{box-sizing:border-box!important;width:100%!important;min-width:0!important;}
+@media (max-width:900px),(max-device-width:900px){
+  #view-shop .shop-sidebar{
+    flex:0 0 82px!important;width:82px!important;min-width:82px!important;max-width:82px!important;
+    top:58px!important;max-height:calc(100dvh - 140px)!important;
+  }
+  #view-shop .shop-cat-btn{
+    display:flex!important;flex-direction:column!important;align-items:center!important;
+    justify-content:center!important;gap:5px!important;padding:9px 3px!important;text-align:center!important;
+  }
+  #view-shop .shop-cat-icon{width:30px!important;height:30px!important;flex:0 0 30px!important;font-size:1rem!important;}
+  #view-shop .shop-cat-btn span:last-child{font-size:.57rem!important;line-height:1.15!important;overflow-wrap:anywhere!important;}
+  #view-shop .shop-content{max-width:calc(100% - 90px)!important;padding:10px 7px!important;}
+}
+@media (max-width:380px),(max-device-width:380px){
+  #view-shop .shop-sidebar{flex-basis:76px!important;width:76px!important;min-width:76px!important;max-width:76px!important;}
+  #view-shop .shop-content{max-width:calc(100% - 84px)!important;padding-left:5px!important;padding-right:5px!important;}
+}
+</style>
+
 </body>
 </html>

@@ -8454,7 +8454,10 @@ async function renderSeller(){
   // left the stat stuck on '—' forever. renderSellerV4() (V4 upgrade layer)
   // now re-runs here too, every time the dashboard renders.
   if (state.view === 'seller' && window.ORHANO_V4 && typeof window.ORHANO_V4.renderSellerV4 === 'function') {
-    try { await window.ORHANO_V4.renderSellerV4(); } catch (_) {}
+    // Keep the Seller screen responsive: order history is secondary data and
+    // must not hold the main dashboard render open while Supabase responds.
+    Promise.resolve().then(() => window.ORHANO_V4.renderSellerV4())
+      .catch(error => console.warn('Seller order panel load deferred:', error));
   }
 }
 
@@ -12755,13 +12758,29 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
     await loadSellerFinance();
   });
   const originalSellerRender = window.renderSeller;
+  let sellerFinanceLastLoadAt = 0;
   if (typeof originalSellerRender==='function') {
     window.renderSeller=async function(...args) {
       const result=await originalSellerRender.apply(this,args);
-      await loadSellerFinance();
+      // Finance is loaded in the background and rate-limited; slow finance
+      // queries must never block opening or using the Seller dashboard.
+      if (state.view==='seller' && Date.now()-sellerFinanceLastLoadAt>15000) {
+        sellerFinanceLastLoadAt=Date.now();
+        Promise.resolve().then(loadSellerFinance)
+          .catch(error => console.warn('Seller finance panel load deferred:', error));
+      }
       return result;
     };
   }
+  document.addEventListener('click',event=>{
+    if(event.target.closest('#view-seller [data-seller-page="finance"]')) {
+      if(state.view==='seller') {
+        sellerFinanceLastLoadAt=Date.now();
+        Promise.resolve().then(loadSellerFinance)
+          .catch(error => console.warn('Seller finance panel load failed:', error));
+      }
+    }
+  });
 
   // Admin finance workflows: persistent commission ledger, payout tracking,
   // and refund-request review. All data is read from Supabase, never localStorage.

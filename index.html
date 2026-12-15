@@ -15924,6 +15924,12 @@ img,video,canvas,svg{max-width:100%}
   #view-seller.seller-workspace-active{grid-template-columns:minmax(142px,43vw) minmax(0,1fr)!important}
 }
 </style>
+
+<style id="orhano-seller-view-exit-visibility-fix">
+/* Seller workspace uses display:grid!important at responsive breakpoints.
+   Hide it explicitly whenever navigation has left the Seller view. */
+#view-seller.view:not(.active){display:none!important}
+</style>
 </style>
 </body>
 </html>

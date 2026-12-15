@@ -15104,7 +15104,23 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
    const sellerLogout=nav.querySelector("[data-seller-logout]");
    sellerLogout?.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();sellerLogout.disabled=true;sellerLogout.setAttribute("aria-busy","true");try{await handleSignOut()}catch(error){console.error("Seller logout failed:",error);sellerLogout.disabled=false;sellerLogout.removeAttribute("aria-busy");if(typeof toast==="function")toast("Logout failed. Please try again.");}});
   quick.addEventListener("click",e=>{const b=e.target.closest("[data-quick]");if(b)activate(b.dataset.quick)});
-  $("#sellerWorkspaceExit",main)?.addEventListener("click",()=>{const b=$('[data-goto="account"]',root);if(b)b.click();else if(typeof goto==="function")goto("account")});
+  // Exit the Seller workspace through the app router directly. The old synthetic
+  // click on the legacy hidden Exit button re-entered document-level delegated
+  // navigation and could leave the Seller view visually active under Account.
+  $("#sellerWorkspaceExit",main)?.addEventListener("click",e=>{
+   e.preventDefault();e.stopPropagation();
+   root.classList.remove("seller-nav-open");
+   nav.classList.remove("finance-expanded");
+   if(typeof goto==="function")goto("account");
+   else if(typeof showView==="function")showView("account");
+   // Enforce one active top-level view after the transition; preserve the
+   // mounted Seller workspace so reopening it does not rebuild or lose state.
+   root.classList.remove("active");
+   const accountView=$("#view-account");
+   if(accountView)accountView.classList.add("active");
+   $(".view").forEach(view=>{if(view!==accountView)view.classList.remove("active")});
+   window.scrollTo({top:0,behavior:"auto"});
+  });
   async function loadSellerReviews(){
    const host=review.querySelector(".seller-reviews-list");if(!host)return;
    if(!window.authState?.user){host.textContent="Sign in to view reviews.";return}

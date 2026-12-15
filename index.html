@@ -5364,7 +5364,7 @@ async function renderOrders(){
       }).join('')}
       <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:2px 0;">
         <div style="display:block;font-size:.72rem;line-height:1.7;color:var(--ink-soft);white-space:normal;overflow:visible;word-break:normal;">
-          ${o.created_at ? `তারিখ: ${new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", day: "2-digit", month: "short", year: "numeric" }).format(new Date(o.created_at))}<br><strong style="display:inline;font-size:.78rem;color:var(--ink);font-weight:700;">সময়: ${new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h12" }).format(new Date(o.created_at))} (বাংলাদেশ সময়)</strong>` : "তারিখ ও সময় পাওয়া যায়নি"}
+          ${o.created_at ? `<strong style="display:block;font-size:.72rem;color:var(--ink-soft);font-weight:600;">Date - ${new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", day: "2-digit", month: "short", year: "numeric" }).format(new Date(o.created_at))}</strong><strong style="display:block;font-size:.78rem;color:var(--ink);font-weight:700;">Time - ${new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h12" }).format(new Date(o.created_at))}</strong>` : "Date and time unavailable"}
         </div>
         <strong style="justify-self:end;white-space:nowrap;">${money(Number(o.total))}</strong>
       </div>

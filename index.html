@@ -15154,7 +15154,7 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
    }catch(rollbackError){console.error("ORHANO Seller workspace rollback failed:",rollbackError);}
   }
  };
- function boot(){let observer=null;const tryMount=()=>{window.__ORHANO_MOUNT_SELLER_WORKSPACE?.();const root=$("#view-seller");if(root?.dataset.workspaceReady==="2"&&root.querySelector(".seller-mobile-nav-toggle")&&root.querySelector(".seller-workspace-nav")){observer?.disconnect();observer=null}};const start=()=>{tryMount();if(!observer&&document.documentElement){observer=new MutationObserver(tryMount);observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["style"]})}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start()}
+ function boot(){let observer=null;const tryMount=()=>{window.__ORHANO_MOUNT_SELLER_WORKSPACE?.();const root=$("#view-seller");if(root?.dataset.workspaceError||(root?.dataset.workspaceReady==="2"&&root.querySelector(".seller-mobile-nav-toggle")&&root.querySelector(".seller-workspace-nav"))){observer?.disconnect();observer=null}};const start=()=>{tryMount();if(!observer&&document.documentElement){observer=new MutationObserver(tryMount);observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["style"]})}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start()}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 })();
 </script>

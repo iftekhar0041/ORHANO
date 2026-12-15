@@ -15835,26 +15835,36 @@ img,video,canvas,svg{max-width:100%}
 </style>
 </style>
 <style id="orhano-seller-no-three-dot-menu-final">
-/* Final override: no mobile drawer trigger; Seller navigation remains visible and usable. */
+/* Three-dot drawer removed; retain a vertical, always-visible Seller navigation on mobile. */
 #view-seller .seller-mobile-nav-toggle,#view-seller .seller-mobile-nav-backdrop{display:none!important}
 @media(max-width:899px),(max-device-width:899px){
  #view-seller.seller-workspace-active{padding:0 0 76px!important}
  #view-seller .seller-workspace-nav{
   position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
   width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;
-  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;
-  overflow-x:auto!important;overflow-y:hidden!important;transform:none!important;visibility:visible!important;
-  background:#171717!important;box-shadow:none!important;border-radius:0!important;
+  display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important;
+  gap:5px!important;padding:14px 12px!important;overflow:visible!important;transform:none!important;visibility:visible!important;
+  background:#171717!important;color:#fff!important;box-shadow:none!important;border-radius:0!important;
  }
- #view-seller .seller-workspace-nav .seller-nav-spacer,
+ #view-seller .seller-workspace-nav .seller-nav-spacer{display:none!important;min-height:0!important}
  #view-seller .seller-workspace-nav .seller-workspace-brand,
- #view-seller .seller-workspace-nav .seller-workspace-label{display:none!important}
+ #view-seller .seller-workspace-nav .seller-workspace-label{display:block!important;flex:0 0 auto!important}
  #view-seller .seller-workspace-nav>button{
-  display:flex!important;flex:0 0 auto!important;width:max-content!important;min-width:max-content!important;
-  min-height:40px!important;white-space:nowrap!important;padding:8px 10px!important;
+  display:flex!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  min-height:42px!important;white-space:normal!important;padding:10px 12px!important;justify-content:flex-start!important;text-align:left!important;
  }
- #view-seller .seller-nav-account-group{display:flex!important;flex:0 0 auto!important;flex-direction:row!important;width:max-content!important;min-width:max-content!important;margin:0!important;padding:0!important}
- #view-seller .seller-nav-account-group button{width:max-content!important;min-width:max-content!important;white-space:nowrap!important}
+ #view-seller .seller-finance-subwrap{
+  display:none!important;position:static!important;flex:0 0 auto!important;flex-direction:column!important;
+  width:auto!important;max-width:100%!important;gap:3px!important;margin:0 0 5px 18px!important;padding:0 0 0 8px!important;
+  overflow:visible!important;border-left:1px solid #555!important;
+ }
+ #view-seller .seller-workspace-nav.finance-expanded .seller-finance-subwrap{display:flex!important}
+ #view-seller .seller-workspace-nav .seller-finance-sub{display:flex!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;white-space:normal!important}
+ #view-seller .seller-nav-account-group{
+  display:flex!important;flex:0 0 auto!important;flex-direction:column!important;align-items:stretch!important;
+  width:100%!important;min-width:0!important;gap:5px!important;margin:0!important;padding:10px 0 0!important;border-top:1px solid #383838!important;
+ }
+ #view-seller .seller-nav-account-group button{display:flex!important;width:100%!important;min-width:0!important;white-space:normal!important}
  #view-seller .seller-workspace-main{width:100%!important;max-width:100%!important;min-width:0!important;padding:14px 10px!important}
 }
 </style>

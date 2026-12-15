@@ -6099,7 +6099,7 @@ function showView(view, productId){
   // Keep the active class and the native hidden state in sync. Seller has
   // responsive grid rules; an explicit hidden state prevents those layout
   // rules from leaving its dashboard visible behind Account/Profile.
-  $('.view').forEach(v => {
+  $$('.view').forEach(v => {
     const isTarget = v === target;
     v.classList.toggle('active', isTarget);
     v.hidden = !isTarget;

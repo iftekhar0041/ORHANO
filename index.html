@@ -51,7 +51,7 @@
 </script>
 <script>
 (function () {
-  const siteUrl = 'https://orhano-git-staging-orhano-e295.vercel.app/';
+  const siteUrl = (window.ORHANO_RUNTIME_CONFIG && window.ORHANO_RUNTIME_CONFIG.siteUrl) || '/';
   const privateViews = new Set([
     'admin', 'admin-gate', 'seller', 'account', 'settings', 'cart',
     'orders', 'saved', 'messages', 'chatThread', 'checkout', 'payment',
@@ -1851,6 +1851,7 @@ html body #view-admin #adminOverviewMetrics>.stat-card{
 #view-admin .orp-action-menu button span{width:20px;text-align:center;font-size:18px;font-weight:800}
 @media(max-width:700px){#view-admin .orp-action-menu{position:fixed;right:10px;top:auto;bottom:auto;width:min(270px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 24px);overflow-y:auto}#view-admin .orp-action-menu button{padding:13px 11px;font-size:14px}}
 </style>
+<script src="/api/runtime-config"></script>
 </head>
 <body>
 
@@ -3128,12 +3129,16 @@ html body #view-admin #adminOverviewMetrics>.stat-card{
 /* ---------- Supabase connection ---------- */
 const safeColor = c =>
   (/^#[0-9a-fA-F]{3,8}$/.test(String(c ?? '')) ? c : '#EFE6D2');
-/* ---------- Supabase configuration (direct production connection) ----------
-   This build connects directly to the ORHANO production project from any origin: file://, GitHub, or Vercel.
-   Only PUBLIC values belong here: the project URL and the anon key.
-   NEVER put the privileged server key or a Turnstile secret in this file. A staging build must be a separate file. */
-const SUPABASE_URL = 'https://nddcdquamdqfjmuoflim.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5kZGNkcXVhbWRxZmptdW9mbGltIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE2MTk0MTAsImV4cCI6MjEwNzE5NTQxMH0.bl4Tgb4XNGENaXqtfFzF11RoXt8jI7aiE63nJdqvr5E';
+/* ---------- Supabase runtime configuration ----------
+   Public values are injected by the deployment-scoped runtime-config endpoint.
+   The endpoint fails closed unless this is the ORHANO staging Preview deployment.
+   Never put a service-role key or Turnstile secret in browser code. */
+const ORHANO_CONFIG = window.ORHANO_RUNTIME_CONFIG;
+if (!ORHANO_CONFIG || !ORHANO_CONFIG.supabaseUrl || !ORHANO_CONFIG.supabaseAnonKey) {
+  throw new Error('ORHANO staging configuration unavailable; refusing to initialize Supabase.');
+}
+const SUPABASE_URL = ORHANO_CONFIG.supabaseUrl;
+const SUPABASE_ANON_KEY = ORHANO_CONFIG.supabaseAnonKey;
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     persistSession: true,

@@ -2863,6 +2863,9 @@ html body #view-admin #adminOverviewMetrics>.stat-card{
         <option value="2">★★☆☆☆</option>
         <option value="1">★☆☆☆☆</option>
       </select>
+      <select id="adminReviewStatusFilter" aria-label="Review status" style="box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:999px;font-size:0.8rem;max-width:38%;">
+        <option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
+      </select>
     </div>
     <div class="admin-list" id="adminReviews"><p class="muted">Loading reviews…</p></div>
     </div>
@@ -3905,7 +3908,7 @@ async function renderProductReviews(productId){
   body.innerHTML = `<p class="muted">Loading reviews…</p>`;
 
   const { data: reviews, error } = await sb.from('reviews')
-    .select('id, rating, review_text, image_urls, buyer_id, created_at, order_item_id, review_replies(id, reply_text, created_at)')
+    .select('id, rating, review_text, image_urls, buyer_id, created_at, order_item_id, moderation_status, review_replies(id, reply_text, created_at)')
     .eq('product_id', productId)
     .order('created_at', { ascending: false });
 
@@ -3928,9 +3931,12 @@ async function renderProductReviews(productId){
     (reviews || []).forEach(r => { r.profiles = { full_name: nameById[r.buyer_id] }; });
   }
 
-  const list = reviews || [];
-  const count = list.length;
-  const avg = count ? (list.reduce((s,r) => s + Number(r.rating||0), 0) / count).toFixed(1) : null;
+  const allReviews = reviews || [];
+  const list = allReviews.filter(r => (r.moderation_status || 'approved') === 'approved' ||
+    (authState.user && (r.buyer_id === authState.user.id || isOwnProductSeller)));
+  const publicReviews = allReviews.filter(r => (r.moderation_status || 'approved') === 'approved');
+  const count = publicReviews.length;
+  const avg = count ? (publicReviews.reduce((s,r) => s + Number(r.rating||0), 0) / count).toFixed(1) : null;
   const product = PRODUCTS.find(x => x.id === productId);
   const isOwnProductSeller = !!(authState.user && product?.sellerId === authState.user.id);
   const myReview = authState.user ? list.find(r => r.buyer_id === authState.user.id) : null;
@@ -3961,7 +3967,7 @@ async function renderProductReviews(productId){
   }
 
   const listHtml = list.length
-    ? list.map(r => reviewCardHtml(r, isOwnProductSeller)).join('')
+    ? list.map(r => reviewCardHtml(r, isOwnProductSeller) + ((r.moderation_status || 'approved') !== 'approved' ? `<p class="pcard-meta" style="color:var(--brick);margin-top:-6px;">Your review status: ${escapeHtml(r.moderation_status || 'pending')}</p>` : '')).join('')
     : `<p class="muted">No reviews yet — be the first!</p>`;
 
   body.innerHTML = summaryHtml + `<div id="pdpReviewForm">${formHtml}</div>` + `<div id="pdpReviewList">${listHtml}</div>`;
@@ -7420,22 +7426,29 @@ function renderAdminReviews(){
   if (!container) return;
   const q = ($('#adminReviewSearch')?.value || '').trim().toLowerCase();
   const ratingFilter = $('#adminReviewRatingFilter')?.value || '';
+  const statusFilter = $('#adminReviewStatusFilter')?.value || '';
 
   const list = adminReviewsCache.filter(r => {
     const matchesQuery = !q ||
       (r.products?.name || '').toLowerCase().includes(q) ||
       (r.profiles?.full_name || '').toLowerCase().includes(q);
     const matchesRating = !ratingFilter || String(r.rating) === ratingFilter;
-    return matchesQuery && matchesRating;
+    const matchesStatus = !statusFilter || (r.moderation_status || 'approved') === statusFilter;
+    return matchesQuery && matchesRating && matchesStatus;
   });
 
   container.innerHTML = list.length
-    ? list.map(r => `
+    ? list.map(r => {
+      const status = r.moderation_status || 'approved';
+      const statusLabel = status.charAt(0).toUpperCase() + status.slice(1);
+      return `
       <div class="admin-row">
-        <div class="pcard-name" style="display:block;flex:1;">${'★'.repeat(Number(r.rating))}${'☆'.repeat(5-Number(r.rating))} · ${escapeHtml(r.products?.name || 'Deleted product')}<br><span class="pcard-meta">${escapeHtml(r.profiles?.full_name || 'Buyer')} · ${r.created_at ? new Date(r.created_at).toLocaleDateString() : ''}${r.review_text ? ' · ' + escapeHtml(r.review_text.slice(0,80)) : ''}</span></div>
+        <div class="pcard-name" style="display:block;flex:1;">${'★'.repeat(Number(r.rating))}${'☆'.repeat(5-Number(r.rating))} · ${escapeHtml(r.products?.name || 'Deleted product')}<br><span class="pcard-meta">${escapeHtml(r.profiles?.full_name || 'Buyer')} · ${r.created_at ? new Date(r.created_at).toLocaleDateString() : ''} · <b>${statusLabel}</b>${r.review_text ? ' · ' + escapeHtml(r.review_text.slice(0,80)) : ''}</span></div>
+        ${status !== 'approved' ? `<button class="mini-btn primary" data-admin-review-approve="${r.id}">Approve</button>` : ''}
+        ${status !== 'rejected' ? `<button class="mini-btn" data-admin-review-reject="${r.id}">Reject</button>` : ''}
         <button class="mini-btn danger" data-admin-review-delete="${r.id}">Remove</button>
-      </div>`).join('')
-    : `<p class="muted">${q || ratingFilter ? 'No matching reviews.' : 'No reviews yet.'}</p>`;
+      </div>`;}).join('')
+    : `<p class="muted">${q || ratingFilter || statusFilter ? 'No matching reviews.' : 'No reviews yet.'}</p>`;
 }
 
 // Task 13G-3: renders the Payouts list from adminPayoutsCache (set in
@@ -8753,8 +8766,8 @@ async function renderAdmin(){
   // Reviews moderation (req #11). Degrade gracefully if the reviews table
   // hasn't been created yet (see report for the SQL).
   const { data: reviewsData, error: reviewsErr } = await sb.from('reviews')
-    .select('id, rating, review_text, created_at, product_id, profiles(full_name), products(name)')
-    .order('created_at', { ascending: false }).limit(30);
+    .select('id, rating, review_text, created_at, product_id, buyer_id, moderation_status, products(name)')
+    .order('created_at', { ascending: false }).limit(100);
   if (reviewsErr) {
     $('#adminReviews').innerHTML = /relation|does not exist|schema cache/i.test(reviewsErr.message)
       ? `<p class="muted">Reviews aren't set up on this database yet.</p>`
@@ -8764,6 +8777,12 @@ async function renderAdmin(){
     // instantly, reusing this same query result — no new query, no
     // change to the existing remove logic (data-admin-review-delete).
     adminReviewsCache = reviewsData || [];
+    const reviewBuyerIds = [...new Set(adminReviewsCache.map(r => r.buyer_id).filter(Boolean))];
+    if (reviewBuyerIds.length) {
+      const { data: reviewBuyerProfiles } = await sb.from('public_profiles').select('id, full_name').in('id', reviewBuyerIds);
+      const reviewNames = Object.fromEntries((reviewBuyerProfiles || []).map(p => [p.id, p.full_name]));
+      adminReviewsCache.forEach(r => { r.profiles = { full_name: reviewNames[r.buyer_id] || 'Buyer' }; });
+    }
     renderAdminReviews();
   }
 
@@ -10572,6 +10591,25 @@ document.addEventListener('click', async e => {
     return;
   }
 
+  const adminReviewApproveBtn = e.target.closest('[data-admin-review-approve]');
+  const adminReviewRejectBtn = e.target.closest('[data-admin-review-reject]');
+  const adminReviewModerationBtn = adminReviewApproveBtn || adminReviewRejectBtn;
+  if (adminReviewModerationBtn) {
+    const id = Number(adminReviewModerationBtn.dataset.adminReviewApprove || adminReviewModerationBtn.dataset.adminReviewReject);
+    const moderation_status = adminReviewApproveBtn ? 'approved' : 'rejected';
+    adminReviewModerationBtn.disabled = true;
+    const { error } = await sb.from('reviews').update({ moderation_status }).eq('id', id);
+    if (error) {
+      toast('Could not update review status: ' + error.message);
+      adminReviewModerationBtn.disabled = false;
+      return;
+    }
+    toast(moderation_status === 'approved' ? 'Review approved' : 'Review rejected');
+    await renderAdmin();
+    if (state.view === 'product') await renderProductReviews(state.currentProductId);
+    return;
+  }
+
   const adminReviewDeleteBtn = e.target.closest('[data-admin-review-delete]');
   if (adminReviewDeleteBtn) {
     const id = adminReviewDeleteBtn.dataset.adminReviewDelete;
@@ -10799,6 +10837,7 @@ $('#adminPayoutSearch')?.addEventListener('input', () => {
 }, { passive: true });
 $('#adminReviewSearch')?.addEventListener('input', () => renderAdminReviews());
 $('#adminReviewRatingFilter')?.addEventListener('change', () => renderAdminReviews());
+$('#adminReviewStatusFilter')?.addEventListener('change', () => renderAdminReviews());
 
 initVendorWiseSalesSummary();
 initPaymentReport();

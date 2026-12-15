@@ -14969,7 +14969,7 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
    '<div class="seller-nav-account-group"><button type="button" data-seller-page="verification"><span aria-hidden="true">✓</span>Business Verification</button><button type="button" data-seller-logout>⇥ Logout</button></div>';
   const main=document.createElement("div");main.className="seller-workspace-main";
   Object.entries(names).forEach(([id,name])=>{const p=document.createElement("section");p.className="seller-workspace-panel"+(id==="dashboard"?" is-active":"");p.dataset.sellerPanel=id;p.innerHTML='<div class="seller-workspace-heading"><div><h2>'+name+'</h2><p>Manage your ORHANO seller account</p></div>'+(id==="dashboard"?'<button type="button" class="mini-btn" id="sellerWorkspaceExit">Exit</button>':'')+'</div>';main.appendChild(p)});
-  root.insertBefore(nav,body);root.insertBefore(main,body);main.appendChild(body);
+  root.insertBefore(nav,body);root.insertBefore(main,body);dashboard.appendChild(body);
   /* Seller navigation is always visible on mobile; the broken three-dot drawer is removed. */
   const panel=id=>$('[data-seller-panel="'+id+'"]',main);
   const dashboard=panel("dashboard"),orders=panel("orders"),products=panel("products"),finance=panel("finance"),review=panel("review"),gallery=panel("gallery"),profile=panel("profile"),paymentSettings=panel("payment-settings"),verify=panel("verification");

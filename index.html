@@ -6615,20 +6615,30 @@ async function handleAuthSubmit(){
   }
 }
 async function handleSignOut(){
-  await sb.auth.signOut();
-  authState.user = null;
-  state.cart = {};
-  state.wishlist = new Set();
-  state.followedShops = new Set();
-  userAddresses = [];
-  state.selectedAddressId = null;
-  unsubscribeChatRealtime();
-  updateMsgDot();
-  renderCartBadge();
-  renderAccount();
-  refreshProductCards();
-  goto('home');
-  toast('Signed out');
+  if (handleSignOut.inProgress) return;
+  handleSignOut.inProgress = true;
+  try {
+    const { error } = await sb.auth.signOut();
+    if (error) throw error;
+    authState.user = null;
+    state.cart = {};
+    state.wishlist = new Set();
+    state.followedShops = new Set();
+    userAddresses = [];
+    state.selectedAddressId = null;
+    unsubscribeChatRealtime();
+    updateMsgDot();
+    renderCartBadge();
+    renderAccount();
+    refreshProductCards();
+    goto('home');
+    toast('Signed out');
+  } catch (error) {
+    console.error('Sign out failed:', error);
+    toast('Logout failed. Please try again.');
+  } finally {
+    handleSignOut.inProgress = false;
+  }
 }
 
 async function restoreAuthSession(){
@@ -11085,9 +11095,6 @@ document.getElementById('forgotEmailBtn')?.addEventListener('click', showForgotE
   { const authLogo = document.getElementById('authBrandLogo'); if (authLogo) { authLogo.src = '/orhano-auth-logo.svg'; } }
 document.getElementById('signOutBtn')?.addEventListener('click', handleSignOut);
 document.getElementById('settingsSignOutBtn')?.addEventListener('click', handleSignOut);
-document.addEventListener('click', e => {
-  if (e.target.closest('#signOutBtn')) handleSignOut();
-});
 
 
 $('#settingsModalClose')?.addEventListener('click', () => closeSettingsModal());

@@ -11352,6 +11352,34 @@ init();
 .v4-admin-stat strong{display:block;font-size:1.2rem}
 .v4-admin-stat span{font-size:.7rem;color:var(--ink-soft)}
 @media(min-width:640px){.v4-modal{align-items:center;padding:20px}.v4-sheet{border-radius:22px}.v4-admin-stat{grid-template-columns:repeat(4,1fr)}}
+/* Mobile seller product editor: keep every field visible and the sheet scrollable. */
+@media(max-width:639px){
+  .v4-modal{align-items:flex-end;padding:0}
+  .v4-modal .v4-sheet{
+    display:block;width:100%;max-height:94dvh;min-height:0;
+    overflow-y:auto;overflow-x:hidden;
+    padding:16px 14px calc(28px + env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
+    touch-action:pan-y;
+  }
+  .v4-modal .v4-sheet #v4Body > .v4-grid2:first-child{
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .v4-modal .v4-sheet #v4Body > .v4-grid2:first-child > div:first-child{
+    order:0;
+  }
+  .v4-modal .v4-sheet #v4Body > .v4-grid2:first-child > div:last-child{
+    order:1;width:100%;min-width:0;
+  }
+  .v4-modal .v4-sheet .v4-grid2{grid-template-columns:minmax(0,1fr);gap:0}
+  .v4-modal .v4-sheet .v4-field{width:100%;min-width:0}
+  .v4-modal .v4-sheet input,.v4-modal .v4-sheet select,.v4-modal .v4-sheet textarea{
+    width:100%;min-width:0;max-width:100%;box-sizing:border-box
+  }
+  .v4-modal .v4-sheet #v4ImgPreview .v4-image-preview{
+    max-height:150px;aspect-ratio:16/9
+  }
+}
 
 /* ORHANO_ADMIN_REFERENCE_THEME_FINAL_ORDER_V3 */
 /* Put the final theme after every existing stylesheet so older rules cannot override it. */

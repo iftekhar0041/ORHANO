@@ -6400,6 +6400,21 @@ async function renderAccount(){
     const { data: profileRow, error: profileErr } = await sb.from('profiles').select('role').eq('id', authState.user.id).single();
     $('#adminPanelRow').style.display = (profileRow && profileRow.role === 'admin') ? '' : 'none';
   } else {
+    // Always start with a clean sign-in form when a signed-out visitor opens Account.
+    const emailInput = document.getElementById('authEmail');
+    const passwordInput = document.getElementById('authPass');
+    if (emailInput) emailInput.value = '';
+    if (passwordInput) {
+      passwordInput.value = '';
+      passwordInput.type = 'password';
+    }
+    const authError = document.getElementById('authError');
+    if (authError) authError.textContent = '';
+    const passwordToggle = document.getElementById('authPasswordToggle');
+    if (passwordToggle) {
+      passwordToggle.setAttribute('aria-label', 'Show password');
+      passwordToggle.setAttribute('aria-pressed', 'false');
+    }
     $('#authGate').style.display = 'flex';
     document.body.classList.add('auth-gate-open');
     $('#accountBody').style.display = 'none';

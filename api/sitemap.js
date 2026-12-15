@@ -1,8 +1,8 @@
 // Public XML sitemap generated from approved, active storefront listings.
 // Uses only the Supabase anon key; no service-role key or database changes.
-const SITE_URL = 'https://orhano-git-staging-orhano-e295.vercel.app';
-const SUPABASE_URL = 'https://nddcdquamdqfjmuoflim.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5kZGNkcXVhbWRxZmptdW9mbGltIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE2MTk0MTAsImV4cCI6MjEwNzE5NTQxMH0.bl4Tgb4XNGENaXqtfFzF11RoXt8jI7aiE63nJdqvr5E';
+const SITE_URL = String(process.env.ORHANO_SITE_URL || '').trim().replace(/\\/+$/, '');
+const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim().replace(/\\/+$/, '');
+const SUPABASE_ANON_KEY = String(process.env.SUPABASE_ANON_KEY || '').trim();
 
 function xmlEscape(value) {
   return String(value).replace(/[&<>"']/g, ch => ({

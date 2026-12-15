@@ -6685,19 +6685,46 @@ async function handleSignOut(){
   }
 }
 
+// Hydrate user-scoped data once per signed-in session. pageshow and
+// visibilitychange can both fire when a mobile browser resumes, and the
+// Supabase INITIAL_SESSION callback can overlap the first restore.
+let authHydrationUserId = null;
+let authHydrationPromise = null;
+let authHydrationGeneration = 0;
+async function hydrateUserSession(user){
+  if (!user) return;
+  if (authHydrationUserId === user.id) return;
+  if (authHydrationPromise) {
+    await authHydrationPromise;
+    if (authHydrationUserId === user.id) return;
+  }
+  const generation = authHydrationGeneration;
+  authHydrationPromise = (async()=>{
+    await ensureProfile(user);
+    await Promise.all([
+      loadCartFromDB(),
+      loadWishlistFromDB(),
+      loadFollowedShopsFromDB(),
+      loadAddressesFromDB()
+    ]);
+    if (authHydrationGeneration !== generation || authState.user?.id !== user.id) return;
+    authHydrationUserId = user.id;
+    updateMsgDot();
+    subscribeToChatRealtime();
+  })();
+  try { await authHydrationPromise; }
+  finally { authHydrationPromise = null; }
+}
+
 async function restoreAuthSession(){
   try {
     const { data, error } = await sb.auth.getSession();
     if (error) throw error;
     authState.user = data.session ? data.session.user : null;
-    if (authState.user) {
-      await ensureProfile(authState.user);
-      await loadCartFromDB();
-      await loadWishlistFromDB();
-      await loadFollowedShopsFromDB();
-      await loadAddressesFromDB();
-      updateMsgDot();
-      subscribeToChatRealtime();
+    if (authState.user) await hydrateUserSession(authState.user);
+    else {
+      authHydrationUserId = null;
+      authHydrationGeneration++;
     }
     if (state.view === 'account') renderAccount();
     return authState.user;
@@ -7154,6 +7181,8 @@ async function initAuth(){
     // Clear user-scoped in-memory data whenever Supabase ends the session
     // (including expiry or remote sign-out), not only when the Logout button is used.
     if (_event === 'SIGNED_OUT') {
+      authHydrationUserId = null;
+      authHydrationGeneration++;
       state.cart = {};
       state.wishlist = new Set();
       state.followedShops = new Set();
@@ -7170,14 +7199,8 @@ async function initAuth(){
     setTimeout(async () => {
       if (authState.user?.id !== user?.id) return;
       if (user) {
-        await ensureProfile(user);
-        await loadCartFromDB();
-        await loadWishlistFromDB();
-        await loadFollowedShopsFromDB();
-        await loadAddressesFromDB();
+        await hydrateUserSession(user);
         if (authState.user?.id !== user.id) return;
-        updateMsgDot();
-        subscribeToChatRealtime();
         if (providerSignIn) {
           if (providerGuestCart && Object.keys(providerGuestCart).length) state.cart = providerGuestCart;
           await mergeLocalCartIntoDB();

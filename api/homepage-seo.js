@@ -3,8 +3,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const SITE_URL = String(process.env.ORHANO_SITE_URL || '').trim().replace(/\\/+$/, '');
-const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim().replace(/\\/+$/, '');
+const SITE_URL = String(process.env.ORHANO_SITE_URL || '').trim().replace(/\/+$/, '');
+const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
 
 function esc(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({

@@ -15446,6 +15446,118 @@ document.addEventListener('click',e=>{if(e.target?.closest('#osrClear')){['osrSe
 </script>
 <script src="/seo-admin.js" defer></script>
 
+<style id="orhano-complete-responsive-layout-v3">
+/* ORHANO Seller Centre — final mobile, tablet and desktop layout pass.
+   Presentation-only rules: preserve all existing controls, labels and application logic. */
+html,body{width:100%;max-width:100%;min-width:320px}
+*,*::before,*::after{box-sizing:border-box}
+img,video,canvas,svg{max-width:100%;height:auto}
+#view-home,#view-search,#view-shop,#view-product,#view-store,#view-cart,#view-message,#view-account,#view-seller,#view-admin{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#view-admin [data-admin-panel],#view-admin .admin-overview-dashboard,
+#view-seller .seller-workspace-main,#view-seller .seller-workspace-panel{min-width:0;max-width:100%}
+#view-admin :where(input,select,textarea),#view-seller :where(input,select,textarea){min-width:0;max-width:100%}
+#view-admin :where(label,th,td,p,small,strong,span),#view-seller :where(label,th,td,p,small,strong,span){overflow-wrap:anywhere}
+#view-admin :where(button,.mini-btn,.admin-action-btn),#view-seller :where(button){max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#view-admin :where(.table-wrap,.table-responsive,.admin-table-wrap,.orp-table-wrap,.orp-table-scroll,.pr-table-scroll,.nbr-table-wrap,.vss-table-wrap,.vws-table-wrap,.osr-table-wrap){max-width:100%;overflow-x:auto;overflow-y:visible;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+#view-admin :where(table){max-width:none}
+#view-admin .admin-dashboard-recent-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+#view-admin .admin-dashboard-order-row{min-width:0}
+#view-admin .admin-dashboard-order-customer{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+#view-admin .admin-dashboard-order-date{white-space:normal;overflow-wrap:anywhere}
+#view-admin #adminOverviewMetrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+#view-admin .admin-business-summary-head,#view-admin .admin-summary-date-filter,
+#view-admin .orp-toolbar,#view-admin .orp-head,#view-admin .orp-filters,
+#view-admin .admin-dashboard-recent-head{min-width:0;flex-wrap:wrap}
+#view-admin .admin-summary-date-filter{max-width:100%}
+#view-admin .orp-workspace{min-width:0;max-width:100%}
+#view-admin .orp-table{min-width:1000px}
+#view-admin .orp-head p{overflow-wrap:anywhere}
+#view-seller .seller-workspace-main{width:100%;min-width:0}
+#view-seller .seller-workspace-heading{flex-wrap:wrap}
+#view-seller .seller-workspace-heading h2{overflow-wrap:anywhere}
+#view-seller .seller-workspace-main :where(.grid,.row,.form-row,.settings-field,.seller-form-grid){min-width:0;max-width:100%}
+#view-seller .seller-workspace-main :where(.table-wrap,.table-responsive,.admin-table-wrap){max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#view-seller .seller-workspace-main table{min-width:680px}
+#view-admin .admin-modern-nav button{white-space:normal!important;overflow-wrap:anywhere;line-height:1.35}
+@media(min-width:900px){
+  #view-admin{padding-left:260px!important;width:100%;max-width:100%;overflow-x:clip}
+  #view-admin>.admin-modern-nav{position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:260px!important;height:100dvh!important;max-height:100dvh!important;overflow-y:auto!important;overflow-x:hidden!important;transform:translateX(0)!important}
+  #view-admin>.orhano-admin-overlay{display:none!important}
+  #view-admin>.admin-overview-dashboard,#view-admin>[data-admin-panel]:not(.admin-overview-dashboard){margin-left:16px!important;margin-right:18px!important;width:auto!important;max-width:none!important}
+  #view-admin #adminOverviewMetrics{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #view-seller.seller-workspace-active{padding-left:254px!important}
+  #view-seller .seller-workspace-nav{position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:238px!important;height:100dvh!important;overflow-y:auto!important;overflow-x:hidden!important}
+  #view-seller .seller-workspace-main{padding:24px 26px}
+}
+@media(min-width:600px) and (max-width:899px){
+  #view-admin #adminOverviewMetrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #view-admin .admin-dashboard-recent-list{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #view-admin>.admin-modern-nav{position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:min(82vw,310px)!important;height:100dvh!important;max-height:100dvh!important;transform:translateX(-105%)!important;overflow-y:auto!important;overflow-x:hidden!important;z-index:150!important}
+  #view-admin.orhano-drawer-open>.admin-modern-nav{transform:translateX(0)!important}
+  #view-admin>.orhano-admin-overlay{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;z-index:140!important}
+  #view-admin.orhano-drawer-open>.orhano-admin-overlay{display:block!important}
+  #view-admin>.orhano-admin-topbar{position:sticky;top:0;z-index:120}
+  #view-seller .seller-workspace-nav{position:sticky;top:0;z-index:80;display:flex;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;width:100%;max-width:100%;height:auto}
+}
+@media(max-width:599px){
+  #view-admin{padding:0 0 24px!important;overflow-x:clip!important}
+  #view-admin>.orhano-admin-topbar{position:sticky;top:0;z-index:120;min-width:0;gap:7px;padding:0 9px!important}
+  #view-admin .orhano-admin-search-wrap{flex:1 1 120px;width:auto;max-width:none;min-width:0}
+  #view-admin .orhano-admin-top-actions{display:flex;flex:0 0 auto;gap:5px;min-width:0}
+  #view-admin .orhano-admin-top-actions button{min-width:0;padding:6px 8px!important;font-size:11px!important}
+  #view-admin>.admin-modern-nav{position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:min(86vw,310px)!important;height:100dvh!important;max-height:100dvh!important;transform:translateX(-105%)!important;overflow-y:auto!important;overflow-x:hidden!important;z-index:150!important;padding:14px 12px!important}
+  #view-admin.orhano-drawer-open>.admin-modern-nav{transform:translateX(0)!important}
+  #view-admin>.orhano-admin-overlay{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;z-index:140!important}
+  #view-admin.orhano-drawer-open>.orhano-admin-overlay{display:block!important}
+  #view-admin>.admin-overview-dashboard,#view-admin>[data-admin-panel]:not(.admin-overview-dashboard){margin:10px 8px 18px!important;width:auto!important;max-width:none!important}
+  #view-admin #adminOverviewMetrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+  #view-admin #adminOverviewMetrics>.stat-card{min-width:0!important;min-height:112px!important;padding:10px!important;gap:8px!important}
+  #view-admin #adminOverviewMetrics .summary-card-content{min-width:0!important}
+  #view-admin #adminOverviewMetrics .summary-card-content>span,
+  #view-admin #adminOverviewMetrics .summary-card-content>small{white-space:normal!important;overflow-wrap:anywhere}
+  #view-admin .admin-dashboard-recent-list{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  #view-admin .admin-dashboard-order-row{min-height:0!important;padding:10px!important;gap:7px!important}
+  #view-admin .admin-dashboard-order-id{max-width:100%;overflow-wrap:anywhere}
+  #view-admin .admin-dashboard-order-customer{font-size:.78rem!important}
+  #view-admin .admin-dashboard-order-date{font-size:.68rem!important}
+  #view-admin .admin-dashboard-order-total{font-size:.78rem!important}
+  #view-admin .admin-dashboard-order-status{white-space:normal!important;overflow-wrap:anywhere}
+  #view-admin .orp-workspace{margin:8px 6px 18px!important;padding:9px!important}
+  #view-admin .orp-toolbar{grid-template-columns:minmax(0,1fr)!important}
+  #view-admin .orp-search{grid-column:auto!important}
+  #view-admin .orp-table{min-width:1000px!important}
+  #view-admin :where(.section-head,.admin-head,.admin-dashboard-recent-head,.admin-business-summary-head,.orp-head){align-items:flex-start;flex-wrap:wrap;gap:8px}
+  #view-admin :where(.admin-filter-row,.admin-filters,.filter-row,.orp-filters){display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+  #view-admin :where(.admin-filter-row,.admin-filters,.filter-row,.orp-filters)>*{flex:1 1 140px;min-width:0;max-width:100%}
+  #view-admin :where(input,select,textarea){font-size:16px!important}
+  #view-admin :where(.table-wrap,.table-responsive,.admin-table-wrap,.orp-table-wrap,.orp-table-scroll,.pr-table-scroll,.nbr-table-wrap,.vss-table-wrap,.vws-table-wrap,.osr-table-wrap){width:100%;max-width:100%;overflow-x:auto}
+  #view-seller.seller-workspace-active{padding:0 0 24px!important}
+  #view-seller .seller-workspace-nav{position:sticky!important;top:0!important;left:auto!important;bottom:auto!important;z-index:80!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:6px!important;width:100%!important;height:auto!important;max-height:none!important;padding:8px 9px!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain;scrollbar-width:thin}
+  #view-seller .seller-workspace-brand,#view-seller .seller-workspace-label,#view-seller .seller-nav-spacer{display:none!important}
+  #view-seller .seller-workspace-nav button{flex:0 0 auto!important;width:auto!important;min-width:max-content!important;min-height:42px!important;padding:9px 11px!important;font-size:.76rem!important;white-space:nowrap!important}
+  #view-seller .seller-nav-account-group{display:flex!important;flex:0 0 auto!important;flex-direction:row!important;align-items:center!important;width:max-content!important;min-width:max-content!important;gap:6px!important;margin:0!important;padding:0!important}
+  #view-seller .seller-nav-account-group button{width:auto!important;min-width:max-content!important}
+  #view-seller .seller-finance-subwrap{display:none;position:sticky;top:58px;flex:0 0 auto;flex-direction:row!important;gap:6px!important;margin:0!important;padding:0 8px 8px!important;max-width:100%;overflow-x:auto!important;overflow-y:hidden!important}
+  #view-seller .seller-workspace-nav.finance-expanded .seller-finance-subwrap{display:flex!important}
+  #view-seller .seller-workspace-main{padding:14px 10px!important}
+  #view-seller .seller-workspace-heading{align-items:flex-start;gap:8px;margin-bottom:14px}
+  #view-seller .seller-workspace-heading h2{font-size:1.08rem!important}
+  #view-seller .seller-workspace-main table{min-width:640px}
+  #view-seller .seller-workspace-main :where(.table-wrap,.table-responsive,.admin-table-wrap){width:100%;max-width:100%;overflow-x:auto}
+  #view-admin .admin-dashboard-charts{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:380px){
+  #view-admin #adminOverviewMetrics{grid-template-columns:minmax(0,1fr)!important}
+  #view-admin .admin-dashboard-recent-list{grid-template-columns:minmax(0,1fr)!important}
+  #view-admin .admin-dashboard-order-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important}
+  #view-admin .admin-dashboard-order-customer{white-space:normal!important}
+  #view-seller .seller-workspace-nav button{font-size:.72rem!important;padding:8px 9px!important}
+  #view-seller .seller-workspace-main{padding:12px 8px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #view-admin>.admin-modern-nav,#view-seller .seller-workspace-nav{scroll-behavior:auto!important;transition:none!important}
+}
+</style>
 
 </body>
 </html>

@@ -15148,7 +15148,7 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
   nav.addEventListener("click",e=>{if(e.target.closest('[data-seller-page="review"]'))loadSellerReviews()});
   const galleryHost=document.createElement("div");galleryHost.className="seller-gallery-grid seller-workspace-empty";galleryHost.textContent="Your product images appear in Products. Gallery management will be enabled when a seller-owned gallery data source is available.";gallery.appendChild(galleryHost);
   root.dataset.workspaceReady="2";
-  const obs=new MutationObserver(()=>{if(root.classList.contains("active")&&body.style.display!=="none")root.classList.add("seller-workspace-active")});obs.observe(root,{attributes:true,attributeFilter:["class"]});
+  const obs=new MutationObserver(()=>{if(root.classList.contains("active")&&!root.hidden&&body.style.display!=="none")root.classList.add("seller-workspace-active")});obs.observe(root,{attributes:true,attributeFilter:["class"]});
  }
  window.__ORHANO_MOUNT_SELLER_WORKSPACE=()=>{
   const root=$("#view-seller"),body=$("#sellerBody");

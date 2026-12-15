@@ -3932,13 +3932,13 @@ async function renderProductReviews(productId){
   }
 
   const allReviews = reviews || [];
+  const product = PRODUCTS.find(x => x.id === productId);
+  const isOwnProductSeller = !!(authState.user && product?.sellerId === authState.user.id);
   const list = allReviews.filter(r => (r.moderation_status || 'approved') === 'approved' ||
     (authState.user && (r.buyer_id === authState.user.id || isOwnProductSeller)));
   const publicReviews = allReviews.filter(r => (r.moderation_status || 'approved') === 'approved');
   const count = publicReviews.length;
   const avg = count ? (publicReviews.reduce((s,r) => s + Number(r.rating||0), 0) / count).toFixed(1) : null;
-  const product = PRODUCTS.find(x => x.id === productId);
-  const isOwnProductSeller = !!(authState.user && product?.sellerId === authState.user.id);
   const myReview = authState.user ? list.find(r => r.buyer_id === authState.user.id) : null;
 
   const summaryHtml = `<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:14px;">

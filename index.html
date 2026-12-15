@@ -15834,5 +15834,29 @@ img,video,canvas,svg{max-width:100%}
 }
 </style>
 </style>
+<style id="orhano-seller-no-three-dot-menu-final">
+/* Final override: no mobile drawer trigger; Seller navigation remains visible and usable. */
+#view-seller .seller-mobile-nav-toggle,#view-seller .seller-mobile-nav-backdrop{display:none!important}
+@media(max-width:899px),(max-device-width:899px){
+ #view-seller.seller-workspace-active{padding:0 0 76px!important}
+ #view-seller .seller-workspace-nav{
+  position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;
+  overflow-x:auto!important;overflow-y:hidden!important;transform:none!important;visibility:visible!important;
+  background:#171717!important;box-shadow:none!important;border-radius:0!important;
+ }
+ #view-seller .seller-workspace-nav .seller-nav-spacer,
+ #view-seller .seller-workspace-nav .seller-workspace-brand,
+ #view-seller .seller-workspace-nav .seller-workspace-label{display:none!important}
+ #view-seller .seller-workspace-nav>button{
+  display:flex!important;flex:0 0 auto!important;width:max-content!important;min-width:max-content!important;
+  min-height:40px!important;white-space:nowrap!important;padding:8px 10px!important;
+ }
+ #view-seller .seller-nav-account-group{display:flex!important;flex:0 0 auto!important;flex-direction:row!important;width:max-content!important;min-width:max-content!important;margin:0!important;padding:0!important}
+ #view-seller .seller-nav-account-group button{width:max-content!important;min-width:max-content!important;white-space:nowrap!important}
+ #view-seller .seller-workspace-main{width:100%!important;max-width:100%!important;min-width:0!important;padding:14px 10px!important}
+}
+</style>
 </body>
 </html>

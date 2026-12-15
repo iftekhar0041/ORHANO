@@ -14905,7 +14905,7 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
 </style>
 <script id="orhano-seller-workspace-v1">
 (function(){
- if(window.__orhanoSellerWorkspaceV3)return;window.__orhanoSellerWorkspaceV3=true;
+ if(window.__orhanoSellerWorkspaceV4)return;window.__orhanoSellerWorkspaceV4=true;
  const $=(q,r=document)=>r.querySelector(q), $$=(q,r=document)=>Array.from(r.querySelectorAll(q));
  const names={dashboard:"Dashboard",orders:"Orders",products:"Products",finance:"Finance",review:"Review",gallery:"Gallery",profile:"Profile","payment-settings":"Payment Settings",verification:"Business Verification","payment-claim":"Payment Claim","vendor-settlement":"Vendor Settlement"};
  function mount(){
@@ -14915,13 +14915,13 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
   nav.innerHTML='<div class="seller-workspace-brand">ORHANO<small>SELLER CENTRE</small></div>'+
    [["dashboard","▦"],["orders","▤"],["products","▣"],["finance","৳"],["review","☆"],["gallery","▧"],["profile","♙"],["payment-settings","⚙"]].map(([id,ico])=>'<button type="button" data-seller-page="'+id+'"'+(id==="dashboard"?' class="is-active"':'')+'><span aria-hidden="true">'+ico+'</span>'+names[id]+'</button>'+(id==="finance"?'<div class="seller-finance-subwrap"><button type="button" class="seller-finance-sub" data-seller-page="payment-claim">↳ Payment Claim</button><button type="button" class="seller-finance-sub" data-seller-page="vendor-settlement">↳ Vendor Settlement</button></div>':'')).join('')+
    '<div class="seller-nav-account-group"><button type="button" data-seller-page="verification"><span aria-hidden="true">✓</span>Business Verification</button><button type="button" data-seller-logout>⇥ Logout</button></div>';
-  const mobileToggle=document.createElement("button");mobileToggle.type="button";mobileToggle.className="seller-mobile-nav-toggle";mobileToggle.setAttribute("aria-label","Open seller navigation");mobileToggle.setAttribute("aria-expanded","false");mobileToggle.innerHTML="⋮";
+  const mobileToggle=document.createElement("button");mobileToggle.type="button";mobileToggle.className="seller-mobile-nav-toggle";mobileToggle.setAttribute("aria-label","Open seller navigation");mobileToggle.setAttribute("aria-expanded","false");mobileToggle.innerHTML="☰";
   const mobileBackdrop=document.createElement("div");mobileBackdrop.className="seller-mobile-nav-backdrop";mobileBackdrop.setAttribute("aria-hidden","true");
   const main=document.createElement("div");main.className="seller-workspace-main";
   Object.entries(names).forEach(([id,name])=>{const p=document.createElement("section");p.className="seller-workspace-panel"+(id==="dashboard"?" is-active":"");p.dataset.sellerPanel=id;p.innerHTML='<div class="seller-workspace-heading"><div><h2>'+name+'</h2><p>Manage your ORHANO seller account</p></div>'+(id==="dashboard"?'<button type="button" class="mini-btn" id="sellerWorkspaceExit">Exit</button>':'')+'</div>';main.appendChild(p)});
   root.insertBefore(mobileToggle,body);root.insertBefore(mobileBackdrop,body);root.insertBefore(nav,body);root.insertBefore(main,body);main.appendChild(body);
-  const closeMobileNav=()=>{root.classList.remove("seller-nav-open");mobileToggle.setAttribute("aria-expanded","false");mobileToggle.setAttribute("aria-label","Open seller navigation");mobileToggle.innerHTML="⋮"};
-  mobileToggle.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();const open=!root.classList.contains("seller-nav-open");root.classList.toggle("seller-nav-open",open);mobileToggle.setAttribute("aria-expanded",String(open));mobileToggle.setAttribute("aria-label",open?"Close seller navigation":"Open seller navigation");mobileToggle.innerHTML=open?"✕":"⋮";});
+  const closeMobileNav=()=>{root.classList.remove("seller-nav-open");nav.style.setProperty("transform","translateX(-105%)","important");mobileToggle.setAttribute("aria-expanded","false");mobileToggle.setAttribute("aria-label","Open seller navigation");mobileToggle.innerHTML="☰"};
+  document.addEventListener("click",e=>{const toggle=e.target.closest("#view-seller .seller-mobile-nav-toggle");if(!toggle)return;e.preventDefault();e.stopPropagation();const open=!root.classList.contains("seller-nav-open");root.classList.toggle("seller-nav-open",open);nav.style.setProperty("transform",open?"translateX(0)":"translateX(-105%)","important");toggle.setAttribute("aria-expanded",String(open));toggle.setAttribute("aria-label",open?"Close seller navigation":"Open seller navigation");toggle.innerHTML=open?"✕":"☰";},true);
   mobileBackdrop.addEventListener("click",closeMobileNav);
   nav.addEventListener("click",e=>{const item=e.target.closest("[data-seller-page]");if(item&&item.dataset.sellerPage!=="finance")closeMobileNav()});
   nav.querySelector("[data-seller-logout]")?.addEventListener("click",closeMobileNav);
@@ -15714,5 +15714,6 @@ img,video,canvas,svg{max-width:100%}
 }
 </style>
 
+<style id="orhano-seller-sidebar-interaction-fix-v4">#view-seller .seller-mobile-nav-toggle{touch-action:manipulation;pointer-events:auto!important}#view-seller .seller-workspace-nav{will-change:transform}#view-seller.seller-nav-open .seller-workspace-nav{transform:translateX(0)!important}</style>
 </body>
 </html>

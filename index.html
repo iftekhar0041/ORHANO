@@ -8423,6 +8423,8 @@ async function renderSeller(){
   }
 
   $('#sellerBody').style.display = 'block';
+  // Explicitly mount Seller navigation after the approved dashboard becomes visible.
+  window.__ORHANO_MOUNT_SELLER_WORKSPACE?.();
   await loadSellerProducts();
   const catalogValue = sellerProducts.reduce((sum, p) => sum + Number(p.price), 0);
   $('#sellerSales').textContent = money(catalogValue);
@@ -14931,7 +14933,7 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
  const names={dashboard:"Dashboard",orders:"Orders",products:"Products",finance:"Finance",review:"Review",gallery:"Gallery",profile:"Profile","payment-settings":"Payment Settings",verification:"Business Verification","payment-claim":"Payment Claim","vendor-settlement":"Vendor Settlement"};
  function mount(){
   const root=$("#view-seller"),body=$("#sellerBody");if(!root||!body||root.dataset.workspaceReady==="2"||body.style.display==="none")return;
-  root.dataset.workspaceReady="2";root.classList.add("seller-workspace-active");
+  root.classList.add("seller-workspace-active");
   const nav=document.createElement("nav");nav.className="seller-workspace-nav";nav.setAttribute("aria-label","Seller navigation");
   nav.innerHTML='<div class="seller-workspace-brand">ORHANO<small>SELLER CENTRE</small></div>'+
    [["dashboard","▦"],["orders","▤"],["products","▣"],["finance","৳"],["review","☆"],["gallery","▧"],["profile","♙"],["payment-settings","⚙"]].map(([id,ico])=>'<button type="button" data-seller-page="'+id+'"'+(id==="dashboard"?' class="is-active"':'')+'><span aria-hidden="true">'+ico+'</span>'+names[id]+'</button>'+(id==="finance"?'<div class="seller-finance-subwrap"><button type="button" class="seller-finance-sub" data-seller-page="payment-claim">↳ Payment Claim</button><button type="button" class="seller-finance-sub" data-seller-page="vendor-settlement">↳ Vendor Settlement</button></div>':'')).join('')+
@@ -15100,9 +15102,11 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
   const oldActivate=activate;
   nav.addEventListener("click",e=>{if(e.target.closest('[data-seller-page="review"]'))loadSellerReviews()});
   const galleryHost=document.createElement("div");galleryHost.className="seller-gallery-grid seller-workspace-empty";galleryHost.textContent="Your product images appear in Products. Gallery management will be enabled when a seller-owned gallery data source is available.";gallery.appendChild(galleryHost);
+  root.dataset.workspaceReady="2";
   const obs=new MutationObserver(()=>{if(root.classList.contains("active")&&body.style.display!=="none")root.classList.add("seller-workspace-active")});obs.observe(root,{attributes:true,attributeFilter:["class"]});
  }
- function boot(){let observer=null;const tryMount=()=>{const root=$("#view-seller"),body=$("#sellerBody");if(!root||!body||body.style.display==="none")return;try{mount()}catch(error){console.error("ORHANO Seller sidebar mount failed:",error);return}if(root.dataset.workspaceReady==="2"&&root.querySelector(".seller-mobile-nav-toggle")&&root.querySelector(".seller-workspace-nav")){observer?.disconnect();observer=null}};const start=()=>{tryMount();if(!observer&&document.documentElement){observer=new MutationObserver(tryMount);observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["style"]})}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start()}
+ window.__ORHANO_MOUNT_SELLER_WORKSPACE=()=>{const root=$("#view-seller"),body=$("#sellerBody");if(!root||!body||body.style.display==="none")return;try{mount()}catch(error){console.error("ORHANO Seller sidebar mount failed:",error)}};
+ function boot(){let observer=null;const tryMount=()=>{window.__ORHANO_MOUNT_SELLER_WORKSPACE?.();const root=$("#view-seller");if(root?.dataset.workspaceReady==="2"&&root.querySelector(".seller-mobile-nav-toggle")&&root.querySelector(".seller-workspace-nav")){observer?.disconnect();observer=null}};const start=()=>{tryMount();if(!observer&&document.documentElement){observer=new MutationObserver(tryMount);observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["style"]})}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start()}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 })();
 </script>

@@ -7783,7 +7783,9 @@ function populateAdminOrderYearFilter(){
  el.innerHTML='<option value="">All years</option>'+years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');
  if(years.includes(Number(old)))el.value=old;
 }
-<style id="orhano-order-action-menu-style">
+const orderActionStyle=document.createElement('style');
+orderActionStyle.id='orhano-order-action-menu-style';
+orderActionStyle.textContent=`
 #view-admin .orhano-order-actions{position:relative;display:flex;justify-content:center;min-width:38px}
 #view-admin .orhano-order-more{width:34px;height:34px;border:1px solid #e4e7ec;border-radius:9px;background:#fff;color:#394150;font-size:23px;line-height:1;cursor:pointer;display:grid;place-items:center}
 #view-admin .orhano-order-more[aria-expanded="true"]{background:#f1edff;border-color:#c9bafa;color:#6741c8}
@@ -7791,7 +7793,8 @@ function populateAdminOrderYearFilter(){
 #view-admin .orhano-order-menu[hidden]{display:none!important}
 #view-admin .orhano-order-menu button{display:flex;width:100%;align-items:center;gap:8px;padding:10px;border:0;border-radius:7px;background:#fff;color:#344054;text-align:left;font-size:12px;font-weight:650;cursor:pointer}
 #view-admin .orhano-order-menu button:hover{background:#f5f3ff;color:#5d3bb2}
-</style>
+`;
+if(!document.getElementById(orderActionStyle.id))document.head.appendChild(orderActionStyle);
 function renderAdminOrders(){
  const container=$('#adminApprovals');if(!container)return;
  const q=($('#adminOrderSearch')?.value||'').trim().toLowerCase(),statusTab=window.orhanoOrderStatusTab||'',status=$('#adminOrderStatusFilter')?.value||'',vendor=$('#adminOrderVendorFilter')?.value||'',year=$('#adminOrderYearFilter')?.value||'',month=$('#adminOrderMonthFilter')?.value??'',from=$('#adminOrderDateFrom')?.value||'',to=$('#adminOrderDateTo')?.value||'',size=Math.max(1,Number($('#adminOrderPageSize')?.value||25));

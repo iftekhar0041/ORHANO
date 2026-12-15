@@ -15719,9 +15719,12 @@ img,video,canvas,svg{max-width:100%}
  #view-home .hero{margin:12px 12px 0;padding:20px 16px;min-height:0}
  #view-home .categories{padding-left:12px;padding-right:12px}
  #view-home .grid,#view-search .grid,#view-shop .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- #view-shop .shop-layout{display:flex;flex-wrap:wrap;min-width:0}
- #view-shop .shop-sidebar{position:relative;width:100%;max-width:100%;max-height:none}
- #view-shop .shop-content{width:100%;max-width:100%;min-width:0;padding:12px}
+ #view-shop .shop-layout{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:8px;min-width:0}
+ #view-shop .shop-sidebar{position:sticky;top:0;flex:0 0 96px;width:96px;min-width:96px;max-width:96px;max-height:calc(100dvh - 150px);overflow-y:auto;overflow-x:hidden;border-radius:0 10px 10px 0}
+ #view-shop .shop-cat-btn{width:100%;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 4px;text-align:center}
+ #view-shop .shop-cat-btn span:last-child{font-size:.62rem;line-height:1.2;overflow-wrap:anywhere}
+ #view-shop .shop-content{flex:1 1 0;width:0;max-width:calc(100% - 104px);min-width:0;padding:10px 8px}
+ #view-shop .shop-content .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  #view-product .pdp-tabs{display:flex;max-width:100%;overflow-x:auto}
  #view-product .pdp-tab{flex:0 0 auto;white-space:nowrap}
  #view-cart .cart-row{display:flex;flex-wrap:wrap;min-width:0}
@@ -15729,6 +15732,9 @@ img,video,canvas,svg{max-width:100%}
  :where([role=dialog],.modal,.modal-content,.dialog,.sheet,.popup,.popover){box-sizing:border-box;max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;overflow:auto!important;overscroll-behavior:contain}
 }
 @media (max-width:380px), (max-device-width:380px){
+ #view-shop .shop-sidebar{flex-basis:88px;width:88px;min-width:88px;max-width:88px}
+ #view-shop .shop-content{max-width:calc(100% - 96px);padding-left:6px;padding-right:6px}
+ #view-shop .shop-cat-btn span:last-child{font-size:.58rem}
  #view-admin #adminOverviewMetrics,#view-admin .admin-dashboard-recent-list{grid-template-columns:minmax(0,1fr)!important}
  #view-seller .seller-workspace-main{padding:12px 8px!important}
  #view-home .grid,#view-search .grid,#view-shop .grid{gap:7px}

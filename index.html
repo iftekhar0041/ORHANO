@@ -15137,7 +15137,13 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
    // existing seller body and its original controls available; stop retry storms.
    try{
     const partialMain=root.querySelector(".seller-workspace-main");
-    if(partialMain?.contains(body))root.appendChild(body);
+    if(partialMain){
+     // Return pre-existing Seller controls moved out of sellerBody before removing
+     // the partially-created workspace. Generated headings/cards are not restored.
+     const originalSelectors="#sellerBanner,.stat-row,#sellerPickupManagement,.section-head,#sellerList,#sellerOrdersList,#sellerFinanceSummary,#sellerPayoutMethodForm,#sellerRequestPayout,#sellerPayoutMinimumNote,#sellerFinanceList,#sellerClosureForm,#sellerEditShopInfoBtn,#sellerMessagesBtn";
+     partialMain.querySelectorAll(originalSelectors).forEach(node=>body.appendChild(node));
+     if(partialMain.contains(body))root.appendChild(body);
+    }
     root.querySelectorAll(":scope > .seller-workspace-nav,:scope > .seller-mobile-nav-toggle,:scope > .seller-mobile-nav-backdrop,:scope > .seller-workspace-main").forEach(node=>node.remove());
     root.classList.remove("seller-workspace-active","seller-nav-open");
     const notice=document.createElement("div");

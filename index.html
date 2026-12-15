@@ -15107,7 +15107,7 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
   settle.insertAdjacentHTML("beforeend",'<div class="seller-workspace-empty"><strong>Vendor Settlement</strong>Seller earnings and approved payouts are available in Finance. This section is reserved for seller settlement statements; procurement supplier settlements are kept separate.</div>');
   function activate(id){
    if(!panel(id))return;
-   $(".seller-workspace-panel",main).forEach(x=>{const active=x===panel(id);x.hidden=!active;x.classList.toggle("is-active",active);x.setAttribute("aria-hidden",String(!active));});
+   $$(".seller-workspace-panel",main).forEach(x=>{const active=x===panel(id);x.hidden=!active;x.classList.toggle("is-active",active);x.setAttribute("aria-hidden",String(!active));});
    $$("[data-seller-page]",nav).forEach(x=>{const on=x.dataset.sellerPage===id;x.classList.toggle("is-active",on);if(on)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});
    main.scrollIntoView({behavior:"smooth",block:"start"});
   }

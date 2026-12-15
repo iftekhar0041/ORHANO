@@ -6629,9 +6629,16 @@ async function handleSignOut(){
     unsubscribeChatRealtime();
     updateMsgDot();
     renderCartBadge();
-    renderAccount();
     refreshProductCards();
-    goto('home');
+    // A successful logout must land on the public storefront, not the
+    // signed-out Account view (which intentionally displays the login form).
+    document.body.classList.remove('auth-gate-open');
+    const authGate = document.getElementById('authGate');
+    if (authGate) authGate.style.display = 'none';
+    const accountBody = document.getElementById('accountBody');
+    if (accountBody) accountBody.style.display = 'none';
+    history.replaceState({ orhano:true, type:'view', view:'home' }, '', '/');
+    showView('home');
     toast('Signed out');
   } catch (error) {
     console.error('Sign out failed:', error);

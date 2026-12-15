@@ -5,6 +5,14 @@
       "destination": "/api/homepage-seo"
     },
     {
+      "source": "/seller",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/seller/:path*",
+      "destination": "/index.html"
+    },
+    {
       "source": "/product/:id",
       "destination": "/api/product?id=:id"
     },

@@ -12664,7 +12664,17 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
       return;
     }
     const entries=commRes.data||[], payouts=payRes.data||[];
+    const financeOrderIds=[...new Set(entries.map(x=>Number(x.order_id)).filter(Number.isFinite))];
+    const financeOrderRes=financeOrderIds.length?await sb.from('orders').select('id,status,payment_status').in('id',financeOrderIds):{data:[],error:null};
     const savedMethod=methodRes.data;
+    if(financeOrderRes.error){
+      if(host)host.innerHTML='<p class="muted">Order payment status could not be verified. Available balance and payout requests are disabled until verification succeeds.</p>';
+      if(summary)summary.innerHTML='<div class="stat-card"><strong>—</strong><span>Balance verification unavailable</span></div>';
+      const btn=$('#sellerRequestPayout');if(btn)btn.disabled=true;
+      return;
+    }
+    const financeOrders=Object.fromEntries((financeOrderRes.data||[]).map(o=>[Number(o.id),o]));
+    const isFinanceEligible=x=>{const o=financeOrders[Number(x.order_id)];return x.entry_type!=='reversal'&&o?.status==='delivered'&&o?.payment_status==='paid';};
     const methodForm=$('#sellerPayoutMethodForm');
     if(methodRes.error){
       $('#sellerPayoutMethodStatus').textContent='Could not load saved payout account';
@@ -12685,8 +12695,8 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
     // Mirror the server-enforced minimum in the UI; the RPC remains authoritative.
     const configuredMinimum=Number(settingsRes.data?.value ?? 500);
     const minimumPayout=Number.isFinite(configuredMinimum) && configuredMinimum>0 ? configuredMinimum : 500;
-    const available=entries.filter(x=>!x.payout_id && (x.status==='available' || (x.status==='pending' && new Date(x.available_at).getTime()<=now))).reduce((n,x)=>n+Number(x.seller_net),0);
-    const held=entries.filter(x=>!x.payout_id && x.status==='pending' && new Date(x.available_at).getTime()>now).reduce((n,x)=>n+Number(x.seller_net),0);
+    const available=entries.filter(x=>!x.payout_id && isFinanceEligible(x) && (x.status==='available' || (x.status==='pending' && new Date(x.available_at).getTime()<=now))).reduce((n,x)=>n+Number(x.seller_net),0);
+    const held=entries.filter(x=>!x.payout_id && x.entry_type!=='reversal' && x.status==='pending' && (!isFinanceEligible(x)||new Date(x.available_at).getTime()>now)).reduce((n,x)=>n+Number(x.seller_net),0);
     const paid=payouts.filter(x=>x.status==='paid').reduce((n,x)=>n+Number(x.amount),0);
     const payoutButton=$('#sellerRequestPayout');
     if(payoutButton) {
@@ -12699,7 +12709,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
     if(minimumNote) minimumNote.textContent='Minimum withdrawal '+money(minimumPayout)+' · Admin approval required';
     if(summary) summary.innerHTML='<div class="stat-card"><strong>'+money(available)+'</strong><span>Available</span></div><div class="stat-card"><strong>'+money(held)+'</strong><span>On hold</span></div><div class="stat-card"><strong>'+money(paid)+'</strong><span>Paid out</span></div>';
     if(host) host.innerHTML=[
-      ...entries.map(x=>{const entryStatus=x.status==='pending' && new Date(x.available_at).getTime()<=Date.now() && !x.payout_id?'available':x.status;return '<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">Order #'+x.order_id+' · Net '+money(x.seller_net)+'<br><span class="pcard-meta">Gross '+money(x.gross_amount)+' · Commission '+money(x.commission_amount)+' · '+esc(entryStatus)+(x.payout_id?' · Included in payout #'+x.payout_id:'')+' · Available '+new Date(x.available_at).toLocaleDateString()+'</span></div></div>';}),
+      ...entries.map(x=>{const eligible=isFinanceEligible(x);const entryStatus=!eligible?'Awaiting confirmed payment':(x.status==='pending' && new Date(x.available_at).getTime()<=Date.now() && !x.payout_id?'available':x.status);return '<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">Order #'+x.order_id+' · Net '+money(x.seller_net)+'<br><span class="pcard-meta">Gross '+money(x.gross_amount)+' · Commission '+money(x.commission_amount)+' · '+esc(entryStatus)+(x.payout_id?' · Included in payout #'+x.payout_id:'')+' · Available '+new Date(x.available_at).toLocaleDateString()+'</span></div></div>';}),
       ...payouts.map(x=>'<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">Payout #'+x.id+' · '+money(x.amount)+'<br><span class="pcard-meta">'+esc(x.status)+' · '+esc(x.method)+(x.payment_reference?' · Ref '+esc(x.payment_reference):'')+'</span></div></div>')
     ].join('') || '<p class="muted">Your earnings and payout records will appear here after eligible orders.</p>';
   }
@@ -12763,9 +12773,13 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
       sb.from('refund_requests').select('id,order_id,buyer_id,amount,reason,status,admin_note,refund_method,refund_reference,requested_at').order('requested_at',{ascending:false}).limit(200),
       sb.from('finance_audit_log').select('id,event_type,entity_type,entity_id,order_id,seller_id,actor_id,details,created_at').order('created_at',{ascending:false}).limit(100)
     ]);
-    const err = commRes.error || payoutRes.error || refundRes.error || auditRes.error;
-    if (err) { toast('Finance data load failed: ' + err.message); return; }
     const commissions = commRes.data || [], payouts = payoutRes.data || [], refunds = refundRes.data || [], auditRows = auditRes.data || [];
+    const financeOrderIds=[...new Set(commissions.map(x=>Number(x.order_id)).filter(Number.isFinite))];
+    const financeOrderRes=financeOrderIds.length?await sb.from('orders').select('id,status,payment_status').in('id',financeOrderIds):{data:[],error:null};
+    const err = commRes.error || payoutRes.error || refundRes.error || auditRes.error || financeOrderRes.error;
+    if (err) { toast('Finance data load failed: ' + err.message); return; }
+    const financeOrders=Object.fromEntries((financeOrderRes.data||[]).map(o=>[Number(o.id),o]));
+    const financeEligible=x=>{const o=financeOrders[Number(x.order_id)];return x.entry_type!=='reversal'&&o?.status==='delivered'&&o?.payment_status==='paid';};
     const sellerIds = [...new Set([...commissions.map(x=>x.seller_id),...payouts.map(x=>x.seller_id),...auditRows.map(x=>x.seller_id).filter(Boolean)])];
     const buyerIds = [...new Set(refunds.map(x=>x.buyer_id))];
     const actorIds = [...new Set(auditRows.map(x=>x.actor_id).filter(Boolean))];
@@ -12781,8 +12795,8 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
     commissions.forEach(x => {
       const row = bySeller.get(x.seller_id) || {name:x.seller_name || 'Seller', gross:0, fee:0, net:0, available:0, pending:0};
       row.gross += Number(x.gross_amount); row.fee += Number(x.commission_amount); row.net += Number(x.seller_net);
-      if (!x.payout_id && (x.status === 'available' || (x.status === 'pending' && new Date(x.available_at) <= new Date()))) row.available += Number(x.seller_net);
-      else if (!x.payout_id && x.status === 'pending') row.pending += Number(x.seller_net);
+      if (!x.payout_id && financeEligible(x) && (x.status === 'available' || (x.status === 'pending' && new Date(x.available_at) <= new Date()))) row.available += Number(x.seller_net);
+      else if (!x.payout_id && x.entry_type!=='reversal' && x.status === 'pending') row.pending += Number(x.seller_net);
       bySeller.set(x.seller_id,row);
     });
     const earned = commissions.filter(x=>x.status!=='reversed');
@@ -12795,7 +12809,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
     $('#adminCommRate').textContent = commissions.length ? (commissions[0].commission_rate + '% latest') : '—';
     $('#adminSellerEarnings').innerHTML = [...bySeller.entries()].map(([id,s])=>'<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">'+esc(s.name)+'<br><span class="pcard-meta">Gross '+money(s.gross)+' · Commission '+money(s.fee)+' · Net '+money(s.net)+' · Available '+money(s.available)+' · On hold '+money(s.pending)+'</span></div></div>').join('') || '<p class="muted">No commission ledger entries yet. New eligible orders will appear here.</p>';
     const holdHost = $('#adminCommissionHoldList');
-    if (holdHost) holdHost.innerHTML = commissions.filter(x => x.entry_type === 'earn' && x.status === 'pending' && !x.payout_id).map(x =>
+    if (holdHost) holdHost.innerHTML = commissions.filter(x => x.entry_type === 'earn' && x.status === 'pending' && !x.payout_id && financeEligible(x)).map(x =>
       '<div class="admin-row"><div class="pcard-name" style="flex:1;display:block;">Order #'+esc(String(x.order_id))+' · '+money(x.seller_net)+'<br><span class="pcard-meta">'+esc(x.seller_name||'Seller')+' · Hold until '+esc(new Date(x.available_at).toLocaleString())+'</span></div><button type="button" class="mini-btn" data-release-commission-hold="'+x.id+'">Release early</button></div>'
     ).join('') || '<p class="muted">No pending commission holds eligible for early release.</p>';
     const payoutHost = $('#adminPayoutRequestsList');

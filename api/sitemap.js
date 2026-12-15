@@ -1,7 +1,7 @@
 // Public XML sitemap generated from approved, active storefront listings.
 // Uses only the Supabase anon key; no service-role key or database changes.
-const SITE_URL = String(process.env.ORHANO_SITE_URL || '').trim().replace(/\\/+$/, '');
-const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim().replace(/\\/+$/, '');
+const SITE_URL = String(process.env.ORHANO_SITE_URL || '').trim().replace(/\/+$/, '');
+const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
 const SUPABASE_ANON_KEY = String(process.env.SUPABASE_ANON_KEY || '').trim();
 
 function xmlEscape(value) {

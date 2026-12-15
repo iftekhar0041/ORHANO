@@ -6637,6 +6637,19 @@ async function handleSignOut(){
     if (authGate) authGate.style.display = 'none';
     const accountBody = document.getElementById('accountBody');
     if (accountBody) accountBody.style.display = 'none';
+    // Remove any credentials left in the sign-in form after logout.
+    const authEmailInput = document.getElementById('authEmail');
+    const authPasswordInput = document.getElementById('authPass');
+    if (authEmailInput) authEmailInput.value = '';
+    if (authPasswordInput) authPasswordInput.value = '';
+    const authError = document.getElementById('authError');
+    if (authError) authError.textContent = '';
+    const authPasswordToggle = document.getElementById('authPasswordToggle');
+    if (authPasswordInput) authPasswordInput.type = 'password';
+    if (authPasswordToggle) {
+      authPasswordToggle.setAttribute('aria-label', 'Show password');
+      authPasswordToggle.setAttribute('aria-pressed', 'false');
+    }
     history.replaceState({ orhano:true, type:'view', view:'home' }, '', '/');
     showView('home');
     toast('Signed out');

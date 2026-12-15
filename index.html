@@ -14968,7 +14968,7 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
    [["dashboard","▦"],["orders","▤"],["products","▣"],["finance","৳"],["review","☆"],["gallery","▧"],["profile","♙"],["payment-settings","⚙"]].map(([id,ico])=>'<button type="button" data-seller-page="'+id+'"'+(id==="dashboard"?' class="is-active"':'')+'><span aria-hidden="true">'+ico+'</span>'+names[id]+'</button>'+(id==="finance"?'<div class="seller-finance-subwrap"><button type="button" class="seller-finance-sub" data-seller-page="payment-claim">↳ Payment Claim</button><button type="button" class="seller-finance-sub" data-seller-page="vendor-settlement">↳ Vendor Settlement</button></div>':'')).join('')+
    '<div class="seller-nav-account-group"><button type="button" data-seller-page="verification"><span aria-hidden="true">✓</span>Business Verification</button><button type="button" data-seller-logout>⇥ Logout</button></div>';
   const main=document.createElement("div");main.className="seller-workspace-main";
-  Object.entries(names).forEach(([id,name])=>{const p=document.createElement("section");p.className="seller-workspace-panel"+(id==="dashboard"?" is-active":"");p.dataset.sellerPanel=id;p.innerHTML='<div class="seller-workspace-heading"><div><h2>'+name+'</h2><p>Manage your ORHANO seller account</p></div>'+(id==="dashboard"?'<button type="button" class="mini-btn" id="sellerWorkspaceExit">Exit</button>':'')+'</div>';main.appendChild(p)});
+  Object.entries(names).forEach(([id,name])=>{const p=document.createElement("section");p.className="seller-workspace-panel"+(id==="dashboard"?" is-active":"");p.hidden=id!=="dashboard";p.dataset.sellerPanel=id;p.innerHTML='<div class="seller-workspace-heading"><div><h2>'+name+'</h2><p>Manage your ORHANO seller account</p></div>'+(id==="dashboard"?'<button type="button" class="mini-btn" id="sellerWorkspaceExit">Exit</button>':'')+'</div>';main.appendChild(p)});
   root.insertBefore(nav,body);root.insertBefore(main,body);
   /* Seller navigation is always visible on mobile; the broken three-dot drawer is removed. */
   const panel=id=>$('[data-seller-panel="'+id+'"]',main);
@@ -15096,7 +15096,7 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
   settle.insertAdjacentHTML("beforeend",'<div class="seller-workspace-empty"><strong>Vendor Settlement</strong>Seller earnings and approved payouts are available in Finance. This section is reserved for seller settlement statements; procurement supplier settlements are kept separate.</div>');
   function activate(id){
    if(!panel(id))return;
-   $$(".seller-workspace-panel",main).forEach(x=>x.classList.toggle("is-active",x===panel(id)));
+   $(".seller-workspace-panel",main).forEach(x=>{const active=x===panel(id);x.hidden=!active;x.classList.toggle("is-active",active);x.setAttribute("aria-hidden",String(!active));});
    $$("[data-seller-page]",nav).forEach(x=>{const on=x.dataset.sellerPage===id;x.classList.toggle("is-active",on);if(on)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});
    main.scrollIntoView({behavior:"smooth",block:"start"});
   }
@@ -15912,6 +15912,18 @@ img,video,canvas,svg{max-width:100%}
  #view-seller .seller-workspace-nav>button{font-size:10px!important;padding:8px 6px!important}
  #view-seller .seller-workspace-main{padding-left:6px!important;padding-right:6px!important}
 }
+
+<style id="orhano-seller-panel-visibility-and-mobile-width-fix">
+/* Keep inactive Seller pages out of layout even if another stylesheet overrides panel display. */
+#view-seller .seller-workspace-panel[hidden]{display:none!important}
+#view-seller .seller-workspace-panel:not([hidden]){display:block!important;min-width:0}
+@media (max-width:760px){
+  #view-seller.seller-workspace-active{grid-template-columns:minmax(150px,42vw) minmax(0,1fr)!important}
+}
+@media (max-width:360px){
+  #view-seller.seller-workspace-active{grid-template-columns:minmax(142px,43vw) minmax(0,1fr)!important}
+}
+</style>
 </style>
 </body>
 </html>

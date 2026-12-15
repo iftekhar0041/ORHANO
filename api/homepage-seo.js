@@ -3,8 +3,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const SITE_URL = 'https://orhano-git-staging-orhano-e295.vercel.app';
-const SUPABASE_URL = 'https://nddcdquamdqfjmuoflim.supabase.co';
+const SITE_URL = String(process.env.ORHANO_SITE_URL || '').trim().replace(/\\/+$/, '');
+const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim().replace(/\\/+$/, '');
 
 function esc(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -30,7 +30,7 @@ module.exports = async function handler(req, res) {
 
   try {
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!serviceKey) throw new Error('SUPABASE_SERVICE_ROLE_KEY is not configured');
+    if (!serviceKey || !SUPABASE_URL || !SITE_URL) throw new Error('SEO environment configuration is incomplete');
 
     const endpoint = new URL(SUPABASE_URL + '/rest/v1/platform_settings');
     endpoint.searchParams.set('select', 'value');

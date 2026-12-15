@@ -3418,6 +3418,15 @@ async function loadProductsFromDB(){
       id: row.id,
       name: row.name,
       cat: row.category,
+      subCategory: row.sub_category || '',
+      brand: row.brand || '',
+      sku: row.sku || '',
+      barcode: row.barcode || '',
+      tags: Array.isArray(row.tags) ? row.tags : [],
+      warrantyInfo: row.warranty_info || '',
+      costPrice: row.cost_price == null ? null : Number(row.cost_price),
+      regularPrice: row.regular_price == null ? null : Number(row.regular_price),
+      variations: Array.isArray(row.variations) ? row.variations : [],
       price: Number(row.price),
       was: Number(row.was_price ?? row.price),
       stock: Math.max(0, Number(row.stock_quantity ?? 0)),
@@ -11763,6 +11772,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
       name: existing.name || '',
       category: existing.category || '',
       description: String(existing.description || '').replace(/\s*\[\[ORHANO_IMAGES:.*?\]\]\s*/g, ' ').replace(/\s*\[\[ORHANO_DETAILS:.*?\]\]\s*/g, ' ').trim(),
+      productMeta: JSON.stringify([existing.sku||'',existing.barcode||'',existing.sub_category||'',existing.brand||'',existing.tags||[],existing.warranty_info||'',existing.cost_price??'',existing.regular_price??'',existing.variations||[]]),
       images: JSON.stringify(initialImages)
     } : null;
     const knownCats = (typeof CATEGORIES !== 'undefined' ? CATEGORIES : []);
@@ -11786,6 +11796,21 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
         <div>
           <div class="v4-field"><label>Product name *</label><input id="v4Name" maxlength="140" value="${esc(existing?.name||'')}"></div>
           <div class="v4-field"><label>Category *</label><select id="v4Cat">${cats}</select></div>
+          <div class="v4-grid2">
+            <div class="v4-field"><label>Sub-category</label><input id="v4SubCat" maxlength="120" value="${esc(existing?.sub_category||'')}" placeholder="Enter sub-category"></div>
+            <div class="v4-field"><label>Brand</label><input id="v4Brand" maxlength="120" value="${esc(existing?.brand||'')}" placeholder="Brand name"></div>
+          </div>
+          <div class="v4-grid2">
+            <div class="v4-field"><label>SKU</label><input id="v4Sku" maxlength="80" value="${esc(existing?.sku||'')}" placeholder="Seller product code"></div>
+            <div class="v4-field"><label>Barcode</label><input id="v4Barcode" maxlength="100" value="${esc(existing?.barcode||'')}" placeholder="Barcode / EAN / UPC"></div>
+          </div>
+          <div class="v4-grid2">
+            <div class="v4-field"><label>Regular price (BDT)</label><input id="v4RegularPrice" type="number" min="0" step="0.01" value="${existing?.regular_price ?? existing?.was_price ?? ''}"></div>
+            <div class="v4-field"><label>Cost price (BDT)</label><input id="v4CostPrice" type="number" min="0" step="0.01" value="${existing?.cost_price ?? ''}"></div>
+          </div>
+          <div class="v4-field"><label>Tags</label><input id="v4Tags" maxlength="500" value="${esc((Array.isArray(existing?.tags)?existing.tags:[]).join(', '))}" placeholder="e.g. new, bestseller, summer"><small class="v4-note">Separate tags with commas.</small></div>
+          <div class="v4-field"><label>Warranty information</label><input id="v4Warranty" maxlength="300" value="${esc(existing?.warranty_info||'')}" placeholder="e.g. 1 year official warranty"></div>
+          <div class="v4-field"><label>Product variations (JSON)</label><textarea id="v4Variations" rows="3" placeholder='[{"name":"Color","options":["Black","White"]}]'>${esc(JSON.stringify(Array.isArray(existing?.variations)?existing.variations:[],null,2))}</textarea><small class="v4-note">Optional. Example: [{"name":"Color","options":["Black","White"]}]</small></div>
           <div class="v4-grid2">
             <div class="v4-field"><label>Sale price (BDT) *</label><input id="v4Price" type="number" min="0.01" step="0.01" value="${existing?.price ?? ''}"></div>
             <div class="v4-field"><label>Price (BDT)</label><input id="v4Was" type="number" min="0" step="0.01" value="${existing?.was_price ?? ''}"></div>
@@ -11884,7 +11909,28 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
         const weightKg = Number(el.querySelector('#v4Weight').value);
         const isActive = el.querySelector('#v4Status').value !== 'inactive';
         const description = el.querySelector('#v4Desc').value.trim();
-        if (!name || !category || !(price > 0)) { showError('Name, category and price are required.'); return; }
+        const sku = el.querySelector('#v4Sku').value.trim();
+        const barcode = el.querySelector('#v4Barcode').value.trim();
+        const subCategory = el.querySelector('#v4SubCat').value.trim();
+        const brand = el.querySelector('#v4Brand').value.trim();
+        const tags = [...new Set(el.querySelector('#v4Tags').value.split(',').map(x=>x.trim()).filter(Boolean))];
+        const warrantyInfo = el.querySelector('#v4Warranty').value.trim();
+        const regularPriceRaw = el.querySelector('#v4RegularPrice').value.trim();
+        const costPriceRaw = el.querySelector('#v4CostPrice').value.trim();
+        const regularPrice = regularPriceRaw === '' ? null : Number(regularPriceRaw);
+        const costPrice = costPriceRaw === '' ? null : Number(costPriceRaw);
+        let variations = [];
+        try {
+          const rawVariations = el.querySelector('#v4Variations').value.trim();
+          variations = rawVariations ? JSON.parse(rawVariations) : [];
+          if (!Array.isArray(variations)) throw new Error('Variations must be a JSON array.');
+        } catch (variationError) {
+          showError('Invalid product variations. Enter a valid JSON array or leave it blank.');
+          return;
+        }
+        if (regularPrice !== null && (!Number.isFinite(regularPrice) || regularPrice < 0)) { showError('Enter a valid regular price.'); return; }
+        if (costPrice !== null && (!Number.isFinite(costPrice) || costPrice < 0)) { showError('Enter a valid cost price.'); return; }
+        if (!name || !category || !(price > 0)) { showError('Name, category and sale price are required.'); return; }
         if (!(weightKg > 0) || weightKg > 1000) { showError('Enter a valid product shipping weight in kg (greater than 0 and up to 1000 kg).'); return; }
         // NOTE (fix): this used to check only V4.productImageUrls (already-
         // uploaded images), but newly selected photos sit in
@@ -11940,6 +11986,9 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
         const descriptionForSave = keepStoredDescription ? (existing.description ?? null) : descriptionWithImages;
         const payload = {
           name, category, price, was_price: was, stock_quantity: stock,
+          sku: sku || null, barcode: barcode || null, sub_category: subCategory || null,
+          brand: brand || null, tags, warranty_info: warrantyInfo || null,
+          cost_price: costPrice, regular_price: regularPrice, variations,
           weight_kg: weightKg, is_active: isActive,
           cod_enabled: el.querySelector('#v4Cod').value === 'default' ? null : el.querySelector('#v4Cod').value === 'enabled',
           description: descriptionForSave,
@@ -11955,6 +12004,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
           || originalContent.name !== name
           || originalContent.category !== category
           || originalContent.description !== (description || '')
+          || originalContent.productMeta !== JSON.stringify([sku,barcode,subCategory,brand,tags,warrantyInfo,costPrice??'',regularPrice??'',variations])
           || originalContent.images !== JSON.stringify((V4.productImageUrls || []).filter(Boolean));
 
         btn.disabled=true; btn.textContent=editing?'Updating…':'Publishing…';

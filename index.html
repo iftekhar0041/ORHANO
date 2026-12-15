@@ -14964,8 +14964,13 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
   root.insertBefore(mobileToggle,body);root.insertBefore(mobileBackdrop,body);root.insertBefore(nav,body);root.insertBefore(main,body);main.appendChild(body);
   const closeMobileNav=()=>{root.classList.remove("seller-nav-open");nav.style.setProperty("transform","translateX(-105%)","important");mobileToggle.setAttribute("aria-expanded","false");mobileToggle.setAttribute("aria-label","Open seller navigation");mobileToggle.innerHTML="☰"};
   const toggleSellerMobileNav=()=>{const open=!root.classList.contains("seller-nav-open");root.classList.toggle("seller-nav-open",open);nav.style.setProperty("position","fixed","important");nav.style.setProperty("left","0","important");nav.style.setProperty("top","0","important");nav.style.setProperty("bottom","0","important");nav.style.setProperty("transform",open?"translateX(0)":"translateX(-105%)","important");nav.style.setProperty("visibility","visible","important");mobileToggle.setAttribute("aria-expanded",String(open));mobileToggle.setAttribute("aria-label",open?"Close seller navigation":"Open seller navigation");mobileToggle.innerHTML=open?"✕":"⋮";};
-  /* Capture the trigger at document level so later page-level handlers cannot swallow the mobile menu tap. */
-  document.addEventListener("click",e=>{const trigger=e.target?.closest?.(".seller-mobile-nav-toggle");if(!trigger)return;const liveRoot=document.querySelector("#view-seller");if(!liveRoot||!liveRoot.contains(trigger))return;const liveNav=liveRoot.querySelector(".seller-workspace-nav");if(!liveNav)return;e.preventDefault();e.stopPropagation();const open=!liveRoot.classList.contains("seller-nav-open");liveRoot.classList.toggle("seller-nav-open",open);liveNav.style.setProperty("position","fixed","important");liveNav.style.setProperty("left","0","important");liveNav.style.setProperty("top","0","important");liveNav.style.setProperty("bottom","0","important");liveNav.style.setProperty("transform",open?"translateX(0)":"translateX(-105%)","important");liveNav.style.setProperty("visibility","visible","important");trigger.setAttribute("aria-expanded",String(open));trigger.setAttribute("aria-label",open?"Close seller navigation":"Open seller navigation");trigger.innerHTML=open?"✕":"⋮";},true);
+  /* Bind the mobile menu directly to its own button. A document-level capture
+     listener was intercepting every tap and competing with the Seller page handlers. */
+  mobileToggle.addEventListener("click",e=>{
+   e.preventDefault();
+   e.stopPropagation();
+   toggleSellerMobileNav();
+  });
   mobileBackdrop.addEventListener("click",closeMobileNav);
   nav.addEventListener("click",e=>{const item=e.target.closest("[data-seller-page]");if(item&&item.dataset.sellerPage!=="finance")closeMobileNav()});
   nav.querySelector("[data-seller-logout]")?.addEventListener("click",closeMobileNav);

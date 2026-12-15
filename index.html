@@ -7783,6 +7783,15 @@ function populateAdminOrderYearFilter(){
  el.innerHTML='<option value="">All years</option>'+years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');
  if(years.includes(Number(old)))el.value=old;
 }
+<style id="orhano-order-action-menu-style">
+#view-admin .orhano-order-actions{position:relative;display:flex;justify-content:center;min-width:38px}
+#view-admin .orhano-order-more{width:34px;height:34px;border:1px solid #e4e7ec;border-radius:9px;background:#fff;color:#394150;font-size:23px;line-height:1;cursor:pointer;display:grid;place-items:center}
+#view-admin .orhano-order-more[aria-expanded="true"]{background:#f1edff;border-color:#c9bafa;color:#6741c8}
+#view-admin .orhano-order-menu{position:absolute;right:0;top:38px;z-index:10020;min-width:158px;padding:5px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 8px 24px #17233724}
+#view-admin .orhano-order-menu[hidden]{display:none!important}
+#view-admin .orhano-order-menu button{display:flex;width:100%;align-items:center;gap:8px;padding:10px;border:0;border-radius:7px;background:#fff;color:#344054;text-align:left;font-size:12px;font-weight:650;cursor:pointer}
+#view-admin .orhano-order-menu button:hover{background:#f5f3ff;color:#5d3bb2}
+</style>
 function renderAdminOrders(){
  const container=$('#adminApprovals');if(!container)return;
  const q=($('#adminOrderSearch')?.value||'').trim().toLowerCase(),statusTab=window.orhanoOrderStatusTab||'',status=$('#adminOrderStatusFilter')?.value||'',vendor=$('#adminOrderVendorFilter')?.value||'',year=$('#adminOrderYearFilter')?.value||'',month=$('#adminOrderMonthFilter')?.value??'',from=$('#adminOrderDateFrom')?.value||'',to=$('#adminOrderDateTo')?.value||'',size=Math.max(1,Number($('#adminOrderPageSize')?.value||25));
@@ -7802,7 +7811,7 @@ function renderAdminOrders(){
  container.innerHTML=rows.length?'<table class="orhano-order-table"><thead><tr><th>Image</th><th>Order Id</th><th>Name</th><th>Phone No</th><th>Order Date Time</th><th>Payment Type</th><th>Order Status</th><th>Courier</th><th>Grand Total</th><th>Actions</th></tr></thead><tbody>'+rows.map(o=>{
   const item=o.order_items?.[0],product=productInfo[item?.product_id],img=Array.isArray(product?.image_urls)?product.image_urls[0]:typeof product?.image_urls==='string'?product.image_urls:'';
   const label=String(o.status||'Pending').replace(/_/g,' ').replace(/^./,s=>s.toUpperCase()),date=o.created_at?new Date(o.created_at).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):'—';
-  return '<tr><td>'+(img?'<img class="order-thumb" src="'+escapeHtml(img)+'" alt="">':'—')+'</td><td>'+escapeHtml(String(o.id))+'</td><td>'+escapeHtml(o.profiles?.full_name||'—')+'</td><td>—</td><td>'+escapeHtml(date)+'</td><td><span class="order-pill">'+escapeHtml(String(o.payment_method||'—').toUpperCase())+'</span></td><td><span class="order-pill">'+escapeHtml(label)+'</span></td><td>—</td><td>'+money(Number(o.total)||0)+'</td><td><details><summary style="cursor:pointer">⋮</summary><div style="position:relative;z-index:2;min-width:150px;background:#fff;padding:8px;border:1px solid #ddd;border-radius:8px">'+adminOrderRowHtml(o,productMap)+'</div></details></td></tr>';
+  return '<tr><td>'+(img?'<img class="order-thumb" src="'+escapeHtml(img)+'" alt="">':'—')+'</td><td>'+escapeHtml(String(o.id))+'</td><td>'+escapeHtml(o.profiles?.full_name||'—')+'</td><td>—</td><td>'+escapeHtml(date)+'</td><td><span class="order-pill">'+escapeHtml(String(o.payment_method||'—').toUpperCase())+'</span></td><td><span class="order-pill">'+escapeHtml(label)+'</span></td><td>—</td><td>'+money(Number(o.total)||0)+'</td><td style="position:relative;overflow:visible"><div class="orhano-order-actions"><button type="button" class="orhano-order-more" data-order-action-toggle aria-label="Order actions" aria-expanded="false">⋮</button><div class="orhano-order-menu" hidden><button type="button" data-order-print-invoice="'+escapeHtml(String(o.id))+'">▤ Print invoice</button><button type="button" data-order-details="'+escapeHtml(String(o.id))+'">▣ Details</button></div></div></td></tr>';
  }).join('')+'</tbody></table>':'<p class="muted" style="padding:16px">'+(q||status||statusTab||vendor||year||month!==''||from||to?'No matching orders.':'No orders yet.')+'</p>';
  const pager=$('#adminOrderPagination');if(pager)pager.innerHTML='<span class="pcard-meta">Showing '+(total?(adminOrderCurrentPage-1)*size+1:0)+'–'+Math.min(adminOrderCurrentPage*size,total)+' of '+total+' orders</span><div style="display:flex;gap:8px;"><button type="button" class="mini-btn" id="adminOrderPrev" '+(adminOrderCurrentPage<=1?'disabled':'')+'>‹</button><span class="pcard-meta" style="align-self:center;">'+adminOrderCurrentPage+' of '+pages+'</span><button type="button" class="mini-btn" id="adminOrderNext" '+(adminOrderCurrentPage>=pages?'disabled':'')+'>›</button></div>';
 }
@@ -10519,6 +10528,38 @@ document.addEventListener('click', async e => {
   if (orderMsgEl) {
     state.orderFilter = 'all';
     goto('orders');
+    return;
+  }
+
+  const orderActionToggle=e.target.closest('[data-order-action-toggle]');
+  if(orderActionToggle){
+    const wrap=orderActionToggle.closest('.orhano-order-actions');
+    const menu=wrap?.querySelector('.orhano-order-menu');
+    const opening=!!menu?.hidden;
+    document.querySelectorAll('.orhano-order-menu').forEach(m=>{m.hidden=true;const b=m.parentElement?.querySelector('[data-order-action-toggle]');if(b)b.setAttribute('aria-expanded','false');});
+    if(menu){menu.hidden=!opening;orderActionToggle.setAttribute('aria-expanded',String(opening));}
+    return;
+  }
+  if(!e.target.closest('.orhano-order-actions')){
+    document.querySelectorAll('.orhano-order-menu').forEach(m=>{m.hidden=true;const b=m.parentElement?.querySelector('[data-order-action-toggle]');if(b)b.setAttribute('aria-expanded','false');});
+  }
+
+  const printInvoiceBtn=e.target.closest('[data-order-print-invoice]');
+  if(printInvoiceBtn){
+    const id=printInvoiceBtn.dataset.orderPrintInvoice;
+    printInvoiceBtn.disabled=true;printInvoiceBtn.textContent='Preparing…';
+    try{
+      const {data:order,error}=await sb.from('orders').select('id,total,status,payment_method,payment_status,shipping_address,created_at,profiles(full_name),order_items(id,product_id,quantity,price_at_purchase,products(name))').eq('id',id).maybeSingle();
+      if(error||!order)throw error||new Error('Order not found');
+      const escInvoice=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+      const addr=order.shipping_address?(typeof order.shipping_address==='string'?order.shipping_address:Object.entries(order.shipping_address).map(([k,v])=>k+': '+(typeof v==='object'?JSON.stringify(v):v)).join('\n')):'—';
+      const rows=(order.order_items||[]).map((it,i)=>{const qty=Math.max(0,Number(it.quantity)||0),price=Math.max(0,Number(it.price_at_purchase)||0);return '<tr><td>'+(i+1)+'</td><td>'+escInvoice(it.products?.name||('Product #'+it.product_id))+'</td><td>'+qty+'</td><td>'+money(price)+'</td><td>'+money(qty*price)+'</td></tr>';}).join('');
+      const win=window.open('','_blank');
+      if(!win)throw new Error('Allow pop-ups to print the invoice.');
+      win.document.open();win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Invoice #'+escInvoice(order.id)+'</title><style>body{font-family:Arial,sans-serif;color:#253044;padding:28px;max-width:900px;margin:auto}header{display:flex;justify-content:space-between;border-bottom:2px solid #263b5d;padding-bottom:16px}h1{margin:0;font-size:24px}small{color:#68758a}section{margin:22px 0;line-height:1.6}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}table{width:100%;border-collapse:collapse;margin-top:18px}th{background:#eef2f7;text-align:left}th,td{padding:10px;border:1px solid #e1e6ed}tfoot td{font-weight:bold;background:#f7f9fb}.total{text-align:right;font-size:18px;font-weight:bold;margin-top:16px}@media print{button{display:none}}</style></head><body><header><div><h1>ORHANO</h1><small>Order Invoice</small></div><div><strong>Invoice #'+escInvoice(order.id)+'</strong><br><small>'+escInvoice(order.created_at?new Date(order.created_at).toLocaleString():'—')+'</small></div></header><section class="grid"><div><strong>Bill To</strong><br>'+escInvoice(order.profiles?.full_name||'Buyer')+'</div><div><strong>Shipping Address</strong><br>'+escInvoice(addr).replace(/\n/g,'<br>')+'</div></section><section>Payment: '+escInvoice(order.payment_method||'—')+' · '+escInvoice(order.payment_status||'—')+'<br>Order Status: '+escInvoice(order.status||'—')+'</section><table><thead><tr><th>#</th><th>Product</th><th>Qty</th><th>Unit Price</th><th>Subtotal</th></tr></thead><tbody>'+rows+'</tbody></table><div class="total">Grand Total: '+money(Number(order.total)||0)+'</div><script>window.onload=()=>{window.focus();window.print();};<\/script></body></html>');
+      win.document.close();
+    }catch(err){toast('Invoice could not be prepared: '+(err.message||err));}
+    finally{printInvoiceBtn.disabled=false;printInvoiceBtn.textContent='▤ Print invoice';}
     return;
   }
 

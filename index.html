@@ -6095,9 +6095,15 @@ function showView(view, productId){
   if (view !== 'product' && pdpScrollHandler) { window.removeEventListener('scroll', pdpScrollHandler); pdpScrollHandler = null; }
   state.view = view;
   if (typeof window.orhanoUpdateSeo === 'function') window.orhanoUpdateSeo(view, productId);
-  $$('.view').forEach(v => v.classList.remove('active'));
   const target = $('#view-' + view);
-  if (target) target.classList.add('active');
+  // Keep the active class and the native hidden state in sync. Seller has
+  // responsive grid rules; an explicit hidden state prevents those layout
+  // rules from leaving its dashboard visible behind Account/Profile.
+  $('.view').forEach(v => {
+    const isTarget = v === target;
+    v.classList.toggle('active', isTarget);
+    v.hidden = !isTarget;
+  });
   $$('.navbtn').forEach(b => b.classList.toggle('active', b.dataset.nav === view));
   if (view === 'search') runSearch();
   if (view === 'shop') renderShop();
@@ -15942,9 +15948,10 @@ img,video,canvas,svg{max-width:100%}
 </style>
 
 <style id="orhano-seller-view-exit-visibility-fix">
-/* Seller workspace uses display:grid!important at responsive breakpoints.
-   Hide it explicitly whenever navigation has left the Seller view. */
-#view-seller.view:not(.active){display:none!important}
+/* Seller workspace uses responsive grid rules. Both the router's hidden
+   state and active class must be able to hide it after leaving Seller. */
+#view-seller.view:not(.active),
+#view-seller[hidden]{display:none!important}
 </style>
 </style>
 </body>

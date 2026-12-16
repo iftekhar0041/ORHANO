@@ -12716,6 +12716,18 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
         if (error) throw error;
         trackingRows = data || [];
       }
+      const packageItemsByShipment = new Map();
+      if (shipmentIds.length) {
+        const { data: packageItemRows, error: packageItemsError } = await sb.from('shipment_items')
+          .select('id, shipment_id, order_item_id, quantity')
+          .in('shipment_id', shipmentIds);
+        if (packageItemsError) throw packageItemsError;
+        (packageItemRows || []).forEach(row => {
+          const key = String(row.shipment_id);
+          if (!packageItemsByShipment.has(key)) packageItemsByShipment.set(key, []);
+          packageItemsByShipment.get(key).push(row);
+        });
+      }
       const shipmentByOrder = new Map(shipmentRows.map(row => [String(row.order_id), row]));
       const eventsByShipment = new Map();
       trackingRows.forEach(event => {
@@ -12768,6 +12780,26 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
         const shipment = shipmentByOrder.get(String(order.id));
         const courierOptions = (couriers || []).map(c => '<option value="' + escapeHtml(c.id) + '"' + (shipment && shipment.courier_id === c.id ? ' selected' : '') + '>' + escapeHtml(c.name) + '</option>').join('');
         const shipmentEvents = shipment ? (eventsByShipment.get(String(shipment.id)) || []) : [];
+        const packageItems = shipment ? (packageItemsByShipment.get(String(shipment.id)) || []) : [];
+        const packageRowsHtml = packageItems.map(packageItem => {
+          const originalItem = ownItems.find(item => String(item.id) === String(packageItem.order_item_id));
+          return '<tr><td style="padding:7px 9px;">' + escapeHtml(originalItem?.products?.name || ('Product #' + (originalItem?.product_id || ''))) + '</td>' +
+            '<td style="padding:7px 9px;text-align:center;">' + Number(originalItem?.quantity || 0) + '</td>' +
+            '<td style="padding:7px 9px;text-align:center;">' + Number(packageItem.quantity || 0) + '</td></tr>';
+        }).join('');
+        const packageEditable = shipment && ['pending','processing'].includes(String(order.status || '').toLowerCase()) &&
+          ['pending','ready_to_ship'].includes(String(shipment.status || '').toLowerCase()) &&
+          !shipment.tracking_number && !shipment.courier_reference && packageItems.length > 0;
+        const packageHtml = shipment
+          ? '<section style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><strong>Package Items</strong>' +
+            '<button type="button" class="mini-btn" data-seller-edit-package="' + escapeHtml(String(shipment.id)) + '" data-seller-order="' + escapeHtml(String(order.id)) + '"' +
+            (packageEditable ? '' : ' disabled title="Package items can only be edited before courier booking."') + '>Edit Package Items</button></div>' +
+            (packageItems.length
+              ? '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.82rem;"><thead><tr><th style="text-align:left;padding:7px 9px;">Product</th><th style="padding:7px 9px;">Ordered Qty</th><th style="padding:7px 9px;">Package Qty</th></tr></thead><tbody>' + packageRowsHtml + '</tbody></table></div>'
+              : '<p class="pcard-meta">No package items are assigned to this shipment.</p>') +
+            '</section>'
+          : '';
         const trackingHtml = shipment
           ? '<div style="margin-top:10px;padding:10px;background:var(--paper);border-radius:9px;"><strong>Courier:</strong> ' + escapeHtml((couriers || []).find(c => c.id === shipment.courier_id)?.name || 'Not assigned') +
             '<div><strong>Shipment:</strong> ' + escapeHtml(String(shipment.status || 'pending').replace(/_/g, ' ')) + '</div>' +

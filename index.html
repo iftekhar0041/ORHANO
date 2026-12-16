@@ -10672,7 +10672,7 @@ document.addEventListener('click', async e => {
         modal.querySelector('[data-od-courier-close]').onclick=close;modal.querySelector('[data-od-courier-cancel]').onclick=close;
         try{
           const status=await invokePathao({action:'status'});
-          if(!status.configured||!status.authenticated)throw new Error('Pathao API is not configured or authenticated in Staging Supabase secrets.');
+          if(!status.configured||!status.authenticated){const missing=Array.isArray(status.missing_secrets)?status.missing_secrets:[];throw new Error(status.error||('Pathao API setup incomplete in Staging.'+(missing.length?' Missing: '+missing.join(', '):'')));}
           const partner={id:status.partner_id};if(!partner.id)throw new Error('Pathao Courier partner ID was not returned by the secure server check.');
           const [storesResponse,citiesResponse,shipItemsResponse]=await Promise.all([
             invokePathao({action:'stores'}),invokePathao({action:'cities'}),

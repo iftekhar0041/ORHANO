@@ -10761,13 +10761,11 @@ document.addEventListener('click', async e => {
             save.disabled=true;save.textContent='Sending to Pathao…';
             const merchantOrderId='ORH-'+o.id+'-'+ship.id.slice(0,8);
             try{
-              const bookingResponse=await invokePathao({action:'create_order',payload:{store_id:storeId,merchant_order_id:merchantOrderId,recipient_name:form.elements.recipient_name.value.trim(),recipient_phone:phone,recipient_address:form.elements.recipient_address.value.trim(),recipient_city:cityId,recipient_zone:zoneId,...(areaId?{recipient_area:areaId}:{}),delivery_type:48,item_type:2,special_instruction:form.elements.special_instruction.value.trim(),item_quantity:qty,item_weight:weight,amount_to_collect:collect}});
+              const bookingResponse=await invokePathao({action:'create_order',shipment_id:ship.id,payload:{store_id:storeId,merchant_order_id:merchantOrderId,recipient_name:form.elements.recipient_name.value.trim(),recipient_phone:phone,recipient_address:form.elements.recipient_address.value.trim(),recipient_city:cityId,recipient_zone:zoneId,...(areaId?{recipient_area:areaId}:{}),delivery_type:48,item_type:2,special_instruction:form.elements.special_instruction.value.trim(),item_quantity:qty,item_weight:weight,amount_to_collect:collect}});
               const booking=bookingResponse?.data?.data||bookingResponse?.data||bookingResponse;
-              const consignment=booking?.consignment_id||booking?.consignmentId||booking?.tracking_code||booking?.consignment?.consignment_id;
-              if(!consignment)throw new Error('Pathao response did not include a consignment/tracking ID. Booking was not saved locally. Check Pathao merchant panel before retrying.');
-              const update=await sb.from('shipments').update({courier_id:partner.id,tracking_number:String(consignment),courier_reference:String(booking.merchant_order_id||merchantOrderId),status:'pickup_requested',updated_at:new Date().toISOString()}).eq('id',ship.id).select('id,tracking_number,status').maybeSingle();
-              if(update.error||!update.data)throw new Error('Pathao accepted the booking ('+consignment+'), but Staging shipment record could not be updated: '+(update.error?.message||'No row updated')+'. Do not submit again; reconcile this consignment in Pathao.');
-              toast('Pathao booking created. Consignment: '+consignment);
+              const consignment=booking?.shipment?.tracking_number||booking?.data?.consignment_id||booking?.consignment_id||booking?.consignmentId||booking?.tracking_code||booking?.consignment?.consignment_id;
+              if(!consignment)throw new Error('Pathao response did not include a consignment/tracking ID. Check Pathao merchant panel before retrying.');
+              toast('Pathao booking created and shipment updated. Consignment: '+consignment);
               modal.remove();overlay.remove();document.removeEventListener('keydown',keyHandler);orderDetailsBtn.click();
             }catch(err){console.error('Pathao booking failed:',err);note.textContent=err.message||String(err);save.disabled=false;save.textContent='Retry Send';}
           });
@@ -10804,18 +10802,10 @@ document.addEventListener('click', async e => {
             const save=form.querySelector('[type=submit]');save.disabled=true;save.textContent='Saving…';
             const applied=[];
             try{
-              for(const change of changes.filter(x=>x.newQty!==x.oldQty)){
-                const result=await sb.from('shipment_items').update({quantity:change.newQty}).eq('id',change.id).eq('shipment_id',ship.id).select('id,quantity').maybeSingle();
-                if(result.error||!result.data)throw new Error(result.error?.message||'A shipment item quantity was not updated.');
-                applied.push(change);
-              }
-              const newSubtotal=changes.reduce((n,x)=>n+x.newQty*x.price,0);
-              const oldSubtotal=Number(ship.item_subtotal)||0;
-              const isCod=String(o.payment_method||'').toLowerCase()==='cod';
-              const newCod=isCod?Math.max(0,(Number(ship.cod_amount)||0)+(newSubtotal-oldSubtotal)):(Number(ship.cod_amount)||0);
-              const shipmentUpdate=await sb.from('shipments').update({item_subtotal:newSubtotal,cod_amount:newCod,updated_at:new Date().toISOString()}).eq('id',ship.id).select('id').maybeSingle();
-              if(shipmentUpdate.error||!shipmentUpdate.data)throw new Error(shipmentUpdate.error?.message||'Shipment summary was not updated.');
-              toast('Package items updated. Original order, prices and inventory were not changed.');
+              const {data:packageResult,error:packageError}=await sb.functions.invoke('pathao-courier',{body:{action:'update_package_items',shipment_id:ship.id,items:changes.map(x=>({id:x.id,quantity:x.newQty}))}});
+              if(packageError){let detail=null;try{detail=await packageError.context?.json?.();}catch(_){}throw new Error(detail?.error||detail?.details||packageError.message||'Package update failed');}
+              if(packageResult?.error||!packageResult?.success)throw new Error(packageResult?.error||'Package update was not confirmed by the server.');
+              toast('Package items updated securely. Original order, prices and inventory were not changed.');
               modal.remove();overlay.remove();document.removeEventListener('keydown',keyHandler);orderDetailsBtn.click();
             }catch(err){
               for(const change of applied.slice().reverse()){await sb.from('shipment_items').update({quantity:change.oldQty}).eq('id',change.id).eq('shipment_id',ship.id);}

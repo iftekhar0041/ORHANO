@@ -6083,6 +6083,12 @@ let appHistoryReady = false;
 
 function showView(view, productId){
   if (view === 'admin') view = 'admin-gate';
+  // Remember only the authenticated Seller Dashboard route for a same-tab refresh.
+  // Clear it as soon as the user navigates elsewhere so normal deep links remain unchanged.
+  try {
+    if (view === 'seller' && authState.user?.id) sessionStorage.setItem('orhano:seller-dashboard-user', authState.user.id);
+    else if (view !== 'seller') sessionStorage.removeItem('orhano:seller-dashboard-user');
+  } catch (_) {}
   document.body.classList.remove('auth-gate-open');
   if (view === 'settings' && !authState.user) view = 'account';
   // Leaving a chat thread for ANY screen (Back button, device Back, or the bottom bar) resets the
@@ -6734,10 +6740,19 @@ async function restoreAuthSession(){
     const { data, error } = await sb.auth.getSession();
     if (error) throw error;
     authState.user = data.session ? data.session.user : null;
-    if (authState.user) await hydrateUserSession(authState.user);
-    else {
+    if (authState.user) {
+      await hydrateUserSession(authState.user);
+      // Restore Seller Dashboard only for the same authenticated account and only
+      // when the previous in-app screen was Seller. Other routes keep their defaults.
+      try {
+        const lastSellerUser = sessionStorage.getItem('orhano:seller-dashboard-user');
+        if (lastSellerUser && lastSellerUser === authState.user.id && state.view !== 'seller') showView('seller');
+        else if (lastSellerUser && lastSellerUser !== authState.user.id) sessionStorage.removeItem('orhano:seller-dashboard-user');
+      } catch (_) {}
+    } else {
       authHydrationUserId = null;
       authHydrationGeneration++;
+      try { sessionStorage.removeItem('orhano:seller-dashboard-user'); } catch (_) {}
     }
     if (state.view === 'account') renderAccount();
     return authState.user;

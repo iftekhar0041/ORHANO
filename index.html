@@ -10675,7 +10675,7 @@ document.addEventListener('click', async e => {
           toast('Order status updated: '+selectedLabel);
         }catch(err){
           console.error('Order status update failed:',err);
-          const fallback=(vendorStatusOptions.find(x=>x[0]===previousStatus)||['pending','Pending'])[1];
+          const fallback=({'pending':'Pending','confirmed':'Confirmed','processing':'Processing','shipped':'Shipped','delivered':'Delivered','cancelled':'Cancelled','returned':'Returned','exchanged':'Exchanged','return_requested':'Return requested','exchange_requested':'Exchange requested'})[previousStatus]||'Pending';
           overlay.querySelectorAll('[data-od-vendor-status-trigger]').forEach(b=>{b.innerHTML=safe(fallback)+' <span aria-hidden="true">▾</span>';b.disabled=false;});
           overlay.querySelectorAll('[data-od-vendor-status-choice]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.statusValue===previousStatus)));
           toast('Order status update failed: '+(err?.message||err));

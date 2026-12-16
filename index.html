@@ -10673,8 +10673,7 @@ document.addEventListener('click', async e => {
         try{
           const status=await invokePathao({action:'status'});
           if(!status.configured||!status.authenticated)throw new Error('Pathao API is not configured or authenticated in Staging Supabase secrets.');
-          const {data:partner,error:partnerError}=await sb.from('courier_partners').update({api_enabled:true}).eq('code','pathao').select('id').maybeSingle();
-          if(partnerError)throw partnerError;if(!partner)throw new Error('Pathao Courier partner record is unavailable or could not be enabled.');
+          const partner={id:status.partner_id};if(!partner.id)throw new Error('Pathao Courier partner ID was not returned by the secure server check.');
           const [storesResponse,citiesResponse,shipItemsResponse]=await Promise.all([
             invokePathao({action:'stores'}),invokePathao({action:'cities'}),
             sb.from('shipment_items').select('id,order_item_id,quantity').eq('shipment_id',ship.id)

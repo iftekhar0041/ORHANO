@@ -12715,7 +12715,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
         sb.from('order_items').select('id, order_id, product_id, quantity, price_at_purchase, products!inner(id, name, seller_id)')
           .in('order_id', orderIds).eq('products.seller_id', authState.user.id),
         sb.from('orders').select('id, shipping_address, payment_method, payment_status').in('id', orderIds),
-        sb.from('shipments').select('id, order_id, courier_id, status, tracking_number, courier_reference, shipped_at, delivered_at').in('order_id', orderIds).eq('seller_id', authState.user.id),
+        sb.from('shipments').select('id, order_id, courier_id, status, tracking_number, courier_reference, shipped_at, delivered_at, delivery_address_snapshot, package_weight_kg, cod_amount').in('order_id', orderIds).eq('seller_id', authState.user.id),
         sb.from('courier_partners').select('id, name, code').eq('is_active', true).order('name')
       ]);
       if (itemsError) throw itemsError;
@@ -12833,11 +12833,14 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
               ? trackingHtml
               : (paymentDispatchBlocked
                   ? '<div class="pcard-meta" style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);"><strong>Dispatch locked · Payment not verified</strong><div>এই Prepaid order-এর পেমেন্ট Admin যাচাই করে Paid না করা পর্যন্ত Courier dispatch করা যাবে না।</div></div>'
-                  : '<form data-seller-dispatch-form="' + escapeHtml(String(order.id)) + '" style="display:grid;gap:8px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px;">' +
-                  '<strong>Dispatch to courier</strong><label class="pcard-meta">Courier</label><select name="courier_id" required style="padding:10px;border:1px solid var(--line);border-radius:8px;background:white;"><option value="">Select courier</option>' + courierOptions + '</select>' +
+                  : '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;border-top:1px solid var(--line);padding-top:10px;">' +
+                  '<button type="button" class="mini-btn" data-seller-send-courier="' + escapeHtml(String(shipment?.id || '')) + '" data-seller-order="' + escapeHtml(String(order.id)) + '">▣ Send to Courier</button>' +
+                  '<button type="button" class="mini-btn" data-seller-manual-dispatch-toggle="' + escapeHtml(String(order.id)) + '">Manual Dispatch</button></div>' +
+                  '<form data-seller-dispatch-form="' + escapeHtml(String(order.id)) + '" hidden style="display:grid;gap:8px;margin-top:10px;border-top:1px solid var(--line);padding-top:10px;">' +
+                  '<strong>Manual courier dispatch</strong><label class="pcard-meta">Courier</label><select name="courier_id" required style="padding:10px;border:1px solid var(--line);border-radius:8px;background:white;"><option value="">Select courier</option>' + courierOptions + '</select>' +
                   '<label class="pcard-meta">Tracking number</label><input name="tracking_number" required maxlength="160" placeholder="Enter courier tracking number" style="padding:10px;border:1px solid var(--line);border-radius:8px;">' +
                   '<label class="pcard-meta">Courier reference (optional)</label><input name="courier_reference" maxlength="160" placeholder="Courier booking/reference ID" style="padding:10px;border:1px solid var(--line);border-radius:8px;">' +
-                  '<button type="submit" class="mini-btn">Confirm dispatch & mark Shipped</button></form>'))
+                  '<button type="submit" class="mini-btn">Confirm manual dispatch & mark Shipped</button></form>'))
           : (isCancelled
               ? '<div style="display:flex;justify-content:flex-end;margin-top:10px;"><button type="button" class="mini-btn" data-seller-hide-order="' + escapeHtml(String(order.id)) + '">Remove from List</button></div>'
               : (String(order.status).toLowerCase() === 'shipped'
@@ -12914,8 +12917,87 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
   document.addEventListener('click', async event => {
     const hideButton=event.target.closest('[data-seller-hide-order]');
     if(hideButton){hideSellerCancelledOrder(hideButton.getAttribute('data-seller-hide-order'),hideButton);return;}
+    const manualToggle=event.target.closest('[data-seller-manual-dispatch-toggle]');
+    if(manualToggle){const card=manualToggle.closest('article');const form=card?.querySelector('form[data-seller-dispatch-form]');if(form){form.hidden=!form.hidden;if(!form.hidden){form.scrollIntoView({behavior:'smooth',block:'center'});form.querySelector('select[name="courier_id"]')?.focus();}manualToggle.textContent=form.hidden?'Manual Dispatch':'Hide Manual Dispatch';}return;}
     const sendButton=event.target.closest('[data-seller-send-courier]');
-    if(sendButton){const card=sendButton.closest('article');const form=card?.querySelector('form[data-seller-dispatch-form]');if(form){form.scrollIntoView({behavior:'smooth',block:'center'});form.style.outline='2px solid var(--teal)';form.querySelector('select[name="courier_id"]')?.focus();toast('Courier dispatch form is ready. Complete the courier and tracking details below.');}else toast('Courier dispatch is not available for this order status.');return;}
+    if(sendButton){
+      const shipmentId=sendButton.dataset.sellerSendCourier,orderId=sendButton.dataset.sellerOrder;
+      const card=sendButton.closest('article');
+      if(!authState.user||!shipmentId||!orderId){toast('Shipment or order reference is missing.');return;}
+      const previousText=sendButton.textContent;sendButton.disabled=true;sendButton.textContent='Loading Pathao…';
+      const invokePathao=async body=>{
+        const {data,error}=await sb.functions.invoke('pathao-courier',{body});
+        if(error){let detail=null;try{detail=await error.context?.json?.();}catch(_){}throw new Error(detail?.error||detail?.details||error.message||'Pathao request failed');}
+        if(data?.error)throw new Error(data.error+(data.details?': '+data.details:''));
+        return data||{};
+      };
+      const rowsFrom=r=>{const d=r?.data??r;if(Array.isArray(d))return d;if(Array.isArray(d?.data))return d.data;if(Array.isArray(d?.data?.data))return d.data.data;return [];};
+      const {data:shipment,error:shipmentError}=await sb.from('shipments').select('id,order_id,seller_id,status,tracking_number,courier_reference,delivery_address_snapshot,package_weight_kg,cod_amount').eq('id',shipmentId).eq('seller_id',authState.user.id).maybeSingle();
+      if(shipmentError||!shipment){toast('Could not verify your shipment: '+(shipmentError?.message||'Shipment not found'));sendButton.disabled=false;sendButton.textContent=previousText;return;}
+      if(!['pending','confirmed','processing'].includes(String(card?.querySelector('[data-seller-order-status]')?.dataset.sellerOrderStatus||'').toLowerCase())&& !['pending','processing'].includes(String((card?.querySelector('.badge')?.textContent||'').trim().toLowerCase()))){toast('Order status does not allow courier booking.');sendButton.disabled=false;sendButton.textContent=previousText;return;}
+      if(shipment.tracking_number||shipment.courier_reference||!['pending','ready_to_ship'].includes(String(shipment.status||'').toLowerCase())){toast('This package is already booked or is not eligible for courier booking.');sendButton.disabled=false;sendButton.textContent=previousText;return;}
+      const details=(await sb.from('orders').select('shipping_address,payment_method,payment_status').eq('id',Number(orderId)).maybeSingle());
+      if(details.error||!details.data){toast('Could not load delivery and payment details.');sendButton.disabled=false;sendButton.textContent=previousText;return;}
+      const orderDetail=details.data,paymentMethod=String(orderDetail.payment_method||'').toLowerCase(),isCod=['cod','cash_on_delivery'].includes(paymentMethod);
+      if(!isCod&&String(orderDetail.payment_status||'').toLowerCase()!=='paid'){toast('Prepaid order dispatch is locked until Admin verifies payment.');sendButton.disabled=false;sendButton.textContent=previousText;return;}
+      const shipAddr=shipment.delivery_address_snapshot&&typeof shipment.delivery_address_snapshot==='object'?shipment.delivery_address_snapshot:(orderDetail.shipping_address&&typeof orderDetail.shipping_address==='object'?orderDetail.shipping_address:{});
+      const modal=document.createElement('div');modal.className='od-form-backdrop';modal.style.cssText='position:fixed;inset:0;z-index:100600;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;padding:14px;';
+      modal.innerHTML='<form data-seller-pathao-form style="width:min(100%,620px);max-height:calc(100dvh - 28px);overflow:auto;background:#fff;border-radius:10px;padding:18px;color:#30343b;box-shadow:0 12px 38px #0003;"><div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;margin-bottom:12px;"><span>▣ Send Package to Pathao Courier · Order #'+escapeHtml(orderId)+'</span><button type="button" data-seller-pathao-close style="font-size:20px;border:0;background:transparent;">×</button></div><p data-seller-pathao-note style="font-size:12px;color:#667085;margin:0 0 12px;">Checking Pathao connection…</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;"><label>Pathao Store *<select name="store_id" required style="width:100%;padding:10px;"><option value="">Loading stores…</option></select></label><label>Recipient Name *<input name="recipient_name" required maxlength="120" value="'+escapeHtml(shipAddr.full_name||shipAddr.name||'')+'" style="width:100%;padding:10px;"></label><label>Recipient Phone *<input name="recipient_phone" required inputmode="tel" maxlength="20" value="'+escapeHtml(shipAddr.phone||shipAddr.phone_number||'')+'" style="width:100%;padding:10px;"></label><label>City *<select name="recipient_city" required style="width:100%;padding:10px;"><option value="">Loading cities…</option></select></label><label>Zone *<select name="recipient_zone" required disabled style="width:100%;padding:10px;"><option value="">Select city first</option></select></label><label>Area<select name="recipient_area" disabled style="width:100%;padding:10px;"><option value="">Optional area</option></select></label><label style="grid-column:1/-1;">Recipient Address *<textarea name="recipient_address" required maxlength="500" style="width:100%;padding:10px;min-height:68px;">'+escapeHtml([shipAddr.address||shipAddr.shipping_address||'',shipAddr.area||'',shipAddr.upazila||'',shipAddr.district||'',shipAddr.landmark||''].filter(Boolean).join(', '))+'</textarea></label><label>Package Weight (KG) *<input name="item_weight" type="number" min="0.1" max="10" step="0.1" required value="'+escapeHtml(shipment.package_weight_kg||'0.5')+'" style="width:100%;padding:10px;"></label><label>Item Quantity *<input name="item_quantity" type="number" min="1" step="1" required readonly value="1" style="width:100%;padding:10px;"></label><label>Amount to Collect (৳) *<input name="amount_to_collect" type="number" min="0" step="0.01" required value="'+(Number(shipment.cod_amount)||0).toFixed(2)+'" style="width:100%;padding:10px;"></label><label>Special Instruction<input name="special_instruction" maxlength="200" style="width:100%;padding:10px;"></label></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;"><button type="button" data-seller-pathao-cancel>Cancel</button><button type="submit" disabled style="background:#7650ce;color:#fff;border:0;padding:9px 14px;border-radius:6px;">Confirm & Send</button></div></form>';
+      document.body.appendChild(modal);
+      const form=modal.querySelector('[data-seller-pathao-form]'),note=modal.querySelector('[data-seller-pathao-note]'),save=form.querySelector('[type=submit]');
+      const close=()=>{modal.remove();sendButton.disabled=false;sendButton.textContent=previousText;};
+      modal.querySelectorAll('[data-seller-pathao-close],[data-seller-pathao-cancel]').forEach(b=>b.addEventListener('click',close));
+      try{
+        const status=await invokePathao({action:'status'});
+        if(!status.configured||!status.authenticated){const missing=Array.isArray(status.missing_secrets)?status.missing_secrets:[];throw new Error(status.error||('Pathao API setup incomplete in Staging.'+(missing.length?' Missing: '+missing.join(', '):'')));}
+        const [storesResponse,citiesResponse,shipItemsResponse]=await Promise.all([invokePathao({action:'stores'}),invokePathao({action:'cities'}),sb.from('shipment_items').select('id,order_item_id,quantity').eq('shipment_id',shipmentId)]);
+        if(shipItemsResponse.error)throw shipItemsResponse.error;
+        const storeRows=rowsFrom(storesResponse),cityRows=rowsFrom(citiesResponse),packageQuantity=(shipItemsResponse.data||[]).reduce((n,x)=>n+(Number(x.quantity)||0),0);
+        if(!storeRows.length)throw new Error('No active Pathao merchant store was returned.');
+        if(!cityRows.length)throw new Error('Pathao city list is empty.');
+        if(packageQuantity<1)throw new Error('This shipment has no package items.');
+        form.elements.store_id.innerHTML='<option value="">Select merchant store</option>'+storeRows.map(x=>'<option value="'+escapeHtml(x.store_id||x.id)+'">'+escapeHtml(x.store_name||x.name||('Store '+(x.store_id||x.id)))+'</option>').join('');
+        form.elements.recipient_city.innerHTML='<option value="">Select Pathao city</option>'+cityRows.map(x=>'<option value="'+escapeHtml(x.city_id||x.id)+'">'+escapeHtml(x.city_name||x.name||('City '+(x.city_id||x.id)))+'</option>').join('');
+        form.elements.item_quantity.value=String(packageQuantity);
+        const cityName=String(shipAddr.division||shipAddr.city||'').toLowerCase(),matchCity=cityRows.find(x=>String(x.city_name||x.name||'').toLowerCase()===cityName);
+        if(matchCity)form.elements.recipient_city.value=String(matchCity.city_id||matchCity.id);
+        const loadAreas=async zoneId=>{
+          form.elements.recipient_area.disabled=true;form.elements.recipient_area.innerHTML='<option value="">Loading areas…</option>';
+          const a=rowsFrom(await invokePathao({action:'areas',zone_id:Number(zoneId)}));
+          form.elements.recipient_area.innerHTML='<option value="">Select area (optional)</option>'+a.map(x=>'<option value="'+escapeHtml(x.area_id||x.id)+'">'+escapeHtml(x.area_name||x.name||('Area '+(x.area_id||x.id)))+'</option>').join('');
+          form.elements.recipient_area.disabled=false;
+          const areaName=String(shipAddr.area||'').toLowerCase(),found=a.find(x=>String(x.area_name||x.name||'').toLowerCase()===areaName);
+          if(found)form.elements.recipient_area.value=String(found.area_id||found.id);
+        };
+        const loadZones=async cityId=>{
+          form.elements.recipient_zone.disabled=true;form.elements.recipient_zone.innerHTML='<option value="">Loading zones…</option>';
+          const z=rowsFrom(await invokePathao({action:'zones',city_id:Number(cityId)}));
+          form.elements.recipient_zone.innerHTML='<option value="">Select zone</option>'+z.map(x=>'<option value="'+escapeHtml(x.zone_id||x.id)+'">'+escapeHtml(x.zone_name||x.name||('Zone '+(x.zone_id||x.id)))+'</option>').join('');
+          form.elements.recipient_zone.disabled=false;
+          const district=String(shipAddr.district||shipAddr.zone||'').toLowerCase(),found=z.find(x=>String(x.zone_name||x.name||'').toLowerCase()===district);
+          if(found){form.elements.recipient_zone.value=String(found.zone_id||found.id);await loadAreas(form.elements.recipient_zone.value);}
+        };
+        form.elements.recipient_city.addEventListener('change',()=>{if(form.elements.recipient_city.value)loadZones(form.elements.recipient_city.value).catch(e=>note.textContent=e.message);});
+        form.elements.recipient_zone.addEventListener('change',()=>{if(form.elements.recipient_zone.value)loadAreas(form.elements.recipient_zone.value).catch(e=>note.textContent=e.message);});
+        if(form.elements.recipient_city.value)await loadZones(form.elements.recipient_city.value);
+        note.textContent='Pathao connection verified. Review recipient, delivery area, weight and collection amount before booking.';
+        save.disabled=false;
+        form.addEventListener('submit',async e=>{
+          e.preventDefault();
+          const storeId=Number(form.elements.store_id.value),cityId=Number(form.elements.recipient_city.value),zoneId=Number(form.elements.recipient_zone.value),areaId=Number(form.elements.recipient_area.value)||undefined;
+          const phone=String(form.elements.recipient_phone.value||'').replace(/\D/g,'');
+          const weight=Number(form.elements.item_weight.value),qty=Number(form.elements.item_quantity.value),collect=Number(form.elements.amount_to_collect.value);
+          if(!storeId||!cityId||!zoneId||!form.elements.recipient_name.value.trim()||phone.length!==11||!form.elements.recipient_address.value.trim()||!Number.isFinite(weight)||weight<0.1||weight>10||!Number.isInteger(qty)||qty!==packageQuantity||!Number.isFinite(collect)||collect<0){toast('Check required Pathao fields. Phone must be 11 digits and weight must be 0.1–10 KG.');return;}
+          save.disabled=true;save.textContent='Sending to Pathao…';
+          try{
+            await invokePathao({action:'create_order',shipment_id:shipmentId,payload:{store_id:storeId,merchant_order_id:'ORH-'+orderId+'-'+String(shipmentId).slice(0,8),recipient_name:form.elements.recipient_name.value.trim(),recipient_phone:phone,recipient_address:form.elements.recipient_address.value.trim(),recipient_city:cityId,recipient_zone:zoneId,...(areaId?{recipient_area:areaId}:{}),delivery_type:48,item_type:2,special_instruction:form.elements.special_instruction.value.trim(),item_quantity:qty,item_weight:weight,amount_to_collect:collect}});
+            toast('Pathao booking submitted. Shipment tracking will appear after refresh.');
+            close();await renderSellerV4();
+          }catch(err){console.error('Seller Pathao booking failed:',err);note.textContent=err.message||String(err);save.disabled=false;save.textContent='Retry Send';}
+        });
+      }catch(err){console.error('Seller Pathao setup failed:',err);note.textContent=err.message||String(err);save.disabled=true;save.textContent='Unavailable';}
+      return;
+    }
     const editButton=event.target.closest('[data-seller-edit-package]');
     if(!editButton)return;
     const shipmentId=editButton.dataset.sellerEditPackage,orderId=editButton.dataset.sellerOrder;

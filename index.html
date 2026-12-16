@@ -10585,7 +10585,7 @@ document.addEventListener('click', async e => {
       const addressHtml=addressRows.length?addressRows.map(([k,v])=>'<div class="od-info-row"><b>'+safe(k.replace(/_/g,' '))+'</b><span>'+safe(typeof v==='object'?JSON.stringify(v):v)+'</span></div>').join(''):'<div class="od-info-row"><b>Shipping Address</b><span>—</span></div>';
       const items=o.order_items||[],groups=new Map();
       items.forEach(it=>{const k=String(it.seller_id||'unassigned');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(it);});
-      const shipRows=ships||[],packageList=[...groups.entries()];const orderCanShip=['pending','processing'].includes(String(o.status||'').toLowerCase());const orderActionBlockReason=orderCanShip?'':('Order is '+String(o.status||'unknown').replace(/_/g,' ')+'. Courier booking and package editing are unavailable for this order status.');
+      const shipRows=ships||[],packageList=[...groups.entries()];const orderCanShip=['pending','confirmed','processing'].includes(String(o.status||'').toLowerCase());const orderActionBlockReason=orderCanShip?'':('Order is '+String(o.status||'unknown').replace(/_/g,' ')+'. Courier booking and package editing are unavailable for this order status.');
       const subTotal=items.reduce((n,it)=>n+Number(it.quantity||0)*Number(it.price_at_purchase||0),0),discount=Math.max(0,Number(o.discount_amount)||0),delivery=Math.max(0,Number(o.delivery_fee)||0);
       const packagesHtml=packageList.length?packageList.map(([seller,rows,index])=>{
         const ix=packageList.findIndex(x=>x[0]===seller),ship=shipRows.find(x=>String(x.seller_id||'')===seller)||shipRows[ix]||null;
@@ -10688,7 +10688,7 @@ document.addEventListener('click', async e => {
       if(courierSend){
         const shipId=courierSend.dataset.odSendCourier,ship=shipRows.find(x=>String(x.id)===String(shipId));
         if(!ship){toast('Shipment record not found.');return;}
-        if(!['pending','processing'].includes(String(o.status||'').toLowerCase())){toast('Courier booking is blocked because this order is '+String(o.status||'unknown').replace(/_/g,' ')+'.');return;}
+        if(!['pending','confirmed','processing'].includes(String(o.status||'').toLowerCase())){toast('Courier booking is blocked because this order is '+String(o.status||'unknown').replace(/_/g,' ')+'.');return;}
         if(ship.tracking_number||ship.courier_reference){toast('This package already has a courier booking. Duplicate booking was blocked.');return;}
         if(!['pending','ready_to_ship'].includes(String(ship.status||'').toLowerCase())){toast('Only pending or ready-to-ship packages can be sent to courier.');return;}
         const oldLabel=courierSend.textContent;courierSend.disabled=true;courierSend.textContent='Loading…';
@@ -10778,7 +10778,7 @@ document.addEventListener('click', async e => {
       if(editPackageBtn){
         const shipId=editPackageBtn.dataset.odEditPackage,ship=shipRows.find(x=>String(x.id)===String(shipId));
         if(!ship){toast('Shipment record not found.');return;}
-        if(!['pending','processing'].includes(String(o.status||'').toLowerCase())){toast('Package editing is blocked because this order is '+String(o.status||'unknown').replace(/_/g,' ')+'.');return;}
+        if(!['pending','confirmed','processing'].includes(String(o.status||'').toLowerCase())){toast('Package editing is blocked because this order is '+String(o.status||'unknown').replace(/_/g,' ')+'.');return;}
         if(ship.tracking_number||ship.courier_reference||!['pending','ready_to_ship'].includes(String(ship.status||'').toLowerCase())){toast('Package items can only be edited before courier booking and pickup.');return;}
         const oldLabel=editPackageBtn.textContent;editPackageBtn.disabled=true;editPackageBtn.textContent='Loading…';
         const modal=document.createElement('div');modal.className='od-form-backdrop';
@@ -10797,7 +10797,7 @@ document.addEventListener('click', async e => {
           rowsEl.innerHTML='<div class="od-table-wrap"><table style="min-width:480px"><thead><tr><th>Product</th><th>Ordered Qty</th><th>Package Qty</th></tr></thead><tbody>'+validItems.map((x,i)=>'<tr><td>'+safe(x.orderItem.products?.name||('Product #'+x.orderItem.product_id))+'</td><td>'+Number(x.orderItem.quantity)+'</td><td><input type="number" name="qty_'+i+'" data-package-qty="'+i+'" min="1" max="'+Number(x.orderItem.quantity)+'" step="1" required value="'+Number(x.quantity)+'" style="width:88px;padding:8px;border:1px solid #ccc;border-radius:4px"></td></tr>').join('')+'</tbody></table></div>';
           form.addEventListener('submit',async se=>{
             se.preventDefault();
-            if(!['pending','processing'].includes(String(o.status||'').toLowerCase())||ship.tracking_number||ship.courier_reference||!['pending','ready_to_ship'].includes(String(ship.status||'').toLowerCase())){toast('Package changed or order status no longer permits editing. No changes were saved.');return;}
+            if(!['pending','confirmed','processing'].includes(String(o.status||'').toLowerCase())||ship.tracking_number||ship.courier_reference||!['pending','ready_to_ship'].includes(String(ship.status||'').toLowerCase())){toast('Package changed or order status no longer permits editing. No changes were saved.');return;}
             const changes=validItems.map((x,i)=>({id:x.id,oldQty:Number(x.quantity),newQty:Number(form.elements['qty_'+i].value),price:Number(x.orderItem.price_at_purchase)||0}));
             if(changes.some(x=>!Number.isInteger(x.newQty)||x.newQty<1||x.newQty>Number(validItems.find(v=>String(v.id)===String(x.id)).orderItem.quantity))){toast('Quantity must be between 1 and the original ordered quantity.');return;}
             if(changes.every(x=>x.newQty===x.oldQty)){toast('No package quantity changes to save.');close();return;}

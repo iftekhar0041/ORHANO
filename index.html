@@ -6143,7 +6143,8 @@ function goto(view, productId){
     else state.currentProductId = productId;
   }
   if (appHistoryReady) {
-    history.pushState({ orhano:true, type:'view', view, productId }, '', window.location.href);
+    const nextUrl = view === 'seller' ? '/seller' : (state.view === 'seller' ? '/' : window.location.href);
+    history.pushState({ orhano:true, type:'view', view, productId }, '', nextUrl);
   }
   showView(view, productId);
 }
@@ -15507,7 +15508,7 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
    root.classList.remove("seller-nav-open","seller-workspace-active");
    nav.classList.remove("finance-expanded");
    if(typeof history!=="undefined"&&typeof history.replaceState==="function"){
-    history.replaceState({orhano:true,type:"view",view:"account"}, "", window.location.href);
+    history.replaceState({orhano:true,type:"view",view:"account"}, "", "/");
    }
    if(typeof showView==="function")showView("account");
   });

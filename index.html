@@ -10668,7 +10668,7 @@ document.addEventListener('click', async e => {
           if(error)throw error;
           if(!data)throw new Error('Order status update was not confirmed. Check Staging access permissions and allowed status transitions.');
           o.status=data.status;
-          const selectedLabel=(vendorStatusOptions.find(x=>x[0]===data.status)||[data.status,data.status])[1];
+          const selectedLabel=({'pending':'Pending','confirmed':'Confirmed','processing':'Processing','shipped':'Shipped','delivered':'Delivered','cancelled':'Cancelled','returned':'Returned','exchanged':'Exchanged','return_requested':'Return requested','exchange_requested':'Exchange requested'})[data.status]||data.status;
           overlay.querySelectorAll('[data-od-vendor-status-trigger]').forEach(b=>{b.innerHTML=safe(selectedLabel)+' <span aria-hidden="true">▾</span>';b.disabled=false;});
           overlay.querySelectorAll('[data-od-vendor-status-choice]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.statusValue===data.status)));
           overlay.querySelectorAll('[data-od-order-status-label]').forEach(el=>el.textContent=selectedLabel);

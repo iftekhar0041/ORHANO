@@ -6086,8 +6086,8 @@ function showView(view, productId){
   // Remember only the authenticated Seller Dashboard route for a same-tab refresh.
   // Clear it as soon as the user navigates elsewhere so normal deep links remain unchanged.
   try {
-    if (view === 'seller' && authState.user?.id) sessionStorage.setItem('orhano:seller-dashboard-user', authState.user.id);
-    else if (view !== 'seller') sessionStorage.removeItem('orhano:seller-dashboard-user');
+    if (view === 'seller' && authState.user?.id) localStorage.setItem('orhano:seller-dashboard-user', authState.user.id);
+    else if (view !== 'seller') localStorage.removeItem('orhano:seller-dashboard-user');
   } catch (_) {}
   document.body.classList.remove('auth-gate-open');
   if (view === 'settings' && !authState.user) view = 'account';
@@ -6745,14 +6745,14 @@ async function restoreAuthSession(){
       // Restore Seller Dashboard only for the same authenticated account and only
       // when the previous in-app screen was Seller. Other routes keep their defaults.
       try {
-        const lastSellerUser = sessionStorage.getItem('orhano:seller-dashboard-user');
+        const lastSellerUser = localStorage.getItem('orhano:seller-dashboard-user');
         if (lastSellerUser && lastSellerUser === authState.user.id && state.view !== 'seller') showView('seller');
-        else if (lastSellerUser && lastSellerUser !== authState.user.id) sessionStorage.removeItem('orhano:seller-dashboard-user');
+        else if (lastSellerUser && lastSellerUser !== authState.user.id) localStorage.removeItem('orhano:seller-dashboard-user');
       } catch (_) {}
     } else {
       authHydrationUserId = null;
       authHydrationGeneration++;
-      try { sessionStorage.removeItem('orhano:seller-dashboard-user'); } catch (_) {}
+      try { localStorage.removeItem('orhano:seller-dashboard-user'); } catch (_) {}
     }
     if (state.view === 'account') renderAccount();
     return authState.user;
@@ -15356,6 +15356,8 @@ html body #view-admin #adminOverviewMetrics .stat-card:nth-child(10){--summary-b
  function mount(){
   const root=$("#view-seller"),body=$("#sellerBody");if(!root||!body||root.dataset.workspaceReady==="2"||root.dataset.workspaceError||body.style.display==="none")return;
   root.classList.add("seller-workspace-active");
+  // The workspace mount is the definitive signal that Seller Dashboard was opened.
+  try{if(authState.user?.id)localStorage.setItem("orhano:seller-dashboard-user",authState.user.id)}catch(_){}
   const nav=document.createElement("nav");nav.className="seller-workspace-nav";nav.setAttribute("aria-label","Seller navigation");
   nav.innerHTML='<div class="seller-workspace-brand">ORHANO<small>SELLER CENTRE</small></div>'+
    [["dashboard","▦"],["orders","▤"],["products","▣"],["finance","৳"],["review","☆"],["gallery","▧"],["profile","♙"],["payment-settings","⚙"]].map(([id,ico])=>'<button type="button" data-seller-page="'+id+'"'+(id==="dashboard"?' class="is-active"':'')+'><span aria-hidden="true">'+ico+'</span>'+names[id]+'</button>'+(id==="finance"?'<div class="seller-finance-subwrap"><button type="button" class="seller-finance-sub" data-seller-page="payment-claim">↳ Payment Claim</button><button type="button" class="seller-finance-sub" data-seller-page="vendor-settlement">↳ Vendor Settlement</button></div>':'')).join('')+

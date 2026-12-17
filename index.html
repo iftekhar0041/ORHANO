@@ -12815,12 +12815,12 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
           !shipment.tracking_number && !shipment.courier_reference && packageItems.length > 0;
         const packageHtml = shipment
           ? '<section style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px;">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><strong>Package Items</strong>' +
-            '<button type="button" class="mini-btn" data-seller-edit-package="' + escapeHtml(String(shipment.id)) + '" data-seller-order="' + escapeHtml(String(order.id)) + '"' +
-            (packageEditable ? '' : ' disabled title="Package items can only be edited before courier booking."') + '>Edit Package Items</button></div>' +
+            '<div style="margin-bottom:8px;"><strong>Package Items</strong></div>' +
             (packageItems.length
               ? '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.82rem;"><thead><tr><th style="text-align:left;padding:7px 9px;">Product</th><th style="padding:7px 9px;">Ordered Qty</th><th style="padding:7px 9px;">Package Qty</th></tr></thead><tbody>' + packageRowsHtml + '</tbody></table></div>'
               : '<p class="pcard-meta">No package items are assigned to this shipment.</p>') +
+            '<div style="display:flex;justify-content:flex-end;margin-top:8px;"><button type="button" class="mini-btn" data-seller-edit-package="' + escapeHtml(String(shipment.id)) + '" data-seller-order="' + escapeHtml(String(order.id)) + '"' +
+            (packageEditable ? '' : ' disabled title="Package items can only be edited before courier booking."') + '>Edit Package Items</button></div>' +
             '</section>'
           : '<section style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong>Package Items</strong><button type="button" class="mini-btn" data-seller-create-package="' + escapeHtml(String(order.id)) + '"' + (dispatchEligible ? '' : ' disabled title="This order status does not allow package creation."') + '>＋ Create Package</button></div><p class="pcard-meta">No package exists for this seller order yet. Create the seller package to enable item editing and courier dispatch.</p></section>';
         const trackingHtml = shipment

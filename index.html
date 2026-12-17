@@ -13056,13 +13056,15 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
     if(!shipmentId){toast('Shipment record is unavailable.');return;}
     const oldText=editButton.textContent;
     editButton.disabled=true;editButton.textContent='Opening…';
-    const backdrop=document.createElement('div');backdrop.className='od-form-backdrop';
-    backdrop.style.cssText='position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.48);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;';
+    const backdrop=document.createElement('dialog');backdrop.className='seller-package-editor-dialog';
+    backdrop.style.cssText='position:fixed;inset:0;margin:auto;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;padding:12px;box-sizing:border-box;background:rgba(0,0,0,.48);display:flex;align-items:center;justify-content:center;overflow:hidden;';
     backdrop.innerHTML='<form class="od-form-card" data-seller-package-form style="display:flex;flex-direction:column;width:min(100%,560px);max-height:calc(100dvh - 24px);min-height:0;overflow:hidden;box-sizing:border-box;background:#fff;border-radius:10px;padding:16px;color:#333;box-shadow:0 12px 38px #0004;"><div class="od-form-head" style="flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:16px;font-weight:800;margin-bottom:12px;"><span>☷ Edit Package Items · Order #'+escapeHtml(orderId)+'</span><button type="button" data-seller-package-close aria-label="Close">×</button></div><p style="flex:0 0 auto;font-size:12px;color:#667085;margin:0 0 12px">Only package quantities can be changed. Original order items, prices and inventory remain unchanged.</p><div data-seller-package-rows style="flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;">Loading package items…</div><div class="od-form-actions" style="position:sticky;bottom:0;z-index:1;flex:0 0 auto;display:flex;justify-content:flex-end;gap:8px;margin-top:12px;padding:12px 0 0;border-top:1px solid #eee;background:#fff;"><button type="button" data-seller-package-cancel>Cancel</button><button type="submit" class="od-form-save" disabled>Save Package</button></div></form>';
     document.body.appendChild(backdrop);
+    backdrop.showModal();
     const form=backdrop.querySelector('[data-seller-package-form]');
     let closed=false;
-    const close=()=>{if(closed)return;closed=true;backdrop.remove();editButton.disabled=false;editButton.textContent=oldText;};
+    const close=()=>{if(closed)return;closed=true;if(backdrop.open)backdrop.close();backdrop.remove();editButton.disabled=false;editButton.textContent=oldText;};
+    backdrop.addEventListener('cancel',event=>{event.preventDefault();close();});
     backdrop.querySelectorAll('[data-seller-package-close],[data-seller-package-cancel]').forEach(b=>b.addEventListener('click',close));
     const rows=form.querySelector('[data-seller-package-rows]');
     const save=form.querySelector('[type=submit]');

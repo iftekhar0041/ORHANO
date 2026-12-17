@@ -12816,7 +12816,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
               ? '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.82rem;"><thead><tr><th style="text-align:left;padding:7px 9px;">Product</th><th style="padding:7px 9px;">Ordered Qty</th><th style="padding:7px 9px;">Package Qty</th></tr></thead><tbody>' + packageRowsHtml + '</tbody></table></div>'
               : '<p class="pcard-meta">No package items are assigned to this shipment.</p>') +
             '</section>'
-          : '<section style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong>Package Items</strong><button type="button" class="mini-btn" data-seller-edit-package="" data-seller-order="' + escapeHtml(String(order.id)) + '" disabled title="Shipment record is not available for this seller order.">Edit Package Items</button></div><p class="pcard-meta">Shipment record is not available yet. Package editing will be enabled when a shipment is assigned to this seller order.</p></section>';
+          : '<section style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong>Package Items</strong><button type="button" class="mini-btn" data-seller-create-package="' + escapeHtml(String(order.id)) + '"' + (dispatchEligible ? '' : ' disabled title="This order status does not allow package creation."') + '>＋ Create Package</button></div><p class="pcard-meta">No package exists for this seller order yet. Create the seller package to enable item editing and courier dispatch.</p></section>';
         const trackingHtml = shipment
           ? '<div style="margin-top:10px;padding:10px;background:var(--paper);border-radius:9px;"><strong>Courier:</strong> ' + escapeHtml((couriers || []).find(c => c.id === shipment.courier_id)?.name || 'Not assigned') +
             '<div><strong>Shipment:</strong> ' + escapeHtml(String(shipment.status || 'pending').replace(/_/g, ' ')) + '</div>' +
@@ -13016,6 +13016,25 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
           }catch(err){console.error('Seller Pathao booking failed:',err);note.textContent=err.message||String(err);save.disabled=false;save.textContent='Retry Send';}
         });
       }catch(err){console.error('Seller Pathao setup failed:',err);note.textContent=err.message||String(err);save.disabled=true;save.textContent='Unavailable';}
+      return;
+    }
+    const createPackageButton=event.target.closest('[data-seller-create-package]');
+    if(createPackageButton){
+      const orderId=Number(createPackageButton.dataset.sellerCreatePackage);
+      if(!authState.user||!Number.isSafeInteger(orderId)||orderId<=0){toast('A valid seller order is required.');return;}
+      const previousText=createPackageButton.textContent;
+      createPackageButton.disabled=true;createPackageButton.textContent='Creating Package…';
+      try{
+        const {data,error}=await sb.functions.invoke('pathao-courier',{body:{action:'create_package',order_id:orderId}});
+        if(error){let detail=null;try{detail=await error.context?.json?.();}catch(_){}throw new Error(detail?.error||detail?.details||error.message||'Package creation failed');}
+        if(data?.error||!data?.success||!data?.shipment?.id)throw new Error(data?.error||'Package creation was not confirmed by the server.');
+        toast('Package created successfully. You can now edit items or send it to courier.');
+        await renderSellerV4();
+      }catch(err){
+        console.error('Seller package creation failed:',err);
+        toast('Could not create package: '+(err.message||String(err)));
+        createPackageButton.disabled=false;createPackageButton.textContent=previousText;
+      }
       return;
     }
     const editButton=event.target.closest('[data-seller-edit-package]');

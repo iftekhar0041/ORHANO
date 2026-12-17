@@ -12804,7 +12804,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
             '<td style="padding:7px 9px;text-align:center;">' + Number(originalItem?.quantity || 0) + '</td>' +
             '<td style="padding:7px 9px;text-align:center;">' + Number(packageItem.quantity || 0) + '</td></tr>';
         }).join('');
-        const packageEditable = shipment && ['pending','processing'].includes(String(order.status || '').toLowerCase()) &&
+        const packageEditable = shipment && ['pending','confirmed','processing'].includes(String(order.status || '').toLowerCase()) &&
           ['pending','ready_to_ship'].includes(String(shipment.status || '').toLowerCase()) &&
           !shipment.tracking_number && !shipment.courier_reference && packageItems.length > 0;
         const packageHtml = shipment
@@ -12824,7 +12824,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
             (shipment.courier_reference ? '<div><strong>Courier reference:</strong> ' + escapeHtml(shipment.courier_reference) + '</div>' : '') +
             (shipmentEvents.length ? '<div style="margin-top:8px;"><strong>Tracking history</strong>' + shipmentEvents.map(ev => '<div style="border-left:2px solid var(--teal);padding:4px 0 4px 9px;margin:5px 0;"><strong>' + escapeHtml(String(ev.status).replace(/_/g, ' ')) + '</strong> · ' + escapeHtml(new Date(ev.event_time).toLocaleString()) + '<div class="pcard-meta">' + escapeHtml(ev.description) + (ev.location ? ' · ' + escapeHtml(ev.location) : '') + '</div></div>').join('') + '</div>' : '') +
             '</div>' : '';
-        const dispatchEligible = ['pending','processing'].includes(String(order.status).toLowerCase());
+        const dispatchEligible = ['pending','confirmed','processing'].includes(String(order.status).toLowerCase());
         const isCancelled = String(order.status).toLowerCase() === 'cancelled';
         const isCodOrder = ['cod','cash_on_delivery'].includes(String(detail.payment_method || '').toLowerCase());
         const paymentCleared = String(detail.payment_status || '').toLowerCase() === 'paid';
@@ -12935,7 +12935,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
       const rowsFrom=r=>{const d=r?.data??r;if(Array.isArray(d))return d;if(Array.isArray(d?.data))return d.data;if(Array.isArray(d?.data?.data))return d.data.data;return [];};
       const {data:shipment,error:shipmentError}=await sb.from('shipments').select('id,order_id,seller_id,status,tracking_number,courier_reference,delivery_address_snapshot,package_weight_kg,cod_amount').eq('id',shipmentId).eq('seller_id',authState.user.id).maybeSingle();
       if(shipmentError||!shipment){toast('Could not verify your shipment: '+(shipmentError?.message||'Shipment not found'));sendButton.disabled=false;sendButton.textContent=previousText;return;}
-      if(!['pending','confirmed','processing'].includes(String(card?.querySelector('[data-seller-order-status]')?.dataset.sellerOrderStatus||'').toLowerCase())&& !['pending','processing'].includes(String((card?.querySelector('.badge')?.textContent||'').trim().toLowerCase()))){toast('Order status does not allow courier booking.');sendButton.disabled=false;sendButton.textContent=previousText;return;}
+      if(!['pending','confirmed','processing'].includes(String(card?.querySelector('[data-seller-order-status]')?.dataset.sellerOrderStatus||'').toLowerCase())&& !['pending','confirmed','processing'].includes(String((card?.querySelector('.badge')?.textContent||'').trim().toLowerCase()))){toast('Order status does not allow courier booking.');sendButton.disabled=false;sendButton.textContent=previousText;return;}
       if(shipment.tracking_number||shipment.courier_reference||!['pending','ready_to_ship'].includes(String(shipment.status||'').toLowerCase())){toast('This package is already booked or is not eligible for courier booking.');sendButton.disabled=false;sendButton.textContent=previousText;return;}
       const details=(await sb.from('orders').select('shipping_address,delivery_address_snapshot,payment_method,payment_status').eq('id',Number(orderId)).maybeSingle());
       if(details.error||!details.data){toast('Could not load delivery and payment details.');sendButton.disabled=false;sendButton.textContent=previousText;return;}

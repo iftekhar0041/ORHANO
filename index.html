@@ -13053,7 +13053,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
           toast('Package items updated. Original order and inventory were not changed.');close();await renderSellerV4();
         }catch(err){console.error('Seller package update failed:',err);toast('Could not update package: '+(err.message||err));save.disabled=false;save.textContent='Save Package';}
       });
-    }catch(err){console.error('Seller package items load failed:',err);form.querySelector('[data-seller-package-rows]').textContent=err.message||String(err);form.querySelector('[type=submit]').disabled=true;}
+    }catch(err){console.error('Seller package items load failed:',err);const rows=form.querySelector('[data-seller-package-rows]');if(rows)rows.textContent='Could not load package items: '+(err.message||String(err))+'. Close this window and try again.';const save=form.querySelector('[type=submit]');if(save)save.disabled=true;editButton.disabled=false;editButton.textContent=oldText;}
   });
 
   async function openAdminSettings() {

@@ -13041,38 +13041,46 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
     if(!editButton)return;
     const shipmentId=editButton.dataset.sellerEditPackage,orderId=editButton.dataset.sellerOrder;
     if(!shipmentId){toast('Shipment record is unavailable.');return;}
-    const oldText=editButton.textContent;editButton.disabled=true;editButton.textContent='Loading…';
+    const oldText=editButton.textContent;
+    editButton.disabled=true;editButton.textContent='Opening…';
     const backdrop=document.createElement('div');backdrop.className='od-form-backdrop';backdrop.style.zIndex='10050';
-    backdrop.innerHTML='<form class="od-form-card" data-seller-package-form><div class="od-form-head"><span>☷ Edit Package Items · Order #'+escapeHtml(orderId)+'</span><button type="button" data-seller-package-close>×</button></div><p style="font-size:12px;color:#667085;margin:0 0 12px">Only package quantities can be changed. Original order items, prices and inventory remain unchanged.</p><div data-seller-package-rows>Loading package items…</div><div class="od-form-actions"><button type="button" data-seller-package-cancel>Cancel</button><button type="submit" class="od-form-save">Save Package</button></div></form>';
+    backdrop.innerHTML='<form class="od-form-card" data-seller-package-form><div class="od-form-head"><span>☷ Edit Package Items · Order #'+escapeHtml(orderId)+'</span><button type="button" data-seller-package-close>×</button></div><p style="font-size:12px;color:#667085;margin:0 0 12px">Only package quantities can be changed. Original order items, prices and inventory remain unchanged.</p><div data-seller-package-rows>Loading package items…</div><div class="od-form-actions"><button type="button" data-seller-package-cancel>Cancel</button><button type="submit" class="od-form-save" disabled>Save Package</button></div></form>';
     document.body.appendChild(backdrop);
     const form=backdrop.querySelector('[data-seller-package-form]');
-    const close=()=>{backdrop.remove();editButton.disabled=false;editButton.textContent=oldText;};
+    let closed=false;
+    const close=()=>{if(closed)return;closed=true;backdrop.remove();editButton.disabled=false;editButton.textContent=oldText;};
     backdrop.querySelectorAll('[data-seller-package-close],[data-seller-package-cancel]').forEach(b=>b.addEventListener('click',close));
+    const rows=form.querySelector('[data-seller-package-rows]');
+    const save=form.querySelector('[type=submit]');
+    const timeout=(promise,ms,label)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' timed out. Please close and retry.')),ms))]);
     try{
-      const {data:shipmentItems,error:itemsError}=await sb.from('shipment_items').select('id,order_item_id,quantity').eq('shipment_id',shipmentId);
-      if(itemsError)throw itemsError;if(!shipmentItems?.length)throw new Error('No package items were found.');
-      const orderItemIds=shipmentItems.map(x=>x.order_item_id).filter(Boolean);
-      const {data:orderItems,error:orderItemsError}=await sb.from('order_items').select('id,quantity,price_at_purchase,product_id,products(name)').in('id',orderItemIds);
-      if(orderItemsError)throw orderItemsError;
-      const itemMap=new Map((orderItems||[]).map(x=>[String(x.id),x]));
-      const valid=shipmentItems.map(x=>({...x,orderItem:itemMap.get(String(x.order_item_id))}));
-      if(valid.some(x=>!x.orderItem))throw new Error('Package items could not be matched to the original order. No changes were made.');
-      const rows=form.querySelector('[data-seller-package-rows]');
-      rows.innerHTML='<div style="overflow-x:auto"><table style="width:100%;min-width:390px;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:7px">Product</th><th style="padding:7px">Ordered</th><th style="padding:7px">Package Qty</th></tr></thead><tbody>'+valid.map((x,i)=>'<tr><td style="padding:7px">'+escapeHtml(x.orderItem.products?.name||('Product #'+x.orderItem.product_id))+'</td><td style="padding:7px;text-align:center">'+Number(x.orderItem.quantity)+'</td><td style="padding:7px"><input name="qty_'+i+'" type="number" min="1" max="'+Number(x.orderItem.quantity)+'" step="1" required value="'+Number(x.quantity)+'" style="width:82px;padding:8px;border:1px solid #ccc;border-radius:6px"></td></tr>').join('')+'</tbody></table></div>';
+      const {data,error}=await timeout(sb.functions.invoke('pathao-courier',{body:{action:'get_package_items',shipment_id:shipmentId}}),15000,'Package item loading');
+      if(error){let detail=null;try{detail=await error.context?.json?.();}catch(_){}throw new Error(detail?.error||detail?.details||error.message||'Could not load package items');}
+      if(data?.error||!data?.success||!Array.isArray(data.items)||!data.items.length)throw new Error(data?.error||'No editable package items were returned.');
+      const valid=data.items;
+      rows.innerHTML='<div style="overflow-x:auto"><table style="width:100%;min-width:390px;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:7px">Product</th><th style="padding:7px">Ordered</th><th style="padding:7px">Package Qty</th></tr></thead><tbody>'+valid.map((x,i)=>'<tr><td style="padding:7px">'+escapeHtml(x.product_name||('Product #'+x.product_id))+'</td><td style="padding:7px;text-align:center">'+Number(x.ordered_quantity)+'</td><td style="padding:7px"><input name="qty_'+i+'" type="number" min="1" max="'+Number(x.ordered_quantity)+'" step="1" required value="'+Number(x.quantity)+'" style="width:82px;padding:8px;border:1px solid #ccc;border-radius:6px"></td></tr>').join('')+'</tbody></table></div>';
+      save.disabled=false;
+      editButton.disabled=false;editButton.textContent=oldText;
       form.addEventListener('submit',async submitEvent=>{
         submitEvent.preventDefault();
-        const changes=valid.map((x,i)=>({id:x.id,oldQty:Number(x.quantity),quantity:Number(form.elements['qty_'+i].value),max:Number(x.orderItem.quantity)}));
+        const changes=valid.map((x,i)=>({id:x.id,oldQty:Number(x.quantity),quantity:Number(form.elements['qty_'+i].value),max:Number(x.ordered_quantity)}));
         if(changes.some(x=>!Number.isInteger(x.quantity)||x.quantity<1||x.quantity>x.max)){toast('Quantity must be between 1 and the original ordered quantity.');return;}
         if(changes.every(x=>x.quantity===x.oldQty)){toast('No package quantity changes.');close();return;}
-        const save=form.querySelector('[type=submit]');save.disabled=true;save.textContent='Saving…';
+        save.disabled=true;save.textContent='Saving…';
         try{
-          const {data,error}=await sb.functions.invoke('pathao-courier',{body:{action:'update_package_items',shipment_id:shipmentId,items:changes.map(x=>({id:x.id,quantity:x.quantity}))}});
-          if(error){let detail=null;try{detail=await error.context?.json?.();}catch(_){}throw new Error(detail?.error||detail?.details||error.message||'Package update failed');}
-          if(data?.error||!data?.success)throw new Error(data?.error||'Package update was not confirmed by the server.');
+          const {data:updated,error:updateError}=await timeout(sb.functions.invoke('pathao-courier',{body:{action:'update_package_items',shipment_id:shipmentId,items:changes.map(x=>({id:x.id,quantity:x.quantity}))}}),15000,'Package update');
+          if(updateError){let detail=null;try{detail=await updateError.context?.json?.();}catch(_){}throw new Error(detail?.error||detail?.details||updateError.message||'Package update failed');}
+          if(updated?.error||!updated?.success)throw new Error(updated?.error||'Package update was not confirmed by the server.');
           toast('Package items updated. Original order and inventory were not changed.');close();await renderSellerV4();
         }catch(err){console.error('Seller package update failed:',err);toast('Could not update package: '+(err.message||err));save.disabled=false;save.textContent='Save Package';}
       });
-    }catch(err){console.error('Seller package items load failed:',err);const rows=form.querySelector('[data-seller-package-rows]');if(rows)rows.textContent='Could not load package items: '+(err.message||String(err))+'. Close this window and try again.';const save=form.querySelector('[type=submit]');if(save)save.disabled=true;editButton.disabled=false;editButton.textContent=oldText;}
+    }catch(err){
+      console.error('Seller package items load failed:',err);
+      if(rows)rows.textContent='Could not load package items: '+(err.message||String(err))+'. Close this window and try again.';
+      if(save)save.disabled=true;
+      editButton.disabled=false;editButton.textContent=oldText;
+    }
+
   });
 
   async function openAdminSettings() {

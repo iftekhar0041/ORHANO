@@ -12816,7 +12816,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
               ? '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.82rem;"><thead><tr><th style="text-align:left;padding:7px 9px;">Product</th><th style="padding:7px 9px;">Ordered Qty</th><th style="padding:7px 9px;">Package Qty</th></tr></thead><tbody>' + packageRowsHtml + '</tbody></table></div>'
               : '<p class="pcard-meta">No package items are assigned to this shipment.</p>') +
             '</section>'
-          : '';
+          : '<section style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong>Package Items</strong><button type="button" class="mini-btn" data-seller-edit-package="" data-seller-order="' + escapeHtml(String(order.id)) + '" disabled title="Shipment record is not available for this seller order.">Edit Package Items</button></div><p class="pcard-meta">Shipment record is not available yet. Package editing will be enabled when a shipment is assigned to this seller order.</p></section>';
         const trackingHtml = shipment
           ? '<div style="margin-top:10px;padding:10px;background:var(--paper);border-radius:9px;"><strong>Courier:</strong> ' + escapeHtml((couriers || []).find(c => c.id === shipment.courier_id)?.name || 'Not assigned') +
             '<div><strong>Shipment:</strong> ' + escapeHtml(String(shipment.status || 'pending').replace(/_/g, ' ')) + '</div>' +
@@ -12853,7 +12853,8 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
             '<span class="badge" style="background:var(--paper);color:var(--ink);padding:4px 8px;border-radius:999px;font-size:.72rem;">' + escapeHtml(statusLabel(order.status)) + '</span>' +
           '</div><div class="pcard-meta" style="margin-bottom:8px;">' + escapeHtml(date) + '</div>' +
           itemHtml +
-          '<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:8px;margin-top:4px;"><strong>Your product subtotal</strong><strong>' + money(sellerSubtotal) + '</strong></div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:8px;margin-top:4px;"><strong>Your product subtotal</strong><strong>' + money(sellerSubtotal) + '</strong></div>' +
+          '<div style="display:flex;justify-content:flex-end;margin-top:8px;"><button type="button" class="mini-btn" data-seller-open-order-details="' + escapeHtml(String(order.id)) + '">Order Details</button></div>' +
           '<details style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px;"><summary style="cursor:pointer;font-weight:600;">Delivery & payment details</summary>' +
             '<div style="display:grid;gap:6px;padding:10px 0 2px;font-size:.86rem;">' + deliveryHtml + paymentHtml + '</div></details>' +
           packageHtml + statusAction + '</article>';
@@ -12916,6 +12917,24 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
     dispatchSellerOrder(form);
   });
   document.addEventListener('click', async event => {
+    const detailsButton=event.target.closest('[data-seller-open-order-details]');
+    if(detailsButton){
+      const sourceCard=detailsButton.closest('article');
+      if(!sourceCard)return;
+      const backdrop=document.createElement('div');
+      backdrop.className='od-form-backdrop';
+      backdrop.style.cssText='position:fixed;inset:0;z-index:100400;background:rgba(0,0,0,.42);overflow:auto;padding:14px;';
+      const detailCard=sourceCard.cloneNode(true);
+      detailCard.querySelector('[data-seller-open-order-details]')?.remove();
+      detailCard.style.cssText+=';max-width:1100px;margin:42px auto 20px;background:#fff;';
+      const closeBar=document.createElement('div');
+      closeBar.style.cssText='position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#151515;color:#fff;max-width:1100px;margin:0 auto;';
+      closeBar.innerHTML='<strong>Order Details · #'+escapeHtml(detailsButton.dataset.sellerOpenOrderDetails)+'</strong><button type="button" data-seller-close-order-details style="background:#fff;border:0;border-radius:6px;padding:7px 12px;">Close</button>';
+      backdrop.appendChild(closeBar);backdrop.appendChild(detailCard);document.body.appendChild(backdrop);
+      backdrop.querySelector('[data-seller-close-order-details]').addEventListener('click',()=>backdrop.remove());
+      backdrop.addEventListener('click',e=>{if(e.target===backdrop)backdrop.remove();});
+      return;
+    }
     const hideButton=event.target.closest('[data-seller-hide-order]');
     if(hideButton){hideSellerCancelledOrder(hideButton.getAttribute('data-seller-hide-order'),hideButton);return;}
     const manualToggle=event.target.closest('[data-seller-manual-dispatch-toggle]');

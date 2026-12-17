@@ -6743,12 +6743,17 @@ async function restoreAuthSession(){
     authState.user = data.session ? data.session.user : null;
     if (authState.user) {
       await hydrateUserSession(authState.user);
-      // Restore Seller Dashboard only for the same authenticated account and only
-      // when the previous in-app screen was Seller. Other routes keep their defaults.
+      // A persisted seller session must never hijack the public homepage.
+      // Restore the Seller Dashboard only when the URL explicitly requests /seller.
       try {
+        const currentPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
         const lastSellerUser = localStorage.getItem('orhano:seller-dashboard-user');
-        if (lastSellerUser && lastSellerUser === authState.user.id && state.view !== 'seller') showView('seller');
-        else if (lastSellerUser && lastSellerUser !== authState.user.id) localStorage.removeItem('orhano:seller-dashboard-user');
+        if (currentPath === '/seller') {
+          if (lastSellerUser && lastSellerUser !== authState.user.id) localStorage.removeItem('orhano:seller-dashboard-user');
+          if (state.view !== 'seller') showView('seller');
+        } else if (lastSellerUser) {
+          localStorage.removeItem('orhano:seller-dashboard-user');
+        }
       } catch (_) {}
     } else {
       authHydrationUserId = null;
@@ -12804,6 +12809,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
             '<td style="padding:7px 9px;text-align:center;">' + Number(originalItem?.quantity || 0) + '</td>' +
             '<td style="padding:7px 9px;text-align:center;">' + Number(packageItem.quantity || 0) + '</td></tr>';
         }).join('');
+        const dispatchEligible = ['pending','confirmed','processing','shipped'].includes(String(order.status || '').toLowerCase());
         const packageEditable = shipment && ['pending','confirmed','processing','shipped'].includes(String(order.status || '').toLowerCase()) &&
           ['pending','ready_to_ship'].includes(String(shipment.status || '').toLowerCase()) &&
           !shipment.tracking_number && !shipment.courier_reference && packageItems.length > 0;
@@ -12824,7 +12830,6 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
             (shipment.courier_reference ? '<div><strong>Courier reference:</strong> ' + escapeHtml(shipment.courier_reference) + '</div>' : '') +
             (shipmentEvents.length ? '<div style="margin-top:8px;"><strong>Tracking history</strong>' + shipmentEvents.map(ev => '<div style="border-left:2px solid var(--teal);padding:4px 0 4px 9px;margin:5px 0;"><strong>' + escapeHtml(String(ev.status).replace(/_/g, ' ')) + '</strong> · ' + escapeHtml(new Date(ev.event_time).toLocaleString()) + '<div class="pcard-meta">' + escapeHtml(ev.description) + (ev.location ? ' · ' + escapeHtml(ev.location) : '') + '</div></div>').join('') + '</div>' : '') +
             '</div>' : '';
-        const dispatchEligible = ['pending','confirmed','processing','shipped'].includes(String(order.status || '').toLowerCase());
         const isCancelled = String(order.status).toLowerCase() === 'cancelled';
         const isCodOrder = ['cod','cash_on_delivery'].includes(String(detail.payment_method || '').toLowerCase());
         const paymentCleared = String(detail.payment_status || '').toLowerCase() === 'paid';

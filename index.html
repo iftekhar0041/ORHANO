@@ -12804,7 +12804,7 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
             '<td style="padding:7px 9px;text-align:center;">' + Number(originalItem?.quantity || 0) + '</td>' +
             '<td style="padding:7px 9px;text-align:center;">' + Number(packageItem.quantity || 0) + '</td></tr>';
         }).join('');
-        const packageEditable = shipment && ['pending','confirmed','processing'].includes(String(order.status || '').toLowerCase()) &&
+        const packageEditable = shipment && ['pending','confirmed','processing','shipped'].includes(String(order.status || '').toLowerCase()) &&
           ['pending','ready_to_ship'].includes(String(shipment.status || '').toLowerCase()) &&
           !shipment.tracking_number && !shipment.courier_reference && packageItems.length > 0;
         const packageHtml = shipment
@@ -12824,24 +12824,31 @@ window.addEventListener('resize',()=>{if(!mobile())setOpen(false);});
             (shipment.courier_reference ? '<div><strong>Courier reference:</strong> ' + escapeHtml(shipment.courier_reference) + '</div>' : '') +
             (shipmentEvents.length ? '<div style="margin-top:8px;"><strong>Tracking history</strong>' + shipmentEvents.map(ev => '<div style="border-left:2px solid var(--teal);padding:4px 0 4px 9px;margin:5px 0;"><strong>' + escapeHtml(String(ev.status).replace(/_/g, ' ')) + '</strong> · ' + escapeHtml(new Date(ev.event_time).toLocaleString()) + '<div class="pcard-meta">' + escapeHtml(ev.description) + (ev.location ? ' · ' + escapeHtml(ev.location) : '') + '</div></div>').join('') + '</div>' : '') +
             '</div>' : '';
-        const dispatchEligible = ['pending','confirmed','processing'].includes(String(order.status).toLowerCase());
+        const dispatchEligible = ['pending','confirmed','processing','shipped'].includes(String(order.status || '').toLowerCase());
         const isCancelled = String(order.status).toLowerCase() === 'cancelled';
         const isCodOrder = ['cod','cash_on_delivery'].includes(String(detail.payment_method || '').toLowerCase());
         const paymentCleared = String(detail.payment_status || '').toLowerCase() === 'paid';
         const paymentDispatchBlocked = !isCodOrder && !paymentCleared;
+        const shipmentBooked = shipment && (
+          ['pickup_requested','picked_up','in_transit','out_for_delivery','delivered'].includes(String(shipment.status || '').toLowerCase()) ||
+          Boolean(shipment.tracking_number || shipment.courier_reference)
+        );
         const statusAction = dispatchEligible
-          ? (shipment && ['picked_up','in_transit','out_for_delivery','delivered'].includes(shipment.status)
-              ? trackingHtml
-              : (paymentDispatchBlocked
-                  ? '<div class="pcard-meta" style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);"><strong>Dispatch locked · Payment not verified</strong><div>এই Prepaid order-এর পেমেন্ট Admin যাচাই করে Paid না করা পর্যন্ত Courier dispatch করা যাবে না।</div></div>'
-                  : '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;border-top:1px solid var(--line);padding-top:10px;">' +
-                  '<button type="button" class="mini-btn" data-seller-send-courier="' + escapeHtml(String(shipment?.id || '')) + '" data-seller-order="' + escapeHtml(String(order.id)) + '">▣ Send to Courier</button>' +
-                  '<button type="button" class="mini-btn" data-seller-manual-dispatch-toggle="' + escapeHtml(String(order.id)) + '">Manual Dispatch</button></div>' +
-                  '<form data-seller-dispatch-form="' + escapeHtml(String(order.id)) + '" hidden style="display:grid;gap:8px;margin-top:10px;border-top:1px solid var(--line);padding-top:10px;">' +
-                  '<strong>Manual courier dispatch</strong><label class="pcard-meta">Courier</label><select name="courier_id" required style="padding:10px;border:1px solid var(--line);border-radius:8px;background:white;"><option value="">Select courier</option>' + courierOptions + '</select>' +
-                  '<label class="pcard-meta">Tracking number</label><input name="tracking_number" required maxlength="160" placeholder="Enter courier tracking number" style="padding:10px;border:1px solid var(--line);border-radius:8px;">' +
-                  '<label class="pcard-meta">Courier reference (optional)</label><input name="courier_reference" maxlength="160" placeholder="Courier booking/reference ID" style="padding:10px;border:1px solid var(--line);border-radius:8px;">' +
-                  '<button type="submit" class="mini-btn">Confirm manual dispatch & mark Shipped</button></form>'))
+          ? (!shipment
+              ? '<p class="pcard-meta" style="margin-top:10px;">Create a package before courier dispatch.</p>'
+              : (shipmentBooked
+                  ? trackingHtml
+                  : (paymentDispatchBlocked
+                      ? '<div class="pcard-meta" style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);"><strong>Dispatch locked · Payment not verified</strong><div>এই Prepaid order-এর পেমেন্ট Admin যাচাই করে Paid না করা পর্যন্ত Courier dispatch করা যাবে না।</div></div>'
+                      : '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;border-top:1px solid var(--line);padding-top:10px;">' +
+                        '<button type="button" class="mini-btn" data-seller-send-courier="' + escapeHtml(String(shipment.id)) + '" data-seller-order="' + escapeHtml(String(order.id)) + '">▣ Send to Courier</button>' +
+                        '<button type="button" class="mini-btn" data-seller-manual-dispatch-toggle="' + escapeHtml(String(order.id)) + '">Manual Dispatch</button></div>' +
+                        '<form data-seller-dispatch-form="' + escapeHtml(String(order.id)) + '" hidden style="display:grid;gap:8px;margin-top:10px;border-top:1px solid var(--line);padding-top:10px;">' +
+                        '<strong>Manual courier dispatch</strong><label class="pcard-meta">Courier</label><select name="courier_id" required style="padding:10px;border:1px solid var(--line);border-radius:8px;background:white;"><option value="">Select courier</option>' + courierOptions + '</select>' +
+                        '<label class="pcard-meta">Tracking number</label><input name="tracking_number" required maxlength="160" placeholder="Enter courier tracking number" style="padding:10px;border:1px solid var(--line);border-radius:8px;">' +
+                        '<label class="pcard-meta">Courier reference (optional)</label><input name="courier_reference" maxlength="160" placeholder="Courier booking/reference ID" style="padding:10px;border:1px solid var(--line);border-radius:8px;">' +
+                        '<button type="submit" class="mini-btn">Confirm manual dispatch & mark Shipped</button></form>')))
+
           : (isCancelled
               ? '<div style="display:flex;justify-content:flex-end;margin-top:10px;"><button type="button" class="mini-btn" data-seller-hide-order="' + escapeHtml(String(order.id)) + '">Remove from List</button></div>'
               : (String(order.status).toLowerCase() === 'shipped'
